@@ -3467,6 +3467,9 @@
     });
 
     await window.ProfitAPI.init();
+    if (window.ProfitMusic && window.ProfitMusic.handleOAuthCallback) {
+      await window.ProfitMusic.handleOAuthCallback();
+    }
     await loadSessionData();
 
     window.ProfitAPI.onWorkoutCompleted(async (notif) => {

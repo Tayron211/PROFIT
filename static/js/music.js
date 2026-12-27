@@ -4,6 +4,11 @@ window.ProfitMusic = (function () {
   const SOURCE_KEY = 'profit_music_source_v1';
   const SPOTIFY_KEY = 'profit_music_spotify_url_v1';
   const YT_KEY = 'profit_music_yt_url_v1';
+  const SPOTIFY_CLIENT_ID = '7facb7be706f4e65a874b8ecd2eaddc8';
+  const SPOTIFY_REDIRECT_URI = `${window.location.origin}/`;
+  const SPOTIFY_TOKEN_KEY = 'profit_spotify_token_v1';
+  const SPOTIFY_VERIFIER_KEY = 'profit_spotify_pkce_v1';
+  const SPOTIFY_SCOPES = 'user-read-private playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state user-read-currently-playing';
 
   const audio = new Audio();
   audio.preload = 'metadata';
@@ -17,8 +22,123 @@ window.ProfitMusic = (function () {
     shuffle: false,
     volume: 0.85,
     spotifyUrl: localStorage.getItem(SPOTIFY_KEY) || 'https://open.spotify.com/playlist/37i9dQZF1DX76Wlfdnj7AP',
-    ytUrl: localStorage.getItem(YT_KEY) || 'https://www.youtube.com/watch?v=jfKfPfyJRdk'
+    ytUrl: localStorage.getItem(YT_KEY) || 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+    spotifyUser: null,
+    spotifyPlaylists: []
   };
+
+  function getSpotifyToken() {
+    try {
+      const raw = localStorage.getItem(SPOTIFY_TOKEN_KEY);
+      if (!raw) return '';
+      const parsed = JSON.parse(raw);
+      if (!parsed.access_token || Date.now() > (parsed.expires_at || 0)) {
+        localStorage.removeItem(SPOTIFY_TOKEN_KEY);
+        return '';
+      }
+      return parsed.access_token;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function base64Url(bytes) {
+    let bin = '';
+    bytes.forEach((b) => (bin += String.fromCharCode(b)));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  async function loginSpotify() {
+    const arr = new Uint8Array(48);
+    crypto.getRandomValues(arr);
+    const verifier = base64Url(arr);
+    sessionStorage.setItem(SPOTIFY_VERIFIER_KEY, verifier);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    const challenge = base64Url(new Uint8Array(digest));
+
+    const params = new URLSearchParams({
+      response_type: 'code',
+      client_id: SPOTIFY_CLIENT_ID,
+      scope: SPOTIFY_SCOPES,
+      code_challenge_method: 'S256',
+      code_challenge: challenge,
+      redirect_uri: SPOTIFY_REDIRECT_URI
+    });
+    window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+  }
+
+  function logoutSpotify() {
+    localStorage.removeItem(SPOTIFY_TOKEN_KEY);
+    state.spotifyUser = null;
+    state.spotifyPlaylists = [];
+    notify();
+  }
+
+  async function loadSpotifyLibrary() {
+    const token = getSpotifyToken();
+    if (!token) return;
+    try {
+      const [meRes, plRes] = await Promise.all([
+        fetch('https://api.spotify.com/v1/me', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('https://api.spotify.com/v1/me/playlists?limit=20', { headers: { Authorization: `Bearer ${token}` } })
+      ]);
+      if (meRes.ok) state.spotifyUser = await meRes.json();
+      if (plRes.ok) {
+        const plData = await plRes.json();
+        state.spotifyPlaylists = (plData.items || []).filter(Boolean);
+      }
+      if (meRes.status === 401) {
+        localStorage.removeItem(SPOTIFY_TOKEN_KEY);
+        state.spotifyUser = null;
+      }
+      notify();
+    } catch (_) {}
+  }
+
+  async function handleOAuthCallback() {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get('code');
+    if (!code) {
+      if (getSpotifyToken()) loadSpotifyLibrary();
+      return false;
+    }
+    const verifier = sessionStorage.getItem(SPOTIFY_VERIFIER_KEY) || '';
+    if (!verifier) return false;
+
+    try {
+      const body = new URLSearchParams({
+        client_id: SPOTIFY_CLIENT_ID,
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: SPOTIFY_REDIRECT_URI,
+        code_verifier: verifier
+      });
+      const res = await fetch('https://accounts.spotify.com/api/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body
+      });
+      const data = await res.json();
+      if (res.ok && data.access_token) {
+        localStorage.setItem(
+          SPOTIFY_TOKEN_KEY,
+          JSON.stringify({
+            access_token: data.access_token,
+            expires_at: Date.now() + (data.expires_in || 3600) * 1000 - 30000
+          })
+        );
+        sessionStorage.removeItem(SPOTIFY_VERIFIER_KEY);
+        url.searchParams.delete('code');
+        url.searchParams.delete('state');
+        window.history.replaceState({}, '', `${url.pathname}${url.search}#/musica`);
+        state.source = 'spotify';
+        localStorage.setItem(SOURCE_KEY, 'spotify');
+        await loadSpotifyLibrary();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
 
   audio.volume = state.volume;
 
@@ -292,6 +412,34 @@ window.ProfitMusic = (function () {
             : state.source === 'spotify'
               ? `
           <div class="glass-card p-3 p-md-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
+              ${
+                getSpotifyToken()
+                  ? `
+                <div class="d-flex align-items-center gap-2">
+                  <span class="status-dot dot-positive"></span>
+                  <span class="fw-medium" style="font-size:13.5px;">Conectado${state.spotifyUser?.display_name ? ` · ${state.spotifyUser.display_name.replace(/</g, '&lt;')}` : ''}</span>
+                </div>
+                <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" id="spotifyLogoutBtn">Desconectar</button>
+              `
+                  : `
+                <div class="text-secondary-c" style="font-size:13px;">Conecta tu cuenta de Spotify para ver y cargar tus playlists</div>
+                <button type="button" class="btn-glass-accent px-3" style="height:34px;font-size:12.5px;" id="spotifyLoginBtn">Iniciar sesión con Spotify</button>
+              `
+              }
+            </div>
+            ${
+              state.spotifyPlaylists.length
+                ? `
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                ${state.spotifyPlaylists
+                  .slice(0, 8)
+                  .map((pl) => `<button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-sp-pl="${pl.external_urls?.spotify || ''}">${(pl.name || 'Playlist').replace(/</g, '&lt;')}</button>`)
+                  .join('')}
+              </div>
+            `
+                : ''
+            }
             <div class="d-flex flex-wrap gap-2 mb-3">
               <input type="url" id="spotifyUrlInput" class="form-control form-control-glass flex-grow-1" placeholder="Pega un enlace de playlist, álbum o canción de Spotify..." value="${state.spotifyUrl.replace(/"/g, '&quot;')}" />
               <button type="button" class="btn-glass-accent px-3" id="spotifyLoadBtn">Cargar</button>
@@ -301,7 +449,7 @@ window.ProfitMusic = (function () {
                 ? `<iframe src="${spEmbed}" width="100%" height="380" style="border-radius:14px;border:0;" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`
                 : '<div class="text-muted-c text-center py-5">Pega un enlace válido de open.spotify.com</div>'
             }
-            <div class="text-muted-c mt-3" style="font-size:12px;">Reproductor oficial integrado sin costo. Para sincronizar tu biblioteca completa por login OAuth se requiere un <strong>Client ID gratuito</strong> de Spotify Developer.</div>
+            <div class="text-muted-c mt-3" style="font-size:12px;">El reproductor integrado funciona gratis con cualquier playlist. Nota de Spotify: el acceso completo a Web API requiere cuenta <strong>Spotify Premium</strong>.</div>
           </div>
         `
               : `
@@ -354,6 +502,17 @@ window.ProfitMusic = (function () {
     document.querySelectorAll('[data-music-idx]').forEach((btn) => {
       btn.addEventListener('click', () => loadTrack(Number(btn.dataset.musicIdx), true));
     });
+    document.getElementById('spotifyLoginBtn')?.addEventListener('click', loginSpotify);
+    document.getElementById('spotifyLogoutBtn')?.addEventListener('click', logoutSpotify);
+    document.querySelectorAll('[data-sp-pl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.spPl || '';
+        if (!val) return;
+        state.spotifyUrl = val;
+        localStorage.setItem(SPOTIFY_KEY, val);
+        notify();
+      });
+    });
     document.getElementById('spotifyLoadBtn')?.addEventListener('click', () => {
       const val = document.getElementById('spotifyUrlInput')?.value?.trim() || '';
       state.spotifyUrl = val;
@@ -372,5 +531,5 @@ window.ProfitMusic = (function () {
     onOpenMusicTab = fn;
   }
 
-  return { renderView, bindView, updateMiniPill, setOpenTabHandler, play, pause, togglePlay };
+  return { renderView, bindView, updateMiniPill, setOpenTabHandler, handleOAuthCallback, play, pause, togglePlay };
 })();
