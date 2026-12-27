@@ -400,8 +400,21 @@ window.ProfitMusic = (function () {
     } catch (_) {}
   }
 
+  function syncNativeMusicNotif() {
+    if (!window.ProfitAndroid || typeof window.ProfitAndroid.updateMusicNotification !== 'function') return;
+    try {
+      const t = state.tracks[state.index];
+      if (!t || !state.hasPlayedLocal) {
+        if (window.ProfitAndroid.clearMusicNotification) window.ProfitAndroid.clearMusicNotification();
+        return;
+      }
+      window.ProfitAndroid.updateMusicNotification(String(t.name || 'Pista'), String(t.artist || 'PROFIT'), Boolean(state.playing));
+    } catch (_) {}
+  }
+
   function notify() {
     updateMiniPill();
+    syncNativeMusicNotif();
     syncHostLayout();
     if (window.__profitOnMusicTab && typeof uiCallback === 'function') uiCallback();
   }
@@ -1739,5 +1752,5 @@ window.ProfitMusic = (function () {
     onOpenMusicTab = fn;
   }
 
-  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay };
+  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next };
 })();

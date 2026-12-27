@@ -1,41 +1,64 @@
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = Split-Path -Parent $Root
 $BuildTools = "C:\Android\build-tools\35.0.0"
 $AndroidJar = "C:\Android\platforms\android-36\android.jar"
 $BuildDir = Join-Path $Root "build"
-$OutDir = Join-Path (Split-Path -Parent $Root) "static\downloads"
+$AssetsDir = Join-Path $BuildDir "assets"
+$WwwOut = Join-Path $AssetsDir "www"
+$StaticDir = Join-Path $ProjectRoot "static"
+$OutDir = Join-Path $StaticDir "downloads"
 
-New-Item -ItemType Directory -Force -Path $BuildDir, "$BuildDir\gen", "$BuildDir\classes", "$BuildDir\dex", $OutDir | Out-Null
+if (Test-Path $BuildDir) { Remove-Item -Recurse -Force $BuildDir }
+New-Item -ItemType Directory -Force -Path $BuildDir, "$BuildDir\gen", "$BuildDir\classes", "$BuildDir\dex", $WwwOut, $OutDir | Out-Null
 
 # 1. Generate icons
 python (Join-Path $Root "gen_icons.py")
 
-# 2. Compile resources
+# 2. Bundle offline-first web app assets (HTML/CSS/JS/data/images/audio, excluding heavy 3D .glb & downloads/)
+Copy-Item (Join-Path $StaticDir "index.html") $WwwOut -Force
+Copy-Item (Join-Path $StaticDir "manifest.json") $WwwOut -Force
+Copy-Item (Join-Path $StaticDir "privacidad.html") $WwwOut -Force
+foreach ($sub in @("css", "js", "data")) {
+  Copy-Item (Join-Path $StaticDir $sub) (Join-Path $WwwOut $sub) -Recurse -Force
+}
+$AssetsOut = Join-Path $WwwOut "assets"
+New-Item -ItemType Directory -Force -Path $AssetsOut | Out-Null
+Get-ChildItem (Join-Path $StaticDir "assets") -File | Copy-Item -Destination $AssetsOut -Force
+foreach ($sub in @("audio", "badges", "food", "gymmane", "recovery")) {
+  $srcSub = Join-Path $StaticDir "assets\$sub"
+  if (Test-Path $srcSub) {
+    Copy-Item $srcSub (Join-Path $AssetsOut $sub) -Recurse -Force
+  }
+}
+
+# 3. Compile resources
 $ResZip = Join-Path $BuildDir "res.zip"
 & "$BuildTools\aapt2.exe" compile --dir (Join-Path $Root "res") -o $ResZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
 
-# 3. Link resources + manifest + generate R.java
+# 4. Link resources + manifest + bundled assets + generate R.java
 $UnsignedApk = Join-Path $BuildDir "unsigned.apk"
 & "$BuildTools\aapt2.exe" link -o $UnsignedApk `
   -I $AndroidJar `
+  -A $AssetsDir `
   --manifest (Join-Path $Root "AndroidManifest.xml") `
   --java (Join-Path $BuildDir "gen") `
   --auto-add-overlay `
   $ResZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
-# 4. Compile Java sources
+# 5. Compile Java sources
 $JavaFiles = Get-ChildItem -Path (Join-Path $Root "src"), (Join-Path $BuildDir "gen") -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
 & javac --release 8 -cp $AndroidJar -d (Join-Path $BuildDir "classes") $JavaFiles
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
-# 5. Convert .class to classes.dex
+# 6. Convert .class to classes.dex
 $ClassFiles = Get-ChildItem -Path (Join-Path $BuildDir "classes") -Recurse -Filter "*.class" | ForEach-Object { $_.FullName }
 & "$BuildTools\d8.bat" --lib $AndroidJar --min-api 24 --output (Join-Path $BuildDir "dex") $ClassFiles
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
-# 6. Add classes.dex to APK zip
+# 7. Add classes.dex to APK zip
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open($UnsignedApk, [System.IO.Compression.ZipArchiveMode]::Update)
@@ -44,12 +67,12 @@ if ($existing) { $existing.Delete() }
 [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $BuildDir "dex\classes.dex"), "classes.dex", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
 $zip.Dispose()
 
-# 7. Zipalign
+# 8. Zipalign
 $AlignedApk = Join-Path $BuildDir "aligned.apk"
 & "$BuildTools\zipalign.exe" -f -p 4 $UnsignedApk $AlignedApk
 if ($LASTEXITCODE -ne 0) { throw "zipalign failed" }
 
-# 8. Generate signing key if missing
+# 9. Generate signing key if missing
 $Keytool = Get-ChildItem "C:\Program Files\Java" -Recurse -Filter "keytool.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
 $Keystore = Join-Path $Root "profit-release.keystore"
 if (-not (Test-Path $Keystore)) {
@@ -59,12 +82,12 @@ if (-not (Test-Path $Keystore)) {
   if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
 }
 
-# 9. Sign APK (v1 + v2 + v3)
+# 10. Sign APK (v1 + v2 + v3)
 $FinalApk = Join-Path $OutDir "PROFIT.apk"
 & "$BuildTools\apksigner.bat" sign `
   --ks $Keystore --ks-pass "pass:profit2026" --key-pass "pass:profit2026" --ks-key-alias "profit" `
   --out $FinalApk $AlignedApk
 if ($LASTEXITCODE -ne 0) { throw "apksigner failed" }
 
-$sizeKB = [Math]::Round((Get-Item $FinalApk).Length / 1KB, 1)
-Write-Host "APK built & signed successfully: $FinalApk ($sizeKB KB)"
+$sizeMB = [Math]::Round((Get-Item $FinalApk).Length / 1MB, 2)
+Write-Host "APK v3.0 built & signed successfully: $FinalApk ($sizeMB MB)"

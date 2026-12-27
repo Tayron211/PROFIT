@@ -1,11 +1,12 @@
 {
-  "version": "2.6.0",
-  "apkVersion": "2.4.0",
+  "version": "3.0.0",
+  "apkVersion": "3.0.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Barra de estado armonizada y corrección de textos undefined",
+  "title": "PROFIT APK v3.0 · Offline-First y controles nativos",
   "highlights": [
-    "Nuevo APK v2.4: la barra de estado y navegación de Android ahora toman automáticamente el color del tema activo (claro u oscuro).",
-    "Se eliminaron los textos undefined en el Panel del Coach, tabla de rutinas y tarjetas de Alertas."
+    "Todo el núcleo visual, scripts, íconos y fotos ahora vienen empaquetados dentro de la APK (carga instantánea y soporte offline).",
+    "Nuevo reproductor nativo de música en la barra de notificaciones y pantalla de bloqueo (Anterior / Play-Pausa / Siguiente).",
+    "Sincronización 100% bidireccional en vivo con Cloudflare D1 y respuestas estilo WhatsApp en el chat."
   ]
 }

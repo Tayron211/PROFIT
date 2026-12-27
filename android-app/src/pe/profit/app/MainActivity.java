@@ -51,7 +51,10 @@ public class MainActivity extends Activity {
     static final String PREF_AUTH_TOKEN = "auth_token";
     private static final String PREF_MUSIC_TREE = "music_tree_uri";
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
-    private static final String APP_VERSION_NAME = "2.4.0";
+    static final String MEDIA_CHANNEL_ID = "profit_media";
+    private static final int MEDIA_NOTIF_ID = 9001;
+    private static final String APP_VERSION_NAME = "3.0.0";
+    static MainActivity activeInstance;
     private static final int FILE_CHOOSER_REQ = 4102;
     private static final int FOLDER_PICKER_REQ = 4103;
     private static final int NOTIF_PERM_REQ = 4104;
@@ -64,6 +67,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        activeInstance = this;
         applySystemBars();
         setupNotifications();
 
@@ -82,7 +86,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.4");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.0");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -107,6 +111,23 @@ public class MainActivity extends Activity {
                             headers.put("Access-Control-Allow-Origin", "*");
                             resp.setResponseHeaders(headers);
                             return resp;
+                        }
+                    } catch (Exception ignored) {}
+                }
+                // Offline-first: serve bundled static assets from APK assets/www/ (0ms load) while keeping /api/* and /version.json 100% live
+                if (url.startsWith("https://profit-pe.pages.dev/")) {
+                    try {
+                        String rel = request.getUrl().getPath();
+                        if (rel == null || rel.equals("/") || rel.isEmpty()) rel = "/index.html";
+                        if (!rel.startsWith("/api/")
+                                && !rel.equals("/version.json")
+                                && !rel.startsWith("/downloads/")
+                                && !rel.startsWith("/assets/3d/")
+                                && !rel.startsWith("/__local_audio__/")) {
+                            String assetPath = "www" + rel;
+                            InputStream ais = getAssets().open(assetPath);
+                            String mime = guessAssetMime(rel);
+                            return new WebResourceResponse(mime, mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json") ? "UTF-8" : null, ais);
                         }
                     } catch (Exception ignored) {}
                 }
@@ -287,6 +308,15 @@ public class MainActivity extends Activity {
                 ch.setDescription("Rutinas asignadas, entrenamientos completados y mensajes.");
                 ch.enableVibration(true);
                 nm.createNotificationChannel(ch);
+
+                NotificationChannel mediaCh = new NotificationChannel(
+                        MEDIA_CHANNEL_ID,
+                        "Reproductor PROFIT",
+                        NotificationManager.IMPORTANCE_LOW
+                );
+                mediaCh.setDescription("Controles de reproducción de música en segundo plano.");
+                mediaCh.setShowBadge(false);
+                nm.createNotificationChannel(mediaCh);
             }
         }
         if (Build.VERSION.SDK_INT >= 33) {
@@ -421,7 +451,79 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    void runMusicJs(String js) {
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(js, null);
+        });
+    }
+
+    private String guessAssetMime(String path) {
+        String l = path.toLowerCase(Locale.ROOT);
+        if (l.endsWith(".html")) return "text/html";
+        if (l.endsWith(".css")) return "text/css";
+        if (l.endsWith(".js") || l.endsWith(".mjs")) return "application/javascript";
+        if (l.endsWith(".json")) return "application/json";
+        if (l.endsWith(".svg")) return "image/svg+xml";
+        if (l.endsWith(".png")) return "image/png";
+        if (l.endsWith(".jpg") || l.endsWith(".jpeg")) return "image/jpeg";
+        if (l.endsWith(".webp")) return "image/webp";
+        if (l.endsWith(".wav")) return "audio/wav";
+        if (l.endsWith(".mp3")) return "audio/mpeg";
+        if (l.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
+    }
+
+    private void updateNativeMusicNotification(String title, String artist, boolean playing) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+
+            Intent openIntent = new Intent(this, MainActivity.class);
+            openIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int immFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    : PendingIntent.FLAG_UPDATE_CURRENT;
+            PendingIntent openPi = PendingIntent.getActivity(this, MEDIA_NOTIF_ID, openIntent, immFlags);
+
+            PendingIntent prevPi = PendingIntent.getBroadcast(this, 901, new Intent(this, MusicActionReceiver.class).setAction(MusicActionReceiver.ACTION_PREV), immFlags);
+            PendingIntent togglePi = PendingIntent.getBroadcast(this, 902, new Intent(this, MusicActionReceiver.class).setAction(MusicActionReceiver.ACTION_TOGGLE), immFlags);
+            PendingIntent nextPi = PendingIntent.getBroadcast(this, 903, new Intent(this, MusicActionReceiver.class).setAction(MusicActionReceiver.ACTION_NEXT), immFlags);
+
+            Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? new Notification.Builder(this, MEDIA_CHANNEL_ID)
+                    : new Notification.Builder(this);
+            b.setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(title != null && !title.isEmpty() ? title : "PROFIT Música")
+                    .setContentText(artist != null && !artist.isEmpty() ? artist : "Reproduciendo en segundo plano")
+                    .setContentIntent(openPi)
+                    .setOngoing(playing)
+                    .setOnlyAlertOnce(true)
+                    .addAction(android.R.drawable.ic_media_previous, "Anterior", prevPi)
+                    .addAction(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "Pausar" : "Play", togglePi)
+                    .addAction(android.R.drawable.ic_media_next, "Siguiente", nextPi)
+                    .setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2));
+            nm.notify(MEDIA_NOTIF_ID, b.build());
+        } catch (Exception ignored) {}
+    }
+
+    private void clearNativeMusicNotification() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(MEDIA_NOTIF_ID);
+        } catch (Exception ignored) {}
+    }
+
     private class ProfitBridge {
+        @JavascriptInterface
+        public void updateMusicNotification(String title, String artist, boolean playing) {
+            runOnUiThread(() -> updateNativeMusicNotification(title, artist, playing));
+        }
+
+        @JavascriptInterface
+        public void clearMusicNotification() {
+            runOnUiThread(() -> clearNativeMusicNotification());
+        }
+
         @JavascriptInterface
         public void setSystemBarTheme(String mode) {
             boolean isLight = "light".equalsIgnoreCase(mode);
