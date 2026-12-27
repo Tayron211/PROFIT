@@ -3655,18 +3655,22 @@
     const savedTheme = localStorage.getItem(THEME_KEY);
     applyTheme(savedTheme || getSystemTheme(), Boolean(savedTheme));
 
-    // Dismiss cinematic opening splash screen smoothly (~2.35s or click to skip)
+    // Dismiss cinematic opening splash screen smoothly (~2.0s or click to skip)
     const splashEl = document.getElementById('profitSplash');
     if (splashEl) {
+      window.__profitSplashActive = true;
       let dismissed = false;
       const dismissSplash = () => {
         if (dismissed) return;
         dismissed = true;
         splashEl.classList.add('is-exiting');
-        setTimeout(() => splashEl.remove(), 580);
+        setTimeout(() => {
+          window.__profitSplashActive = false;
+          splashEl.remove();
+        }, 440);
       };
       splashEl.addEventListener('click', dismissSplash);
-      setTimeout(dismissSplash, 2350);
+      setTimeout(dismissSplash, 2000);
     }
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {

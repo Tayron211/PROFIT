@@ -1,12 +1,12 @@
 {
-  "version": "3.5.4",
-  "apkVersion": "3.5.4",
+  "version": "3.5.5",
+  "apkVersion": "3.5.5",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.5.4 · Indicador de carga y portadas automáticas",
+  "title": "PROFIT APK v3.5.5 · Splash screen ultra fluido en hardware",
   "highlights": [
-    "Nueva ruedita de carga en el reproductor local para saber cuándo empieza, avanza y termina la importación de tu carpeta.",
-    "Las canciones sin portada embebida ahora buscan su carátula en internet automáticamente (iTunes).",
-    "Si no existe carátula online o estás sin conexión, se muestra el logo de PROFIT por defecto."
+    "La restauración de música local y lotes de portadas ahora espera a que termine el splash screen para dejar el hilo principal 100% libre.",
+    "Aceleración por hardware forzada en WebView Android (LAYER_TYPE_HARDWARE) para máxima suavidad.",
+    "Splash más ágil (2.0s) sin micro-cortes ni bajones de frames."
   ]
 }

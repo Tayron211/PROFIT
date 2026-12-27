@@ -933,7 +933,7 @@ window.ProfitMusic = (function () {
     if (window.__profitOnMusicTab) notify();
   }
 
-  setTimeout(restorePersistedTracks, 900);
+  setTimeout(restorePersistedTracks, 3000);
 
   function toSpotifyEmbed(rawUrl) {
     const u = String(rawUrl || '').trim();
@@ -2026,6 +2026,10 @@ window.ProfitMusic = (function () {
 
   function _onNativeCoversBatch(jsonStr) {
     try {
+      if (window.__profitSplashActive) {
+        setTimeout(() => _onNativeCoversBatch(jsonStr), 600);
+        return;
+      }
       const map = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
       if (!map || typeof map !== 'object') return;
       Object.assign(nativeCoverMap, map);
