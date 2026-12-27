@@ -3924,12 +3924,54 @@ html.is-splash-active #welcomeMount {
   position: relative;
   z-index: 2;
 }
-@media (max-width: 575.98px) {
-  .topbar-mp-title {
-    display: none;
+@media (max-width: 991.98px) {
+  .topbar-brand-slot {
+    position: static;
+  }
+  .topbar-brand-player {
+    position: absolute;
+    inset: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    pointer-events: none;
+  }
+  .topbar-brand-slot.has-music-playing .topbar-brand-player {
+    pointer-events: none;
+  }
+  .topbar-brand-slot.has-music-playing .topbar-brand-player button {
+    pointer-events: auto;
   }
   .topbar-mp-open {
     max-width: 40px;
+  }
+  .topbar-mp-title {
+    display: none;
+  }
+  .topbar-mp-controls {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    gap: 5px;
+    z-index: 3;
+  }
+  .topbar-mp-ctrl {
+    width: 32px;
+    height: 32px;
+  }
+  .topbar-mp-ctrl.is-play {
+    width: 36px;
+    height: 36px;
+  }
+  .topbar-mp-ctrl.is-close {
+    position: absolute;
+    left: calc(50% + 60px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    z-index: 3;
   }
 }
 

@@ -1,11 +1,11 @@
 {
-  "version": "3.6.3",
-  "apkVersion": "3.6.3",
+  "version": "3.6.4",
+  "apkVersion": "3.6.4",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.6.3 · Botones centrados y nombres largos ajustados",
+  "title": "PROFIT APK v3.6.4 · Botones centrados exactos en la barra",
   "highlights": [
-    "Los botones del mini reproductor ahora quedan centrados exactamente en el medio de la barra superior.",
-    "Los nombres largos de canciones en la cola se recortan limpiamente con puntos suspensivos sin salirse de la tarjeta."
+    "Los botones del mini reproductor ahora se centran respecto al ancho completo de la barra superior (no solo el espacio del logo).",
+    "Incluye el mini reproductor animado también en la versión de escritorio sin chocar con la navegación."
   ]
 }
