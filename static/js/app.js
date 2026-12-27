@@ -2,8 +2,8 @@
 
 (function () {
   const ROUTES = {
-    coach: { panel: '#/panel', clients: '#/alumnos', routines: '#/rutinas', anatomy: '#/mapa', nutrition: '#/nutricion', recovery: '#/recuperacion', badges: '#/logros', cardio: '#/cardio', tools: '#/herramientas', alerts: '#/alertas', messages: '#/mensajes' },
-    student: { today: '#/mi-rutina', library: '#/ejercicios', anatomy: '#/cuerpo', nutrition: '#/nutricion', recovery: '#/recuperacion', badges: '#/logros', cardio: '#/cardio', tools: '#/herramientas', messages: '#/mensajes' }
+    coach: { panel: '#/panel', clients: '#/alumnos', routines: '#/rutinas', anatomy: '#/mapa', nutrition: '#/nutricion', recovery: '#/recuperacion', badges: '#/logros', cardio: '#/cardio', tools: '#/herramientas', alerts: '#/alertas', messages: '#/mensajes', music: '#/musica' },
+    student: { today: '#/mi-rutina', library: '#/ejercicios', anatomy: '#/cuerpo', nutrition: '#/nutricion', recovery: '#/recuperacion', badges: '#/logros', cardio: '#/cardio', tools: '#/herramientas', messages: '#/mensajes', music: '#/musica' }
   };
 
   function resolveTabFromHash() {
@@ -462,12 +462,14 @@
         { id: 'panel', label: 'Panel', icon: 'layout-dashboard' },
         { id: 'clients', label: 'Alumnos', icon: 'users' },
         { id: 'messages', label: 'Mensajes', icon: 'message-square', badge: chatBadge },
+        { id: 'music', label: 'Música', icon: 'music' },
         { id: 'alerts', label: 'Alertas', icon: 'bell', badge: unreadCount() },
         { id: 'tools', label: 'Progreso', icon: 'trending-up' }
       ];
     }
     return [
       { id: 'messages', label: 'Mensajes', icon: 'message-square', badge: chatBadge },
+      { id: 'music', label: 'Música', icon: 'music' },
       { id: 'tools', label: 'Progreso', icon: 'trending-up' }
     ];
   }
@@ -903,6 +905,7 @@
       else if (state.tab === 'cardio') container.innerHTML = renderCardioView();
       else if (state.tab === 'tools') container.innerHTML = renderToolsView();
       else if (state.tab === 'messages') container.innerHTML = renderMessagesView();
+      else if (state.tab === 'music' && window.ProfitMusic) container.innerHTML = window.ProfitMusic.renderView();
       else if (state.tab === 'alerts') container.innerHTML = renderAlerts();
     } else {
       if (state.tab === 'today') container.innerHTML = renderStudentToday();
@@ -933,7 +936,19 @@
       else if (state.tab === 'badges') container.innerHTML = renderBadgesView();
       else if (state.tab === 'cardio') container.innerHTML = renderCardioView();
       else if (state.tab === 'messages') container.innerHTML = renderMessagesView();
+      else if (state.tab === 'music' && window.ProfitMusic) container.innerHTML = window.ProfitMusic.renderView();
       else if (state.tab === 'tools') container.innerHTML = renderToolsView();
+    }
+
+    window.__profitOnMusicTab = state.tab === 'music';
+    if (window.ProfitMusic) {
+      window.ProfitMusic.setOpenTabHandler(() => {
+        state.tab = 'music';
+        history.replaceState(null, '', '#/musica');
+        renderAppShell();
+      });
+      if (state.tab === 'music') window.ProfitMusic.bindView(() => renderView());
+      window.ProfitMusic.updateMiniPill();
     }
 
     if (window.lucide) window.lucide.createIcons();
