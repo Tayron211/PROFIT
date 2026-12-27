@@ -1978,8 +1978,8 @@
     const thread = activePeer ? window.ProfitChat.getThread(state.user.id, activePeer.id) : [];
 
     return `
-      <div class="view-enter">
-        <div class="mb-4">
+      <div class="view-enter chat-shell ${isCoach ? 'chat-shell-coach' : 'chat-shell-student'}">
+        <div class="mb-3">
           <h1 class="page-title">Mensajes</h1>
           <p class="page-subtitle">${isCoach ? 'Conversaciones directas con tus alumnos' : 'Chat directo con tu entrenador'}</p>
         </div>

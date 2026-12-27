@@ -2752,6 +2752,28 @@ button.quiet-chip-accent:hover {
   border-top-color: var(--glass-border);
 }
 
+/* Compact centered chat layout (feels native on desktop & mobile) */
+.chat-shell {
+  margin: 0 auto;
+  width: 100%;
+}
+.chat-shell-student {
+  max-width: 680px;
+}
+.chat-shell-coach {
+  max-width: 980px;
+}
+.chat-shell .chat-thread {
+  max-height: clamp(300px, 52vh, 440px);
+  min-height: 280px;
+  gap: 6px;
+}
+.chat-shell .chat-bubble {
+  padding: 7px 12px;
+  font-size: 13.5px;
+  border-radius: 14px;
+}
+
 /* Chat exercise tags & emoji/tag popovers */
 .chat-ex-tag {
   display: inline-flex;
