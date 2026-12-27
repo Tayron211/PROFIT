@@ -1,11 +1,11 @@
 {
-  "version": "3.0.4",
+  "version": "3.0.5",
   "apkVersion": "3.0.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Acceso directo a tu nueva rutina desde el chat",
+  "title": "Notificaciones limpias y sin duplicados",
   "highlights": [
-    "Cada nueva asignación en el chat incluye un botón directo para abrir tu rutina en un toque.",
-    "Los avisos de rutinas nuevas también aparecen en tus mensajes y notificaciones."
+    "Al asignar una rutina nueva ahora llega una sola notificación push (sin duplicarse con el mensaje automático del chat).",
+    "Se limpiaron los códigos internos en el texto de las notificaciones."
   ]
 }

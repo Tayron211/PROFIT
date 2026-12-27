@@ -396,6 +396,7 @@ public class MainActivity extends Activity {
                     .setContentText(body != null ? body : "")
                     .setSmallIcon(R.mipmap.ic_launcher)
                     .setAutoCancel(true)
+                    .setCategory(Notification.CATEGORY_MESSAGE)
                     .setContentIntent(tapPi)
                     .addAction(replyAction)
                     .setStyle(new Notification.BigTextStyle().bigText(body != null ? body : ""));

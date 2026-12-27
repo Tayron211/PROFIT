@@ -373,26 +373,41 @@
         state.db.assignments = fresh.assignments || state.db.assignments;
         state.db.notifications = fresh.notifications || state.db.notifications;
 
+        const cleanNotifText = (t) => String(t || '')
+          .replace(/\[\[routine:[^|\]]+\|([^\]]+)\]\]/g, '')
+          .replace(/\[\[ex:[^|\]]+\|([^\]]+)\]\]/g, '@$1')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+
         let shouldRerender = false;
+        let notifiedRoutineAssign = false;
         if (fresh.user.role === 'student' && newAsgs.length > 0) {
           shouldRerender = true;
-          const msg = newAsgs[0].coach_note || 'Tu entrenador te asignó una nueva rutina.';
+          notifiedRoutineAssign = true;
+          const msg = cleanNotifText(newAsgs[0].coach_note || 'Tu entrenador te asignó una nueva rutina.');
           showToast('Nueva rutina asignada', msg, 'positive');
           firePushNotice('PROFIT · Nueva rutina asignada', msg);
         }
         if (fresh.user.role === 'coach' && newNotifs.length > 0) {
           shouldRerender = true;
           const n = newNotifs[0];
-          showToast(n.title || 'Progreso actualizado', n.body || '', 'positive');
-          firePushNotice(`PROFIT · ${n.title || 'Alerta'}`, n.body || '');
+          const nBody = cleanNotifText(n.body || '');
+          showToast(n.title || 'Progreso actualizado', nBody, 'positive');
+          firePushNotice(`PROFIT · ${n.title || 'Alerta'}`, nBody);
         }
         if (newMsgs.length > 0) {
           shouldRerender = true;
-          const m = newMsgs[newMsgs.length - 1];
-          const sender = (fresh.users || []).find((u) => u.id === m.from_id);
-          const sName = sender ? sender.name : 'Mensaje nuevo';
-          showToast(sName, m.text, 'accent');
-          firePushNotice(`PROFIT · ${sName}`, m.text, { peerId: m.from_id });
+          const realMsgs = notifiedRoutineAssign
+            ? newMsgs.filter((mm) => !/^Nueva rutina asignada:/i.test(mm.text || ''))
+            : newMsgs;
+          if (realMsgs.length > 0) {
+            const m = realMsgs[realMsgs.length - 1];
+            const sender = (fresh.users || []).find((u) => u.id === m.from_id);
+            const sName = sender ? sender.name : 'Mensaje nuevo';
+            const cleanBody = cleanNotifText(m.text);
+            showToast(sName, cleanBody, 'accent');
+            firePushNotice(`PROFIT · ${sName}`, cleanBody, { peerId: m.from_id });
+          }
         }
         if (shouldRerender) {
           if (state.tab === 'messages' || state.tab === 'today' || state.tab === 'alerts' || state.tab === 'panel') {
