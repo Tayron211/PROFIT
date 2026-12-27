@@ -2815,15 +2815,15 @@
       .map((ex) => {
         const added = selectedIds.has(ex.id);
         return `
-        <button type="button" class="glass-subcard music-queue-item p-2 px-2 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);${added ? 'opacity:0.55;' : ''}" data-add-custom-ex="${ex.id}" ${added ? 'disabled' : ''}>
-          <div class="d-flex align-items-center gap-2 min-w-0">
+        <button type="button" class="glass-subcard music-queue-item p-2 px-2 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:${added ? 'default' : 'pointer'};color:var(--text-primary);${added ? 'background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.22)!important;' : ''}" data-add-custom-ex="${ex.id}" ${added ? 'disabled' : ''}>
+          <div class="d-flex align-items-center gap-2 min-w-0" style="${added ? 'opacity:0.78;' : ''}">
             ${customExThumbHtml(ex)}
             <div class="min-w-0">
               <div class="fw-medium text-truncate" style="font-size:12.5px;">${escapeHtml(ex.name)}</div>
               <div class="text-muted-c text-truncate" style="font-size:11px;">${escapeHtml(ex.equipment || '')}</div>
             </div>
           </div>
-          <span class="quiet-chip flex-shrink-0 ${added ? 'quiet-chip-accent' : ''}" style="font-size:11px;">${added ? 'Listo' : '+'}</span>
+          <span class="quiet-chip flex-shrink-0 ${added ? 'quiet-chip-positive' : ''}" style="font-size:11px;font-weight:700;${added ? 'opacity:1;' : ''}">${added ? '✓ Listo' : '+'}</span>
         </button>`;
       })
       .join('');
