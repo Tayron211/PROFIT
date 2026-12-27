@@ -1,11 +1,11 @@
 {
-  "version": "3.9.6",
-  "apkVersion": "3.9.6",
+  "version": "3.9.7",
+  "apkVersion": "3.9.7",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.9.6 · Chat limpio sobre navbar y 3D con caché",
+  "title": "PROFIT APK v3.9.7 · Ajuste de chat y firma en Música",
   "highlights": [
-    "La ventana de chat (alumnos y coach) termina limpiamente encima de la barra inferior sin taparla nunca.",
-    "Incluye caché persistente (Cache API) de animaciones 3D para que carguen al instante."
+    "Altura de la ventana de chat ajustada en el punto medio ideal sobre la barra de navegación.",
+    "Firma \"Desarrollado por Tayron Salinas\" ubicada únicamente al final de Música con el nombre resaltado en Coral Ember."
   ]
 }
