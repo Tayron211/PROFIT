@@ -4026,7 +4026,7 @@
         const coachNote = document.getElementById('assignNote').value.trim();
 
         if (customAssignState.mode === 'custom') {
-          const customTitle = (document.getElementById('customRtTitle')?.value || '').trim();
+          const customTitle = (document.getElementById('customRtTitle')?.value || '').trim().toUpperCase();
           if (customTitle.length < 2) {
             showToast('Falta el título', 'Escribe un título para el plan personalizado', true);
             return;
