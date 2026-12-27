@@ -577,6 +577,10 @@ window.ProfitMusic = (function () {
 
   async function clearLocalLibrary() {
     pause();
+    nativeState.active = false;
+    nativeState.pos = 0;
+    nativeState.dur = 0;
+    try { window.ProfitAndroid?.nativeAudioStop?.(); } catch (_) {}
     audio.removeAttribute('src');
     state.tracks.forEach((t) => {
       try { if (t.url && t.url.startsWith('blob:')) URL.revokeObjectURL(t.url); } catch (_) {}
@@ -596,6 +600,9 @@ window.ProfitMusic = (function () {
     notify();
   }
 
+  const hasNativeAudio = () => !!(window.ProfitAndroid && typeof window.ProfitAndroid.nativeAudioPlay === 'function');
+  const nativeState = { active: false, pos: 0, dur: 0 };
+
   function loadTrack(idx, autoPlay = true) {
     if (!state.tracks.length) return;
     const safeIdx = ((idx % state.tracks.length) + state.tracks.length) % state.tracks.length;
@@ -603,6 +610,23 @@ window.ProfitMusic = (function () {
     try { localStorage.setItem(LAST_IDX_KEY, String(safeIdx)); } catch (_) {}
     const t = state.tracks[safeIdx];
     if (state.embed.active && autoPlay) closeEmbed();
+    if (t.native && hasNativeAudio()) {
+      nativeState.active = true;
+      nativeState.pos = 0;
+      nativeState.dur = 0;
+      try { audio.pause(); } catch (_) {}
+      try { audio.removeAttribute('src'); } catch (_) {}
+      updateMediaSession();
+      if (autoPlay) {
+        state.hasPlayedLocal = true;
+        state.playing = true;
+        window.ProfitAndroid.nativeAudioPlay(t.url, t.name || 'Pista', t.artist || 'Archivo local');
+      }
+      updateNowPlayingInPlace();
+      return;
+    }
+    nativeState.active = false;
+    try { window.ProfitAndroid?.nativeAudioStop?.(); } catch (_) {}
     audio.src = t.url;
     audio.load();
     updateMediaSession();
@@ -619,10 +643,29 @@ window.ProfitMusic = (function () {
       loadTrack(0, true);
       return;
     }
+    const cur = state.tracks[state.index];
+    if (cur && cur.native && hasNativeAudio()) {
+      state.hasPlayedLocal = true;
+      state.playing = true;
+      if (nativeState.active) {
+        window.ProfitAndroid.nativeAudioResume();
+      } else {
+        nativeState.active = true;
+        window.ProfitAndroid.nativeAudioPlay(cur.url, cur.name || 'Pista', cur.artist || 'Archivo local');
+      }
+      updateNowPlayingInPlace();
+      return;
+    }
     audio.play().catch(() => {});
   }
 
   function pause() {
+    if (nativeState.active && hasNativeAudio()) {
+      state.playing = false;
+      window.ProfitAndroid.nativeAudioPause();
+      updateNowPlayingInPlace();
+      return;
+    }
     audio.pause();
   }
 
@@ -633,8 +676,14 @@ window.ProfitMusic = (function () {
 
   function prev() {
     if (!state.tracks.length) return;
-    if (audio.currentTime > 3) {
-      audio.currentTime = 0;
+    const curPos = nativeState.active ? nativeState.pos : audio.currentTime;
+    if (curPos > 3) {
+      if (nativeState.active && hasNativeAudio()) {
+        window.ProfitAndroid.nativeAudioSeek(0);
+        nativeState.pos = 0;
+      } else {
+        audio.currentTime = 0;
+      }
       return;
     }
     loadTrack(state.index - 1, true);
@@ -828,8 +877,10 @@ window.ProfitMusic = (function () {
       } catch (_) {}
       if (wasEmpty || replace) {
         state.index = savedIdx;
-        audio.src = state.tracks[savedIdx].url;
-        audio.load();
+        if (!hasNativeAudio()) {
+          audio.src = state.tracks[savedIdx].url;
+          audio.load();
+        }
         updateMediaSession();
       }
       updateMiniPill();
@@ -1664,6 +1715,12 @@ window.ProfitMusic = (function () {
     document.getElementById('musicLoopBtn')?.addEventListener('click', () => { state.loop = !state.loop; notify(); });
 
     document.getElementById('musicSeekBar')?.addEventListener('input', (e) => {
+      if (nativeState.active && hasNativeAudio() && nativeState.dur > 0) {
+        const target = (Number(e.target.value) / 100) * nativeState.dur;
+        nativeState.pos = target;
+        window.ProfitAndroid.nativeAudioSeek(target);
+        return;
+      }
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         audio.currentTime = (Number(e.target.value) / 100) * audio.duration;
       }
@@ -1671,6 +1728,7 @@ window.ProfitMusic = (function () {
     document.getElementById('musicVolBar')?.addEventListener('input', (e) => {
       state.volume = Number(e.target.value);
       audio.volume = state.volume;
+      try { window.ProfitAndroid?.nativeAudioVolume?.(state.volume); } catch (_) {}
     });
     const pickBtn = document.getElementById('musicPickBtn');
     const folderInp = document.getElementById('musicFolderInput');
@@ -1807,9 +1865,45 @@ window.ProfitMusic = (function () {
     scheduleHostSync();
   }
 
+  function _onNativeProgress(pos, dur, isPlaying) {
+    nativeState.active = true;
+    nativeState.pos = Number(pos) || 0;
+    nativeState.dur = Number(dur) || 0;
+    const prevPlay = state.playing;
+    state.playing = !!isPlaying;
+    if (state.playing) state.hasPlayedLocal = true;
+    const cur = document.getElementById('musicCurTime');
+    const durEl = document.getElementById('musicDurTime');
+    const bar = document.getElementById('musicSeekBar');
+    if (cur) cur.textContent = fmtTime(nativeState.pos);
+    if (durEl) durEl.textContent = fmtTime(nativeState.dur);
+    if (bar && nativeState.dur > 0) bar.value = String((nativeState.pos / nativeState.dur) * 100);
+    if (prevPlay !== state.playing) updateNowPlayingInPlace();
+  }
+
+  function _onNativeEnded() {
+    if (state.loop) {
+      loadTrack(state.index, true);
+    } else {
+      next();
+    }
+  }
+
+  function _onNativeError(msg) {
+    state.playing = false;
+    updateNowPlayingInPlace();
+    try { console.warn('[PROFIT native audio]', msg); } catch (_) {}
+  }
+
+  function _onNativeCover(dataUrl) {
+    if (!dataUrl || state.index < 0 || !state.tracks[state.index]) return;
+    state.tracks[state.index].cover = dataUrl;
+    updateNowPlayingInPlace();
+  }
+
   function setOpenTabHandler(fn) {
     onOpenMusicTab = fn;
   }
 
-  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next };
+  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover };
 })();

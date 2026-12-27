@@ -16,12 +16,19 @@ import android.content.res.AssetFileDescriptor;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.media.AudioAttributes;
 import android.media.MediaMetadataRetriever;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.PowerManager;
 import android.provider.DocumentsContract;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -59,11 +66,11 @@ public class MainActivity extends Activity {
     static final String PREFS_NAME = "profit_prefs";
     static final String PREF_AUTH_TOKEN = "auth_token";
     private static final String PREF_MUSIC_TREE = "music_tree_uri";
-    private static final String PREF_MUSIC_CACHE = "music_tracks_cache_v2";
+    private static final String PREF_MUSIC_CACHE = "music_tracks_cache_v3";
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.4.1";
+    private static final String APP_VERSION_NAME = "3.5.0";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -74,6 +81,12 @@ public class MainActivity extends Activity {
     private FrameLayout rootLayout;
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+    private MediaPlayer nativePlayer;
+    private float nativeVolume = 1.0f;
+    private String nativeTitle = "";
+    private String nativeArtist = "";
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable nativeProgressTick;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -99,7 +112,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.4.1");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.5.0");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -634,6 +647,220 @@ public class MainActivity extends Activity {
                     .remove(PREF_MUSIC_CACHE)
                     .apply();
         }
+
+        @JavascriptInterface
+        public void nativeAudioPlay(String docUrl, String title, String artist) {
+            runOnUiThread(() -> startNativeAudio(docUrl, title, artist));
+        }
+
+        @JavascriptInterface
+        public void nativeAudioPause() {
+            runOnUiThread(() -> pauseNativeAudio());
+        }
+
+        @JavascriptInterface
+        public void nativeAudioResume() {
+            runOnUiThread(() -> resumeNativeAudio());
+        }
+
+        @JavascriptInterface
+        public void nativeAudioSeek(double seconds) {
+            runOnUiThread(() -> {
+                try {
+                    if (nativePlayer != null) nativePlayer.seekTo(Math.max(0, (int) Math.round(seconds * 1000.0)));
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void nativeAudioVolume(double vol) {
+            nativeVolume = (float) Math.max(0.0, Math.min(1.0, vol));
+            runOnUiThread(() -> {
+                try {
+                    if (nativePlayer != null) nativePlayer.setVolume(nativeVolume, nativeVolume);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void nativeAudioStop() {
+            runOnUiThread(() -> stopNativeAudio());
+        }
+    }
+
+    private Uri decodeLocalAudioUri(String rawUrl) {
+        if (rawUrl == null || rawUrl.isEmpty()) return null;
+        if (rawUrl.startsWith(LOCAL_AUDIO_PREFIX)) {
+            String encoded = rawUrl.substring(LOCAL_AUDIO_PREFIX.length());
+            int qIdx = encoded.indexOf('?');
+            if (qIdx >= 0) encoded = encoded.substring(0, qIdx);
+            return Uri.parse(Uri.decode(encoded));
+        }
+        if (rawUrl.startsWith("content://") || rawUrl.startsWith("file://")) {
+            return Uri.parse(rawUrl);
+        }
+        return null;
+    }
+
+    private void startProgressTicker() {
+        stopProgressTicker();
+        nativeProgressTick = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (nativePlayer != null && nativePlayer.isPlaying()) {
+                        double pos = nativePlayer.getCurrentPosition() / 1000.0;
+                        double dur = Math.max(0, nativePlayer.getDuration()) / 1000.0;
+                        runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeProgress(" + pos + "," + dur + ",true);");
+                        mainHandler.postDelayed(this, 450);
+                    }
+                } catch (Exception ignored) {}
+            }
+        };
+        mainHandler.post(nativeProgressTick);
+    }
+
+    private void stopProgressTicker() {
+        if (nativeProgressTick != null) {
+            mainHandler.removeCallbacks(nativeProgressTick);
+            nativeProgressTick = null;
+        }
+    }
+
+    private void startNativeAudio(String rawUrl, String title, String artist) {
+        Uri docUri = decodeLocalAudioUri(rawUrl);
+        if (docUri == null) {
+            runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeError('Ruta de audio inválida');");
+            return;
+        }
+        stopProgressTicker();
+        nativeTitle = (title != null && !title.isEmpty()) ? title : "Pista";
+        nativeArtist = (artist != null && !artist.isEmpty()) ? artist : "Archivo local";
+        try {
+            if (nativePlayer != null) {
+                try { nativePlayer.stop(); } catch (Exception ignored) {}
+                try { nativePlayer.release(); } catch (Exception ignored) {}
+                nativePlayer = null;
+            }
+            MediaPlayer mp = new MediaPlayer();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                mp.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build());
+            }
+            mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            mp.setVolume(nativeVolume, nativeVolume);
+
+            boolean sourceSet = false;
+            try {
+                mp.setDataSource(this, docUri);
+                sourceSet = true;
+            } catch (Exception e1) {
+                ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(docUri, "r");
+                if (pfd != null) {
+                    mp.setDataSource(pfd.getFileDescriptor());
+                    pfd.close();
+                    sourceSet = true;
+                }
+            }
+            if (!sourceSet) throw new IOException("No se pudo abrir el archivo de audio");
+
+            mp.setOnPreparedListener(player -> {
+                try {
+                    player.start();
+                    double dur = Math.max(0, player.getDuration()) / 1000.0;
+                    updateNativeMusicNotification(nativeTitle, nativeArtist, true);
+                    runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeProgress(0," + dur + ",true);");
+                    startProgressTicker();
+                } catch (Exception ignored) {}
+            });
+            mp.setOnCompletionListener(player -> {
+                stopProgressTicker();
+                runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeEnded();");
+            });
+            mp.setOnErrorListener((player, what, extra) -> {
+                stopProgressTicker();
+                runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeError('Error " + what + "');");
+                return true;
+            });
+            nativePlayer = mp;
+            mp.prepareAsync();
+
+            // Load embedded cover art on worker thread and push as data URI so it always displays
+            final Uri artUri = docUri;
+            new Thread(() -> {
+                String dataUrl = extractCoverDataUrl(artUri);
+                if (dataUrl != null && !dataUrl.isEmpty()) {
+                    String safe = JSONObject.quote(dataUrl);
+                    runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeCover(" + safe + ");");
+                }
+            }).start();
+        } catch (Exception e) {
+            runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeError(" + JSONObject.quote(String.valueOf(e.getMessage())) + ");");
+        }
+    }
+
+    private void pauseNativeAudio() {
+        stopProgressTicker();
+        try {
+            if (nativePlayer != null && nativePlayer.isPlaying()) {
+                nativePlayer.pause();
+                double pos = nativePlayer.getCurrentPosition() / 1000.0;
+                double dur = Math.max(0, nativePlayer.getDuration()) / 1000.0;
+                updateNativeMusicNotification(nativeTitle, nativeArtist, false);
+                runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeProgress(" + pos + "," + dur + ",false);");
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void resumeNativeAudio() {
+        try {
+            if (nativePlayer != null) {
+                nativePlayer.start();
+                double pos = nativePlayer.getCurrentPosition() / 1000.0;
+                double dur = Math.max(0, nativePlayer.getDuration()) / 1000.0;
+                updateNativeMusicNotification(nativeTitle, nativeArtist, true);
+                runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeProgress(" + pos + "," + dur + ",true);");
+                startProgressTicker();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void stopNativeAudio() {
+        stopProgressTicker();
+        try {
+            if (nativePlayer != null) {
+                try { nativePlayer.stop(); } catch (Exception ignored) {}
+                try { nativePlayer.release(); } catch (Exception ignored) {}
+                nativePlayer = null;
+            }
+        } catch (Exception ignored) {}
+        clearNativeMusicNotification();
+    }
+
+    private String extractCoverDataUrl(Uri docUri) {
+        MediaMetadataRetriever mmr = null;
+        ParcelFileDescriptor pfd = null;
+        try {
+            mmr = new MediaMetadataRetriever();
+            try {
+                pfd = getContentResolver().openFileDescriptor(docUri, "r");
+                if (pfd != null) mmr.setDataSource(pfd.getFileDescriptor());
+                else mmr.setDataSource(this, docUri);
+            } catch (Exception e1) {
+                mmr.setDataSource(this, docUri);
+            }
+            byte[] art = mmr.getEmbeddedPicture();
+            if (art == null || art.length == 0) return "";
+            String mime = (art.length > 4 && (art[0] & 0xFF) == 0x89 && art[1] == 0x50) ? "image/png" : "image/jpeg";
+            return "data:" + mime + ";base64," + Base64.encodeToString(art, Base64.NO_WRAP);
+        } catch (Exception ignored) {
+            return "";
+        } finally {
+            if (mmr != null) { try { mmr.release(); } catch (Exception ignored) {} }
+            if (pfd != null) { try { pfd.close(); } catch (Exception ignored) {} }
+        }
     }
 
     private String guessAudioMime(String name) {
@@ -815,39 +1042,73 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String[] readAudioMetadata(Uri docUri) {
+    private String[] readAudioMetadata(Uri docUri, String displayName) {
+        String title = "";
+        String artist = "";
+        String hasArt = "0";
         MediaMetadataRetriever mmr = null;
         ParcelFileDescriptor pfd = null;
         try {
             mmr = new MediaMetadataRetriever();
-            pfd = getContentResolver().openFileDescriptor(docUri, "r");
-            if (pfd != null) {
-                mmr.setDataSource(pfd.getFileDescriptor());
-            } else {
+            boolean loaded = false;
+            try {
+                pfd = getContentResolver().openFileDescriptor(docUri, "r");
+                if (pfd != null) {
+                    mmr.setDataSource(pfd.getFileDescriptor());
+                    loaded = true;
+                }
+            } catch (Exception ignored) {}
+            if (!loaded) {
                 mmr.setDataSource(this, docUri);
             }
-            String title = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
-            String artist = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
-            if (artist == null || artist.trim().isEmpty()) {
-                artist = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST);
+            String t = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
+            String a = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+            if (a == null || a.trim().isEmpty()) {
+                a = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST);
             }
-            byte[] art = null;
-            try { art = mmr.getEmbeddedPicture(); } catch (Exception ignored) {}
-            return new String[]{
-                    title != null ? title.trim() : "",
-                    artist != null ? artist.trim() : "",
-                    (art != null && art.length > 0) ? "1" : "0"
-            };
+            if (t != null) title = t.trim();
+            if (a != null) artist = a.trim();
+            try {
+                byte[] art = mmr.getEmbeddedPicture();
+                if (art != null && art.length > 0) hasArt = "1";
+            } catch (Exception ignored) {}
         } catch (Exception ignored) {
-            return new String[]{"", "", "0"};
         } finally {
-            if (mmr != null) {
-                try { mmr.release(); } catch (Exception ignored) {}
-            }
-            if (pfd != null) {
-                try { pfd.close(); } catch (Exception ignored) {}
+            if (mmr != null) { try { mmr.release(); } catch (Exception ignored) {} }
+            if (pfd != null) { try { pfd.close(); } catch (Exception ignored) {} }
+        }
+
+        // Layer 3 fallback: query Android MediaStore by DISPLAY_NAME if tags were missing
+        if ((title.isEmpty() || artist.isEmpty()) && displayName != null && !displayName.isEmpty()) {
+            Cursor mc = null;
+            try {
+                String[] proj = new String[]{
+                        MediaStore.Audio.Media.TITLE,
+                        MediaStore.Audio.Media.ARTIST
+                };
+                mc = getContentResolver().query(
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                        proj,
+                        MediaStore.Audio.Media.DISPLAY_NAME + "=?",
+                        new String[]{displayName},
+                        null
+                );
+                if (mc != null && mc.moveToFirst()) {
+                    String mt = mc.getString(0);
+                    String ma = mc.getString(1);
+                    if (title.isEmpty() && mt != null && !mt.trim().isEmpty() && !"<unknown>".equalsIgnoreCase(mt.trim())) {
+                        title = mt.trim();
+                    }
+                    if (artist.isEmpty() && ma != null && !ma.trim().isEmpty() && !"<unknown>".equalsIgnoreCase(ma.trim())) {
+                        artist = ma.trim();
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (mc != null) mc.close();
             }
         }
+        return new String[]{title, artist, hasArt};
     }
 
     private String scanTreeToJson(Uri treeUri) {
@@ -897,7 +1158,7 @@ public class MainActivity extends Activity {
                         fallbackArtist = cleanFile.substring(0, sep).trim();
                         fallbackTitle = cleanFile.substring(sep + 3).trim();
                     }
-                    String[] meta = readAudioMetadata(docUri);
+                    String[] meta = readAudioMetadata(docUri, name);
                     String finalTitle = !meta[0].isEmpty() ? meta[0] : (fallbackTitle.isEmpty() ? name : fallbackTitle);
                     String finalArtist = !meta[1].isEmpty() ? meta[1] : fallbackArtist;
                     String encodedUri = Uri.encode(docUri.toString());
@@ -918,6 +1179,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopNativeAudio();
         if (webView != null) {
             webView.destroy();
             webView = null;

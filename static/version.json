@@ -1,12 +1,12 @@
 {
-  "version": "3.4.1",
-  "apkVersion": "3.4.1",
+  "version": "3.5.0",
+  "apkVersion": "3.5.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.4.1 · Arranque instantáneo y cronómetro reparado",
+  "title": "PROFIT APK v3.5 · Motor de audio nativo Android",
   "highlights": [
-    "Se eliminó el bloqueo del splash screen en Android: la música local ahora carga en segundo plano con caché instantáneo.",
-    "Cronómetro de Cardio reparado: ya no abre la ventana de crear plan al iniciar o pausar.",
-    "Reproducción local con Range (206 Partial Content), metadata ID3 vía ParcelFileDescriptor y portadas embebidas."
+    "Nuevo motor de reproducción nativa Android (MediaPlayer) directo sobre tus archivos SAF: audio real, avance fluido, seek y cambio automático de pista.",
+    "Lectura de metadata ID3 en 3 capas (ParcelFileDescriptor, URI directo y MediaStore) para mostrar título y artista reales.",
+    "Portadas embebidas enviadas en vivo desde Android para que siempre se muestren en el reproductor."
   ]
 }
