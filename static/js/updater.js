@@ -216,6 +216,9 @@ window.ProfitUpdater = (function () {
 
   function init() {
     // Safe-area handling for Android APK v1.0 (CSS fallback) and v2.0 (native WindowInsets, avoid double top padding)
+    if (isAndroidApk()) {
+      document.documentElement.classList.add('is-android-apk');
+    }
     if (navigator.userAgent && navigator.userAgent.includes('PROFIT-Android-APK/1.0')) {
       document.documentElement.classList.add('is-apk-v1-insets');
     } else if (navigator.userAgent && navigator.userAgent.includes('PROFIT-Android-APK/')) {

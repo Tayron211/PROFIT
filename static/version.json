@@ -1,10 +1,10 @@
 {
-  "version": "3.1.3",
+  "version": "3.1.4",
   "apkVersion": "3.1.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Título de rutina resaltado en el chat",
+  "title": "Sin barras de scroll visibles en Android APK",
   "highlights": [
-    "El nombre de la rutina asignada ahora resalta en color Coral Ember en los mensajes del chat."
+    "Se ocultaron las scrollbars en la APK de Android para una apariencia más limpia y nativa, manteniendo el scroll táctil fluido."
   ]
 }

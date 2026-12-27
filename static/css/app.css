@@ -2910,6 +2910,27 @@ button.quiet-chip-accent:hover {
   font-weight: 600;
 }
 
+/* ── Ocultar scrollbars en Android APK (mantiene scroll táctil fluido) ── */
+html.is-android-apk,
+html.is-android-apk *,
+html.is-apk-v1-insets,
+html.is-apk-v1-insets *,
+html.is-apk-v2-insets,
+html.is-apk-v2-insets * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html.is-android-apk::-webkit-scrollbar,
+html.is-android-apk *::-webkit-scrollbar,
+html.is-apk-v1-insets::-webkit-scrollbar,
+html.is-apk-v1-insets *::-webkit-scrollbar,
+html.is-apk-v2-insets::-webkit-scrollbar,
+html.is-apk-v2-insets *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* ── Top Scroll Fade Mask (oculta suavemente el contenido detrás de la barra del logo) ── */
 .app-shell::before {
   content: '';
