@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidad · PROFIT</title>
+  <link rel="icon" type="image/svg+xml" href="assets/profit-icon.svg?v=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="css/app.css?v=92" rel="stylesheet" />
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('profit_theme_v1'); } catch (e) {}
+      var sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', saved || sys);
+    })();
+  </script>
+</head>
+<body>
+  <main class="container py-5" style="max-width:760px;">
+    <div class="glass-card p-4 p-md-5">
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <a href="/" class="d-inline-flex align-items-center gap-2 text-decoration-none" style="color:var(--text-primary);">
+          <img src="assets/profit-icon.svg" alt="PROFIT" width="28" height="22" />
+          <span class="brand-wordmark" style="font-size:16px;">PROFI<span style="color:var(--accent);">T</span></span>
+        </a>
+        <span class="text-muted-c font-mono-num" style="font-size:12px;">Actualizado: 27/12/2026</span>
+      </div>
+
+      <h1 class="h3 fw-bold mb-3">Política de Privacidad</h1>
+      <p class="text-secondary-c mb-4">En <strong>PROFIT</strong> (<code>https://profit-pe.pages.dev</code>) respetamos tu privacidad y únicamente accedemos a los datos estrictamente necesarios para brindarte la experiencia de entrenamiento personal y reproducción de música.</p>
+
+      <h2 class="h6 fw-bold mt-4">1. Información de cuenta de entrenamiento</h2>
+      <p class="text-secondary-c">Al crear una cuenta almacenamos tu nombre, usuario, datos de perfil físico que decidas completar y tu historial de rutinas, progreso y mensajes con tu entrenador en nuestra base de datos cifrada con hashes seguros (PBKDF2-SHA256).</p>
+
+      <h2 class="h6 fw-bold mt-4">2. Integración con Google / YouTube (opcional)</h2>
+      <p class="text-secondary-c">Si decides conectar tu cuenta de Google en el apartado de <strong>Música</strong>, PROFIT solicita únicamente el permiso de solo lectura (<code>youtube.readonly</code>) para listar tus playlists y reproducirlas dentro de la plataforma. El token de acceso permanece solo en tu navegador (<code>localStorage</code>), no se envía a servidores de terceros, no se almacena en nuestra base de datos ni se vende o comparte.</p>
+
+      <h2 class="h6 fw-bold mt-4">3. Integración con Spotify y música local (opcional)</h2>
+      <p class="text-secondary-c">La conexión con Spotify funciona mediante OAuth 2.0 PKCE directo desde tu navegador. Los archivos o carpetas de música local que elijas se reproducen y guardan únicamente en tu propio dispositivo mediante almacenamiento local (IndexedDB / Android SAF); nunca se suben a nuestros servidores.</p>
+
+      <h2 class="h6 fw-bold mt-4">4. Revocación y eliminación de datos</h2>
+      <p class="text-secondary-c">Puedes desconectar Google o Spotify en cualquier momento desde el apartado de <strong>Música</strong>, o revocar el acceso directamente en tu cuenta de Google (<a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>). Para solicitar la eliminación total de tu cuenta de PROFIT, escribe a <a href="mailto:slipknot211@gmail.com">slipknot211@gmail.com</a>.</p>
+
+      <div class="mt-4 pt-3 border-top" style="border-color:var(--glass-border)!important;">
+        <a href="/" class="btn-glass-accent text-decoration-none px-4">Volver a PROFIT</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
