@@ -2279,61 +2279,128 @@
   }
 
   function renderAlerts() {
+    const groups = [];
+    const byId = new Map();
+    (state.db.notifications || []).forEach((n) => {
+      const sid = n.student_id || n.user_id || `misc-${n.id}`;
+      const student = state.db.users.find((u) => u.id === sid);
+      const name = n.student_name || student?.name || n.title || 'Alumno';
+      if (!byId.has(sid)) {
+        const g = { sid, student, name, items: [], unread: 0, latestTime: '' };
+        byId.set(sid, g);
+        groups.push(g);
+      }
+      const g = byId.get(sid);
+      g.items.push(n);
+      if (!n.read) g.unread++;
+      const ts = String(n.created_at || '').slice(0, 16).replace('T', ' ');
+      if (ts > g.latestTime) g.latestTime = ts;
+    });
+
+    const activeGroup = state.expandedAlertStudentId && byId.has(state.expandedAlertStudentId)
+      ? byId.get(state.expandedAlertStudentId)
+      : null;
+
     return `
       <div class="view-enter">
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
           <div>
             <h1 class="page-title">Alertas de progreso</h1>
-            <p class="page-subtitle">Solo el Coach recibe y administra estos reportes</p>
+            <p class="page-subtitle">Haz clic en cada alumno para desplegar sus reportes</p>
           </div>
           ${unreadCount() ? `<button type="button" class="btn-glass-secondary" id="markAllReadBtn">Marcar todo leído</button>` : ''}
         </div>
-        <div class="d-flex flex-column gap-3">
-          ${
-            state.db.notifications
-              .map((n) => {
-                const student = state.db.users.find((u) => u.id === n.student_id) || state.db.users.find((u) => u.id === n.user_id);
-                const dispName = n.student_name || student?.name || n.title || 'Notificación';
-                const dispTitle = n.routine_title || n.body || '';
-                const dispTime = String(n.created_at || '').slice(0, 16).replace('T', ' ');
+
+        ${
+          groups.length
+            ? `
+          <div class="row g-3 mb-3">
+            ${groups
+              .map((g) => {
+                const isOpen = activeGroup && activeGroup.sid === g.sid;
+                const latest = g.items[0];
+                const preview = latest ? (latest.routine_title || latest.body || 'Sesión finalizada') : '';
                 return `
-              <div class="glass-card p-3 p-md-4" style="${!n.read ? 'border-color: var(--accent-border) !important;' : ''}">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="position-relative flex-shrink-0">
-                      <img src="${userAvatarSrc(student)}" alt="${escapeHtml(dispName)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border-strong);display:block;" />
-                      <span class="status-dot ${!n.read ? 'dot-accent' : 'dot-positive'}" style="position:absolute;bottom:-2px;right:-2px;border:2px solid var(--surface-solid, #111315);"></span>
-                    </span>
-                    <div class="min-w-0">
-                      <div class="fw-medium text-truncate" style="font-size:15px;">${escapeHtml(dispName)}</div>
-                      <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(dispTitle)}</div>
+                <div class="col-12 col-md-6 col-lg-4">
+                  <button type="button" class="glass-card alert-user-card w-100 text-start p-3 border-0 ${isOpen ? 'is-open' : ''}" style="${g.unread ? 'border:1px solid var(--accent-border)!important;' : ''}" data-toggle-alert-user="${escapeHtml(g.sid)}">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="position-relative flex-shrink-0">
+                          <img src="${userAvatarSrc(g.student)}" alt="${escapeHtml(g.name)}" style="width:42px;height:42px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);display:block;" />
+                          <span class="status-dot ${g.unread ? 'dot-accent' : 'dot-positive'}" style="position:absolute;bottom:-2px;right:-2px;border:2px solid var(--surface-solid, #111315);"></span>
+                        </span>
+                        <div class="min-w-0">
+                          <div class="fw-medium text-truncate" style="font-size:15px;">${escapeHtml(g.name)}</div>
+                          <div class="text-muted-c font-mono-num" style="font-size:11.5px;">${g.items.length} ${g.items.length === 1 ? 'reporte' : 'reportes'}${g.latestTime ? ` · ${escapeHtml(g.latestTime)}` : ''}</div>
+                        </div>
+                      </div>
+                      ${g.unread ? `<span class="count-pill flex-shrink-0">${g.unread}</span>` : ''}
                     </div>
-                  </div>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="font-mono-num text-muted-c" style="font-size:12px;">${escapeHtml(dispTime)}</span>
-                    ${(n.student_id || n.user_id) ? `<button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-reply-student="${n.student_id || n.user_id}">Responder</button>` : ''}
-                    ${!n.read ? `<button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" data-mark-read="${n.id}">Leído</button>` : ''}
+                    <div class="text-secondary-c text-truncate mb-2" style="font-size:12.5px;">${escapeHtml(preview)}</div>
+                    <div class="d-flex align-items-center justify-content-between" style="font-size:12px;">
+                      <span class="fw-medium" style="color:var(--accent);">${isOpen ? 'Ocultar resultados' : 'Ver resultados'}</span>
+                      <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" style="width:15px;height:15px;color:var(--accent);"></i>
+                    </div>
+                  </button>
+                </div>`;
+              })
+              .join('')}
+          </div>
+
+          ${
+            activeGroup
+              ? `
+            <div class="glass-card p-3 p-md-4 view-enter" style="border-color: var(--accent-border) !important;">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  <img src="${userAvatarSrc(activeGroup.student)}" alt="${escapeHtml(activeGroup.name)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;" />
+                  <div class="min-w-0">
+                    <div class="fw-medium text-truncate" style="font-size:16px;">Resultados de ${escapeHtml(activeGroup.name)}</div>
+                    <div class="text-muted-c font-mono-num" style="font-size:11.5px;">${activeGroup.items.length} ${activeGroup.items.length === 1 ? 'sesión registrada' : 'sesiones registradas'}</div>
                   </div>
                 </div>
-                ${
-                  Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort))
-                    ? `
-                <div class="row g-2 my-2">
-                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Duración</div><div class="font-mono-num fw-medium">${Number(n.duration_min)} min</div></div></div>
-                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Volumen</div><div class="font-mono-num fw-medium">${Math.round(Number(n.total_volume_kg) || 0).toLocaleString('es-ES')} kg</div></div></div>
-                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Esfuerzo</div><div class="font-mono-num fw-medium">${Number(n.perceived_effort)}/10</div></div></div>
-                </div>`
-                    : n.body
-                      ? `<div class="glass-subcard p-2 px-3 my-2 text-secondary-c" style="font-size:13px;">${escapeHtml(n.body)}</div>`
-                      : ''
-                }
-                ${n.student_note ? `<div class="text-secondary-c mt-2" style="font-size:13px;">Nota del alumno: ${escapeHtml(n.student_note)}</div>` : ''}
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" data-reply-student="${escapeHtml(activeGroup.sid)}">Responder</button>
+                  <button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-toggle-alert-user="${escapeHtml(activeGroup.sid)}">Cerrar</button>
+                </div>
               </div>
-            `;
-              })
-              .join('') || '<div class="glass-card p-5 text-center text-muted-c">Sin notificaciones todavía</div>'
+              <div class="row g-2">
+                ${activeGroup.items
+                  .map((n) => {
+                    const dispTitle = n.routine_title || n.title || 'Sesión finalizada';
+                    const dispTime = String(n.created_at || '').slice(0, 16).replace('T', ' ');
+                    const hasStats = Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
+                    return `
+                    <div class="col-12 col-md-6">
+                      <div class="glass-subcard p-3 h-100 d-flex flex-column gap-2" style="${!n.read ? 'border:1px solid var(--accent-border)!important;' : ''}">
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                          <div class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(dispTitle)}</div>
+                          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <span class="font-mono-num text-muted-c" style="font-size:11px;">${escapeHtml(dispTime)}</span>
+                            ${!n.read ? `<button type="button" class="quiet-chip quiet-chip-accent border-0 py-0 px-2" style="cursor:pointer;font-size:11px;" data-mark-read="${n.id}">Leído</button>` : ''}
+                          </div>
+                        </div>
+                        ${
+                          hasStats
+                            ? `<div class="d-flex flex-wrap gap-2 font-mono-num" style="font-size:12px;">
+                                <span class="quiet-chip">${Number(n.duration_min)} min</span>
+                                <span class="quiet-chip">${Math.round(Number(n.total_volume_kg) || 0).toLocaleString('es-ES')} kg</span>
+                                <span class="quiet-chip">RPE ${Number(n.perceived_effort)}/10</span>
+                              </div>`
+                            : ''
+                        }
+                        ${n.body || n.student_note ? `<div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(n.student_note || n.body)}</div>` : ''}
+                      </div>
+                    </div>`;
+                  })
+                  .join('')}
+              </div>
+            </div>`
+              : ''
           }
-        </div>
+        `
+            : '<div class="glass-card p-5 text-center text-muted-c">Sin notificaciones todavía</div>'
+        }
       </div>
     `;
   }
@@ -3297,6 +3364,14 @@
     document.querySelectorAll('[data-chat-peer]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.chatPeerId = btn.dataset.chatPeer;
+        renderView();
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-alert-user]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.toggleAlertUser;
+        state.expandedAlertStudentId = state.expandedAlertStudentId === sid ? null : sid;
         renderView();
       });
     });

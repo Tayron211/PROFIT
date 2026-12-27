@@ -4206,6 +4206,19 @@ html.is-splash-active #welcomeMount {
   font-weight: 600;
 }
 
+.alert-user-card {
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+.alert-user-card:hover {
+  transform: translateY(-2px);
+}
+.alert-user-card.is-open {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border) !important;
+}
+
 /* Docked compact Spotify player right inside the topbar (player only, zero extra chrome) */
 .pmh-host.is-docked-topbar {
   position: fixed !important;
