@@ -2616,8 +2616,122 @@
     });
   }
 
+  const customAssignState = {
+    mode: 'custom', // 'custom' | 'template'
+    items: [] // { id, name, muscle, sets, reps, rest }
+  };
+
+  function renderCustomAssignCatalog(query = '') {
+    const el = document.getElementById('customRtCatalog');
+    if (!el) return;
+    const q = String(query || '').trim().toLowerCase();
+    const selectedIds = new Set(customAssignState.items.map((x) => x.id));
+    const list = (state.db.exercises || [])
+      .filter((ex) => {
+        if (!q) return true;
+        return `${ex.name || ''} ${ex.primary_muscle || ''} ${ex.equipment || ''}`.toLowerCase().includes(q);
+      })
+      .slice(0, 40);
+    if (!list.length) {
+      el.innerHTML = '<div class="text-muted-c text-center py-4" style="font-size:12.5px;">No se encontraron ejercicios.</div>';
+      return;
+    }
+    el.innerHTML = list
+      .map((ex) => {
+        const added = selectedIds.has(ex.id);
+        return `
+        <button type="button" class="glass-subcard music-queue-item p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);${added ? 'opacity:0.55;' : ''}" data-add-custom-ex="${ex.id}" ${added ? 'disabled' : ''}>
+          <div class="min-w-0">
+            <div class="fw-medium text-truncate" style="font-size:12.5px;">${escapeHtml(ex.name)}</div>
+            <div class="text-muted-c text-truncate" style="font-size:11px;">${escapeHtml(ex.equipment || '')}</div>
+          </div>
+          <span class="quiet-chip flex-shrink-0 ${added ? 'quiet-chip-accent' : ''}" style="font-size:11px;">${added ? 'Listo' : '+'}</span>
+        </button>`;
+      })
+      .join('');
+    el.querySelectorAll('[data-add-custom-ex]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ex = (state.db.exercises || []).find((e) => e.id === btn.dataset.addCustomEx);
+        if (!ex || customAssignState.items.some((x) => x.id === ex.id)) return;
+        customAssignState.items.push({
+          id: ex.id,
+          name: ex.name,
+          sets: ex.default_sets || 3,
+          reps: String(ex.default_reps || '10-12'),
+          rest: String(ex.rest_sec ? `${ex.rest_sec}s` : '60s')
+        });
+        renderCustomAssignCatalog(document.getElementById('customRtSearch')?.value || '');
+        renderCustomAssignSelected();
+      });
+    });
+  }
+
+  function renderCustomAssignSelected() {
+    const el = document.getElementById('customRtSelected');
+    const countEl = document.getElementById('customRtCount');
+    if (countEl) {
+      const n = customAssignState.items.length;
+      countEl.textContent = `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
+    }
+    if (!el) return;
+    if (!customAssignState.items.length) {
+      el.innerHTML = '<div class="text-muted-c text-center py-4" style="font-size:12.5px;">Toca <strong>+</strong> en los ejercicios de la izquierda para armar el paquete.</div>';
+      return;
+    }
+    el.innerHTML = customAssignState.items
+      .map(
+        (it, idx) => `
+      <div class="glass-subcard music-queue-item p-2 px-2 d-flex flex-column gap-2">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <div class="fw-medium text-truncate" style="font-size:12.5px;">${idx + 1}. ${escapeHtml(it.name)}</div>
+          <button type="button" class="btn border-0 p-0 text-muted-c" style="background:transparent;font-size:15px;line-height:1;" data-rm-custom-ex="${idx}" aria-label="Quitar">×</button>
+        </div>
+        <div class="d-flex align-items-center gap-1">
+          <input type="number" min="1" max="20" value="${it.sets}" class="form-control form-control-glass text-center px-1" style="height:28px;font-size:11.5px;width:54px;" data-cr-field="sets" data-cr-idx="${idx}" title="Series" placeholder="Series" />
+          <span class="text-muted-c" style="font-size:11px;">×</span>
+          <input type="text" value="${escapeHtml(it.reps)}" class="form-control form-control-glass text-center px-1" style="height:28px;font-size:11.5px;width:72px;" data-cr-field="reps" data-cr-idx="${idx}" title="Repeticiones" placeholder="10-12" />
+          <input type="text" value="${escapeHtml(it.rest)}" class="form-control form-control-glass text-center px-1 ms-auto" style="height:28px;font-size:11.5px;width:58px;" data-cr-field="rest" data-cr-idx="${idx}" title="Descanso" placeholder="60s" />
+        </div>
+      </div>`
+      )
+      .join('');
+    el.querySelectorAll('[data-rm-custom-ex]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        customAssignState.items.splice(Number(btn.dataset.rmCustomEx), 1);
+        renderCustomAssignCatalog(document.getElementById('customRtSearch')?.value || '');
+        renderCustomAssignSelected();
+      });
+    });
+    el.querySelectorAll('[data-cr-field]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.dataset.crIdx);
+        const f = inp.dataset.crField;
+        if (!customAssignState.items[i]) return;
+        customAssignState.items[i][f] = f === 'sets' ? (Number(inp.value) || 3) : inp.value;
+      });
+    });
+  }
+
+  function applyAssignMode(mode) {
+    customAssignState.mode = mode;
+    const seg = document.getElementById('assignModeSeg');
+    if (seg) {
+      seg.dataset.pos = mode === 'template' ? '1' : '0';
+      seg.querySelectorAll('[data-assign-mode]').forEach((b) => b.classList.toggle('active', b.dataset.assignMode === mode));
+    }
+    document.getElementById('assignCustomPane')?.classList.toggle('d-none', mode !== 'custom');
+    document.getElementById('assignTemplatePane')?.classList.toggle('d-none', mode !== 'template');
+  }
+
   function openAssignModal(preselect = null) {
     if (state.user.role !== 'coach') return;
+    customAssignState.items = [];
+    const titleInp = document.getElementById('customRtTitle');
+    if (titleInp) titleInp.value = '';
+    const searchInp = document.getElementById('customRtSearch');
+    if (searchInp) searchInp.value = '';
+    applyAssignMode('custom');
+
     window.ProfitUI.renderSelect(document.getElementById('assignStudentMount'), {
       id: 'assignStudent',
       value: preselect || (students()[0]?.id ?? ''),
@@ -2636,6 +2750,8 @@
       id: 'assignDate',
       value: new Date().toISOString().slice(0, 10)
     });
+    renderCustomAssignCatalog('');
+    renderCustomAssignSelected();
     assignModal.show();
   }
 
@@ -3522,25 +3638,67 @@
       }
     });
 
+    document.querySelectorAll('[data-assign-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => applyAssignMode(btn.dataset.assignMode));
+    });
+    document.getElementById('customRtSearch')?.addEventListener('input', (e) => {
+      renderCustomAssignCatalog(e.target.value || '');
+    });
+
     document.getElementById('assignForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        const rtId = document.getElementById('assignRoutine').value;
-        const rtObj = state.db.routines.find((r) => r.id === rtId);
-        await window.ProfitAPI.assignRoutine({
-          student_id: document.getElementById('assignStudent').value,
-          routine_id: rtId,
-          routine_title: rtObj ? rtObj.title : 'Rutina diaria',
-          assigned_date: document.getElementById('assignDate').value,
-          coach_note: document.getElementById('assignNote').value.trim()
-        });
+        const studentId = document.getElementById('assignStudent').value;
+        const assignedDate = document.getElementById('assignDate').value;
+        const coachNote = document.getElementById('assignNote').value.trim();
+
+        if (customAssignState.mode === 'custom') {
+          const customTitle = (document.getElementById('customRtTitle')?.value || '').trim();
+          if (customTitle.length < 2) {
+            showToast('Falta el título', 'Escribe un título para el plan personalizado', true);
+            return;
+          }
+          if (!customAssignState.items.length) {
+            showToast('Sin ejercicios', 'Agrega al menos un ejercicio al paquete', true);
+            return;
+          }
+          await window.ProfitAPI.assignRoutine({
+            student_id: studentId,
+            assigned_date: assignedDate,
+            coach_note: coachNote,
+            routine_title: customTitle,
+            custom_routine: {
+              title: customTitle,
+              level: document.getElementById('customRtLevel')?.value || 'Intermedio',
+              duration_min: Number(document.getElementById('customRtDuration')?.value) || 45,
+              focus: 'Plan personalizado por tu coach',
+              items: customAssignState.items.map((it) => ({
+                id: it.id,
+                sets: Number(it.sets) || 3,
+                reps: String(it.reps || '10-12').trim(),
+                rest: String(it.rest || '60s').trim()
+              }))
+            }
+          });
+        } else {
+          const rtId = document.getElementById('assignRoutine').value;
+          const rtObj = state.db.routines.find((r) => r.id === rtId);
+          await window.ProfitAPI.assignRoutine({
+            student_id: studentId,
+            routine_id: rtId,
+            routine_title: rtObj ? rtObj.title : 'Rutina diaria',
+            assigned_date: assignedDate,
+            coach_note: coachNote
+          });
+        }
         await loadSessionData();
         assignModal.hide();
         e.target.reset();
-        showToast('Rutina enviada', 'El alumno ya puede verla en su sesión');
+        customAssignState.items = [];
+        showToast('Plan enviado', 'El alumno ya puede verlo en Mi rutina');
         renderAppShell();
       } catch (err) {
-        showToast('Acceso denegado', err.message, true);
+        showToast('Error al enviar', err.message, true);
       }
     });
 

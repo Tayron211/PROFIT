@@ -380,6 +380,38 @@ export async function onRequest(context) {
         created_iso: m.created_at
       }));
 
+      const customRtRes = await db.prepare('SELECT * FROM custom_routines ORDER BY created_at DESC LIMIT 100').all().catch(() => ({ results: [] }));
+      const mappedCustomRoutines = (customRtRes.results || []).map((r) => {
+        let items = [];
+        try { items = JSON.parse(r.items_json || '[]'); } catch (_) {}
+        const exerciseIds = items.map((it) => it.id).filter(Boolean);
+        const meta = {};
+        items.forEach((it) => {
+          if (it && it.id) {
+            meta[it.id] = {
+              sets: it.sets || 3,
+              reps: it.reps || '10-12',
+              rest: it.rest || '60s'
+            };
+          }
+        });
+        return {
+          id: r.id,
+          title: r.title,
+          focus: r.focus || 'Plan personalizado por tu coach',
+          home: false,
+          duration_min: Number(r.duration_min) || 45,
+          difficulty: r.level || 'Intermedio',
+          description: `Rutina personalizada asignada por tu entrenador (${exerciseIds.length} ejercicios).`,
+          target_muscles: [],
+          benefits: [],
+          exercises: exerciseIds,
+          exercise_meta: meta,
+          created_by: r.coach_id,
+          is_custom: true
+        };
+      });
+
       if (session.role === 'coach') {
         const usersRes = await db.prepare('SELECT * FROM users ORDER BY created_at DESC').all();
         const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
@@ -388,6 +420,7 @@ export async function onRequest(context) {
           user: publicUser(currentRow),
           users: (usersRes.results || []).map(publicUser),
           assignments: (asgRes.results || []).map(parseAssignment),
+          custom_routines: mappedCustomRoutines,
           notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
           messages: mappedMsgs
         });
@@ -408,6 +441,7 @@ export async function onRequest(context) {
         user: publicUser(currentRow),
         users: visibleUsers,
         assignments: (asgRes.results || []).map(parseAssignment),
+        custom_routines: mappedCustomRoutines,
         notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
         messages: mappedMsgs
       });
@@ -515,24 +549,62 @@ export async function onRequest(context) {
         return json({ error: 'Solo el entrenador puede asignar rutinas' }, 403);
       }
       const body = await readJson(request);
-      if (!body || !body.student_id || !body.routine_id) {
-        return json({ error: 'Alumno y rutina son obligatorios' }, 400);
+      if (!body || !body.student_id || (!body.routine_id && !body.custom_routine)) {
+        return json({ error: 'Alumno y rutina o plan personalizado son obligatorios' }, 400);
       }
       const student = await db.prepare('SELECT id, name FROM users WHERE id = ?').bind(body.student_id).first();
       if (!student) return json({ error: 'Alumno no encontrado' }, 404);
       const id = uid('asg');
       const now = new Date().toISOString();
       const dateStr = String(body.assigned_date || body.date || now.slice(0, 10));
+
+      let routineId = String(body.routine_id || '').trim();
+      let rtTitle = String(body.routine_title || 'Nueva rutina').trim();
+
+      if (body.custom_routine && typeof body.custom_routine === 'object') {
+        const cr = body.custom_routine;
+        const cleanTitle = String(cr.title || '').trim();
+        const items = Array.isArray(cr.items) ? cr.items.filter((it) => it && it.id) : [];
+        if (cleanTitle.length < 2) {
+          return json({ error: 'Escribe un título para el plan personalizado' }, 400);
+        }
+        if (!items.length) {
+          return json({ error: 'Agrega al menos un ejercicio al plan' }, 400);
+        }
+        routineId = uid('rt-custom');
+        rtTitle = cleanTitle;
+        await db
+          .prepare(
+            `INSERT INTO custom_routines (id, coach_id, title, focus, level, duration_min, items_json, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            routineId,
+            session.user_id,
+            cleanTitle.slice(0, 120),
+            String(cr.focus || 'Plan personalizado').trim().slice(0, 120),
+            String(cr.level || 'Intermedio').trim().slice(0, 40),
+            Math.max(10, Math.min(240, Number(cr.duration_min) || 45)),
+            JSON.stringify(items.map((it) => ({
+              id: String(it.id),
+              sets: Math.max(1, Math.min(20, Number(it.sets) || 3)),
+              reps: String(it.reps || '10-12').trim().slice(0, 20),
+              rest: String(it.rest || '60s').trim().slice(0, 20)
+            }))),
+            now
+          )
+          .run();
+      }
+
       await db
         .prepare(
           `INSERT INTO assignments (id, student_id, routine_id, date, coach_note, status, progress_json, created_at)
            VALUES (?, ?, ?, ?, ?, 'pending', '{}', ?)`
         )
-        .bind(id, body.student_id, body.routine_id, dateStr, String(body.coach_note || ''), now)
+        .bind(id, body.student_id, routineId, dateStr, String(body.coach_note || ''), now)
         .run();
 
       // Notificación + mensaje automático en el chat para el alumno
-      const rtTitle = String(body.routine_title || 'Nueva rutina').trim();
       const noteText = String(body.coach_note || '').trim();
       const autoMsgText = noteText
         ? `Nueva rutina asignada: ${rtTitle} — ${noteText}`

@@ -1,8 +1,10 @@
 {
-  "version": "2.2.5",
+  "version": "2.3.0",
   "date": "2026-12-27",
-  "title": "Splash screen más limpio",
+  "title": "Constructor de planes personalizados para Coaches",
   "highlights": [
-    "Se eliminaron los anillos circulares del splash screen en la apertura."
+    "Los coaches ahora pueden crear planes personalizados con título propio, nivel y duración.",
+    "Buscador y selector de ejercicios para armar paquetes a medida con series, repeticiones y descanso editables.",
+    "El alumno recibe el plan personalizado en Mi rutina junto con su alerta y mensaje automático en el chat."
   ]
 }

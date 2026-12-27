@@ -63,29 +63,77 @@
   <!-- Contenedor raíz: Login (si no hay sesión) o App autenticada por rol RBAC -->
   <div id="rootMount"></div>
 
-  <!-- Modal: Asignar rutina diaria (Solo Coach) -->
+  <!-- Modal: Asignar plan personalizado o rutina (Solo Coach) -->
   <div class="modal fade modal-glass" id="assignModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <form class="modal-content" id="assignForm">
         <div class="modal-header">
-          <h5 class="modal-title fs-6 fw-medium">Asignar rutina diaria</h5>
+          <h5 class="modal-title fs-6 fw-medium">Asignar plan al alumno</h5>
           <button type="button" class="modal-close-btn" data-bs-dismiss="modal" aria-label="Cerrar">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
         <div class="modal-body d-flex flex-column gap-3">
-          <div>
-            <label class="section-label">Alumno</label>
-            <div id="assignStudentMount"></div>
+          <div class="ios-segmented" id="assignModeSeg" data-pos="0">
+            <span class="ios-seg-thumb"></span>
+            <button type="button" class="ios-seg-btn active" data-assign-mode="custom">Personalizado</button>
+            <button type="button" class="ios-seg-btn" data-assign-mode="template">Plantilla</button>
           </div>
-          <div>
-            <label class="section-label">Rutina</label>
+
+          <div class="row g-3">
+            <div class="col-md-7">
+              <label class="section-label">Alumno</label>
+              <div id="assignStudentMount"></div>
+            </div>
+            <div class="col-md-5">
+              <label class="section-label">Fecha</label>
+              <div id="assignDateMount"></div>
+            </div>
+          </div>
+
+          <!-- Modo: Plan personalizado (crear título + elegir paquete de ejercicios) -->
+          <div id="assignCustomPane" class="d-flex flex-column gap-3">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label for="customRtTitle" class="section-label">Título del plan</label>
+                <input type="text" id="customRtTitle" class="form-control form-control-glass" placeholder="Ej. Pecho y tríceps · Semana 1" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="customRtLevel" class="section-label">Nivel</label>
+                <select id="customRtLevel" class="form-select form-control-glass">
+                  <option value="Principiante">Principiante</option>
+                  <option value="Intermedio" selected>Intermedio</option>
+                  <option value="Avanzado">Avanzado</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="customRtDuration" class="section-label">Duración (min)</label>
+                <input type="number" id="customRtDuration" class="form-control form-control-glass" min="10" max="240" value="45" />
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="customRtSearch" class="section-label">Agregar ejercicios</label>
+                <input type="search" id="customRtSearch" class="form-control form-control-glass mb-2" style="height:36px;font-size:13px;" placeholder="Buscar ejercicio o músculo..." autocomplete="off" />
+                <div id="customRtCatalog" class="music-queue-list" style="max-height:220px;"></div>
+              </div>
+              <div class="col-md-6">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <label class="section-label m-0">Paquete seleccionado</label>
+                  <span class="font-mono-num text-muted-c" id="customRtCount" style="font-size:11.5px;">0 ejercicios</span>
+                </div>
+                <div id="customRtSelected" class="music-queue-list" style="max-height:264px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modo: Plantilla existente -->
+          <div id="assignTemplatePane" class="d-none">
+            <label class="section-label">Rutina plantilla</label>
             <div id="assignRoutineMount"></div>
           </div>
-          <div>
-            <label class="section-label">Fecha</label>
-            <div id="assignDateMount"></div>
-          </div>
+
           <div>
             <label for="assignNote" class="section-label">Indicación del coach</label>
             <textarea id="assignNote" class="form-control form-control-glass" rows="2" placeholder="Controla la bajada 2 segundos en cada repetición"></textarea>
@@ -93,7 +141,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-glass-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button type="submit" class="btn-glass-accent">Enviar rutina</button>
+          <button type="submit" class="btn-glass-accent">Enviar plan al alumno</button>
         </div>
       </form>
     </div>
@@ -262,8 +310,8 @@
   <script src="js/onboarding.js?v=36"></script>
   <script src="js/gymwp-features.js?v=55"></script>
   <script type="module" src="js/viewer3d.js?v=59"></script>
-  <script src="js/api.js?v=51"></script>
+  <script src="js/api.js?v=52"></script>
   <script src="js/updater.js?v=3"></script>
-  <script src="js/app.js?v=89"></script>
+  <script src="js/app.js?v=90"></script>
 </body>
 </html>

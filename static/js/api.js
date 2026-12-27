@@ -175,10 +175,12 @@ window.ProfitAPI = (function () {
       }
       const data = await res.json();
       const seed = window.PROFIT_SEED ? window.PROFIT_SEED() : {};
+      const customRoutines = Array.isArray(data.custom_routines) ? data.custom_routines : [];
+      const baseRoutines = data.routines && data.routines.length ? data.routines : (seed.routines || []);
       return {
         ...data,
         exercises: data.exercises && data.exercises.length ? data.exercises : (seed.exercises || []),
-        routines: data.routines && data.routines.length ? data.routines : (seed.routines || [])
+        routines: [...customRoutines, ...baseRoutines]
       };
     }
 
