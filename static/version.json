@@ -1,8 +1,9 @@
 {
-  "version": "2.3.5",
+  "version": "2.3.6",
   "date": "2026-12-27",
-  "title": "Usuario automático corto al crear cuenta",
+  "title": "Animación suave al cambiar entre Entrar y Crear cuenta",
   "highlights": [
-    "Al registrarse o crear un alumno, el usuario se genera automáticamente con la inicial del nombre + apellido (ej. Juana González → jgonzalez)."
+    "La tarjeta de inicio de sesión ahora anima suavemente su altura y contenido al cambiar entre Entrar y Crear cuenta.",
+    "Al registrarse se muestra un aviso con tu nuevo usuario corto generado automáticamente."
   ]
 }

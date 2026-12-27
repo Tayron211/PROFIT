@@ -229,14 +229,41 @@
       btn.addEventListener('click', () => {
         const mode = btn.dataset.authMode;
         const isReg = mode === 'register';
+        const card = authSeg.closest('.login-card');
+        const loginF = document.getElementById('loginForm');
+        const regF = document.getElementById('registerForm');
+        const startH = card ? card.getBoundingClientRect().height : 0;
+
         authSeg.dataset.pos = isReg ? '1' : '0';
         authSeg.querySelectorAll('.ios-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        document.getElementById('loginForm')?.classList.toggle('d-none', isReg);
-        document.getElementById('loginForm')?.classList.toggle('d-flex', !isReg);
-        document.getElementById('registerForm')?.classList.toggle('d-none', !isReg);
-        document.getElementById('registerForm')?.classList.toggle('d-flex', isReg);
+        loginF?.classList.toggle('d-none', isReg);
+        loginF?.classList.toggle('d-flex', !isReg);
+        regF?.classList.toggle('d-none', !isReg);
+        regF?.classList.toggle('d-flex', isReg);
         document.getElementById('authCardTitle').textContent = isReg ? 'Crear cuenta' : 'Iniciar sesión';
         document.getElementById('authCardSub').textContent = isReg ? 'Regístrate para guardar tu progreso' : 'Accede a tu cuenta';
+
+        const activeForm = isReg ? regF : loginF;
+        if (activeForm) {
+          activeForm.classList.remove('auth-form-fade');
+          void activeForm.offsetWidth;
+          activeForm.classList.add('auth-form-fade');
+        }
+        if (card && startH > 0) {
+          card.style.height = `${startH}px`;
+          card.style.overflow = 'hidden';
+          card.style.transition = 'height 320ms cubic-bezier(0.22, 1, 0.36, 1)';
+          requestAnimationFrame(() => {
+            const endH = card.scrollHeight;
+            card.style.height = `${endH}px`;
+            clearTimeout(card._hTimer);
+            card._hTimer = setTimeout(() => {
+              card.style.height = '';
+              card.style.overflow = '';
+              card.style.transition = '';
+            }, 340);
+          });
+        }
       });
     });
 
@@ -256,7 +283,7 @@
         window.location.hash = '#/mi-rutina';
         await loadSessionData();
         renderAppShell();
-        showToast('Cuenta creada', 'Configura tu plan inicial', 'positive');
+        showToast('Cuenta creada', user.username ? `Tu usuario es: ${user.username}` : 'Configura tu plan inicial', 'positive');
         if (window.ProfitOnboarding && !window.ProfitOnboarding.isDone(user.id)) {
           state.onboardingPrompted = true;
           setTimeout(() => {
