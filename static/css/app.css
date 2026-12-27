@@ -2881,14 +2881,14 @@ button.quiet-chip-accent:hover {
   top: 0;
   left: 0;
   right: 0;
-  height: calc(92px + env(safe-area-inset-top, 0px));
+  height: calc(74px + env(safe-area-inset-top, 0px));
   z-index: 1035;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
     #090a0d 0%,
-    #090a0d 62%,
-    rgba(9, 10, 13, 0.82) 78%,
+    #090a0d 66%,
+    rgba(9, 10, 13, 0.72) 84%,
     rgba(9, 10, 13, 0) 100%
   );
 }
@@ -2896,16 +2896,16 @@ button.quiet-chip-accent:hover {
   background: linear-gradient(
     to bottom,
     #f4f5f8 0%,
-    #f4f5f8 62%,
-    rgba(244, 245, 248, 0.86) 78%,
+    #f4f5f8 66%,
+    rgba(244, 245, 248, 0.76) 84%,
     rgba(244, 245, 248, 0) 100%
   );
 }
 html.is-apk-v1-insets .app-shell::before {
-  height: calc(max(24px, env(safe-area-inset-top, 0px)) + 74px);
+  height: calc(max(24px, env(safe-area-inset-top, 0px)) + 60px);
 }
 html.is-apk-v2-insets .app-shell::before {
-  height: 80px;
+  height: 66px;
 }
 
 /* ── Safe-area Insets (iOS Notch / Dynamic Island & Legacy Android APK v1.0) ── */
@@ -2917,12 +2917,12 @@ html.is-apk-v2-insets .app-shell::before {
     top: calc(70px + env(safe-area-inset-top, 0px));
   }
   .app-main {
-    padding-top: calc(84px + env(safe-area-inset-top, 0px));
+    padding-top: calc(92px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
   @media (max-width: 767.98px) {
     .app-main {
-      padding-top: calc(78px + env(safe-area-inset-top, 0px));
+      padding-top: calc(88px + env(safe-area-inset-top, 0px));
       padding-bottom: calc(98px + env(safe-area-inset-bottom, 0px));
     }
   }
@@ -2939,7 +2939,7 @@ html.is-apk-v1-insets .profile-popover {
   top: calc(max(24px, env(safe-area-inset-top, 0px)) + 56px) !important;
 }
 html.is-apk-v1-insets .app-main {
-  padding-top: calc(max(24px, env(safe-area-inset-top, 0px)) + 64px) !important;
+  padding-top: calc(max(24px, env(safe-area-inset-top, 0px)) + 76px) !important;
   padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
 }
 @media (max-width: 991.98px) {
@@ -2957,7 +2957,7 @@ html.is-apk-v2-insets .profile-popover {
   top: 60px !important;
 }
 html.is-apk-v2-insets .app-main {
-  padding-top: 66px !important;
+  padding-top: 80px !important;
   padding-bottom: 96px !important;
 }
 

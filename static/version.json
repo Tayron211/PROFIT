@@ -1,11 +1,10 @@
 {
-  "version": "3.0.1",
+  "version": "3.0.2",
   "apkVersion": "3.0.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Fix cierre al abrir PROFIT APK v3.0.1",
+  "title": "Espaciado superior más nítido en móvil",
   "highlights": [
-    "Se corrigió el cierre inmediato al abrir la app en Android 11–16 (orden de inicialización de barra de estado).",
-    "Rutas internas de recursos offline normalizadas con '/' para carga instantánea real en Android."
+    "Los títulos de cada sección ahora quedan más abajo y 100% nítidos sin tocar el degradado superior."
   ]
 }
