@@ -1,10 +1,10 @@
 {
-  "version": "2.1.8",
+  "version": "2.2.0",
   "date": "2026-12-27",
-  "title": "Playlists de YouTube Music y Me gusta",
+  "title": "Nuevo buscador y reproductor de YouTube Music",
   "highlights": [
-    "Ahora carga automáticamente tu lista de 'Me gusta' (YouTube Music) junto a tus playlists.",
-    "Al elegir una playlist se muestran las canciones reales y reproduce directo sin error de 'video no disponible'.",
-    "Botón Cargar alineado junto al campo de enlace."
+    "Nuevo diseño de 2 columnas con reproductor a la izquierda y lista de canciones a la derecha.",
+    "Buscador en vivo de canciones y artistas (o enlaces directos de YouTube).",
+    "Accesos rápidos por estilo: Gym Phonk, Workout Rock, Reggaetón Gym, Hip Hop Training y Lo-fi."
   ]
 }

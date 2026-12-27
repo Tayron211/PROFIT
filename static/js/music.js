@@ -32,7 +32,10 @@ window.ProfitMusic = (function () {
     ytPlaylists: [],
     ytItems: [],
     ytActivePlaylist: '',
+    ytSearchQuery: '',
+    ytQueueTitle: 'Lista de reproducción',
     ytMsg: '',
+    ytLoading: false,
     embed: {
       active: false,
       type: null, // 'spotify' | 'youtube' | null
@@ -121,6 +124,7 @@ window.ProfitMusic = (function () {
           thumb: it.snippet.thumbnails?.default?.url || ''
         }));
       state.ytItems = items;
+      state.ytQueueTitle = (state.ytPlaylists.find((p) => p.id === playlistId)?.snippet?.title) || 'Playlist';
       if (!items.length) {
         state.ytMsg = 'Esta playlist está vacía o no tiene videos disponibles.';
         notify();
@@ -141,6 +145,67 @@ window.ProfitMusic = (function () {
       state.ytMsg = 'Error al leer la playlist.';
       notify();
       return false;
+    }
+  }
+
+  async function searchYouTubeMusic(query) {
+    const q = String(query || '').trim();
+    if (!q) return;
+    // If user pasted a URL, load it directly as an embed
+    if (/^https?:\/\//i.test(q) || /youtube\.com|youtu\.be/i.test(q)) {
+      state.ytUrl = q;
+      state.ytMsg = '';
+      localStorage.setItem(YT_KEY, q);
+      activateEmbed('youtube', q, true);
+      notify();
+      return;
+    }
+    const token = getGoogleYtToken();
+    if (!token) {
+      state.ytMsg = 'Conecta tu cuenta de Google arriba para buscar canciones, o pega un enlace directo de YouTube.';
+      notify();
+      return;
+    }
+    state.ytSearchQuery = q;
+    state.ytActivePlaylist = '';
+    state.ytLoading = true;
+    state.ytMsg = '';
+    notify();
+    try {
+      const res = await fetch(
+        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=15&q=${encodeURIComponent(q)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      state.ytLoading = false;
+      if (res.status === 401) {
+        localStorage.removeItem(GOOGLE_TOKEN_KEY);
+        state.ytPlaylists = [];
+        state.ytMsg = 'Tu sesión de Google expiró. Vuelve a iniciar sesión.';
+        notify();
+        return;
+      }
+      if (!res.ok) {
+        state.ytMsg = 'No se pudo completar la búsqueda. Intenta de nuevo o pega un enlace.';
+        notify();
+        return;
+      }
+      const data = await res.json();
+      const items = (data.items || [])
+        .filter((it) => it?.id?.videoId)
+        .map((it) => ({
+          videoId: it.id.videoId,
+          title: (it.snippet?.title || 'Canción').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"),
+          author: it.snippet?.channelTitle || '',
+          thumb: it.snippet?.thumbnails?.default?.url || ''
+        }));
+      state.ytItems = items;
+      state.ytQueueTitle = `Resultados: "${q}"`;
+      if (!items.length) state.ytMsg = 'No se encontraron canciones para esa búsqueda.';
+      notify();
+    } catch (_) {
+      state.ytLoading = false;
+      state.ytMsg = 'Error al buscar en YouTube.';
+      notify();
     }
   }
 
@@ -1375,70 +1440,87 @@ window.ProfitMusic = (function () {
           </div>
         `
               : `
-          <div class="glass-card p-3 p-md-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
-              ${
-                getGoogleYtToken()
-                  ? `
-                <div class="d-flex align-items-center gap-2">
-                  <span class="status-dot dot-positive"></span>
-                  <span class="fw-medium" style="font-size:13.5px;">Conectado con Google · ${state.ytPlaylists.length} playlists</span>
-                </div>
-                <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" id="ytLogoutBtn">Desconectar</button>
-              `
-                  : `
-                <div class="text-secondary-c" style="font-size:13px;">Conecta tu cuenta de Google para ver y cargar tus playlists de YouTube</div>
-                <button type="button" class="btn-glass-accent px-3" style="height:34px;font-size:12.5px;" id="ytLoginBtn">Iniciar sesión con Google</button>
-              `
-              }
-            </div>
-            ${
-              state.ytPlaylists.length
-                ? `
-              <div class="d-flex flex-wrap gap-2 mb-3">
-                ${state.ytPlaylists
-                  .slice(0, 12)
-                  .map((pl) => `<button type="button" class="quiet-chip border-0 ${state.ytActivePlaylist === pl.id ? 'quiet-chip-accent' : ''}" style="cursor:pointer;" data-yt-pl="${pl.id}">${((pl.snippet && pl.snippet.title) || 'Playlist').replace(/</g, '&lt;')}</button>`)
-                  .join('')}
-              </div>
-            `
-                : ''
-            }
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <input type="url" id="ytUrlInput" class="form-control form-control-glass flex-grow-1" placeholder="Pega un enlace de YouTube o YouTube Music..." value="${state.ytUrl.replace(/"/g, '&quot;')}" />
-              <button type="button" class="btn-glass-accent px-3 flex-shrink-0" id="ytLoadBtn">Cargar</button>
-            </div>
-            ${state.ytMsg ? `<div class="text-muted-c mb-2" style="font-size:12.5px;">${state.ytMsg.replace(/</g, '&lt;')}</div>` : ''}
-            ${
-              ytEmbed
-                ? `<div id="musicEmbedSlot" class="music-embed-slot"></div>`
-                : '<div class="text-muted-c text-center py-5">Pega un enlace válido de YouTube o music.youtube.com</div>'
-            }
-            ${
-              state.ytItems.length
-                ? `
-              <div class="music-queue-list mt-3" style="max-height:220px;">
-                ${state.ytItems
-                  .map(
-                    (it) => `
-                  <button type="button" class="glass-subcard music-queue-item p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);" data-yt-vid="${it.videoId}">
-                    <div class="d-flex align-items-center gap-2 min-w-0">
-                      ${it.thumb ? `<img src="${it.thumb}" alt="" style="width:40px;height:30px;border-radius:6px;object-fit:cover;flex-shrink:0;" />` : ''}
-                      <div class="min-w-0">
-                        <div class="fw-medium text-truncate" style="font-size:13px;">${it.title.replace(/</g, '&lt;')}</div>
-                        <div class="text-muted-c text-truncate" style="font-size:11px;">${it.author.replace(/</g, '&lt;')}</div>
-                      </div>
+          <div class="row g-3">
+            <div class="col-lg-7">
+              <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column gap-3">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 border-bottom" style="border-color:var(--glass-border)!important;">
+                  ${
+                    getGoogleYtToken()
+                      ? `
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="status-dot dot-positive"></span>
+                      <span class="fw-medium" style="font-size:13px;">Conectado · ${state.ytPlaylists.length} ${state.ytPlaylists.length === 1 ? 'lista' : 'listas'}</span>
                     </div>
-                    <span class="quiet-chip flex-shrink-0" style="font-size:11px;">Play</span>
-                  </button>
-                `
-                  )
-                  .join('')}
+                    <button type="button" class="btn-glass-secondary px-3" style="height:30px;font-size:12px;" id="ytLogoutBtn">Desconectar</button>
+                  `
+                      : `
+                    <div class="text-secondary-c" style="font-size:13px;">Conecta Google para buscar canciones y cargar tus listas</div>
+                    <button type="button" class="btn-glass-accent px-3" style="height:32px;font-size:12px;" id="ytLoginBtn">Iniciar sesión con Google</button>
+                  `
+                  }
+                </div>
+
+                <form id="ytSearchForm" class="d-flex align-items-center gap-2 m-0">
+                  <div class="position-relative flex-grow-1">
+                    <i data-lucide="search" style="width:15px;height:15px;position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none;"></i>
+                    <input type="text" id="ytUrlInput" class="form-control form-control-glass" style="padding-left:36px;height:38px;font-size:13.5px;" placeholder="Buscar canción, artista o pegar enlace..." value="${(state.ytSearchQuery || '').replace(/"/g, '&quot;')}" autocomplete="off" />
+                  </div>
+                  <button type="submit" class="btn-glass-accent px-3 flex-shrink-0" style="height:38px;" id="ytLoadBtn">${state.ytLoading ? 'Buscando...' : 'Buscar'}</button>
+                </form>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  ${state.ytPlaylists
+                    .slice(0, 8)
+                    .map((pl) => `<button type="button" class="quiet-chip border-0 ${state.ytActivePlaylist === pl.id ? 'quiet-chip-accent' : ''}" style="cursor:pointer;font-size:11.5px;" data-yt-pl="${pl.id}">${((pl.snippet && pl.snippet.title) || 'Playlist').replace(/</g, '&lt;')}</button>`)
+                    .join('')}
+                  ${['Gym Phonk', 'Workout Rock', 'Reggaetón Gym', 'Hip Hop Training', 'Lo-fi']
+                    .map((mood) => `<button type="button" class="quiet-chip border-0" style="cursor:pointer;font-size:11.5px;opacity:0.85;" data-yt-mood="${mood}">${mood}</button>`)
+                    .join('')}
+                </div>
+
+                ${state.ytMsg ? `<div class="text-muted-c" style="font-size:12.5px;">${state.ytMsg.replace(/</g, '&lt;')}</div>` : ''}
+
+                ${
+                  ytEmbed
+                    ? `<div id="musicEmbedSlot" class="music-embed-slot" style="height:320px;"></div>`
+                    : '<div class="text-muted-c text-center py-5">Busca una canción o pega un enlace de YouTube</div>'
+                }
               </div>
-            `
-                : ''
-            }
-            <div class="text-muted-c mt-3" style="font-size:12px;">Sigue sonando en segundo plano aunque cambies de apartado.</div>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                  <h2 class="fs-6 fw-medium m-0 text-truncate">${(state.ytQueueTitle || 'Lista de reproducción').replace(/</g, '&lt;')}</h2>
+                  <span class="font-mono-num text-muted-c flex-shrink-0" style="font-size:12px;">${state.ytItems.length} ${state.ytItems.length === 1 ? 'pista' : 'pistas'}</span>
+                </div>
+                <div class="music-queue-list" style="max-height:420px;">
+                  ${
+                    state.ytLoading
+                      ? '<div class="text-muted-c text-center py-5">Buscando canciones...</div>'
+                      : state.ytItems.length
+                        ? state.ytItems
+                            .map((it) => {
+                              const isCurrent = state.ytUrl.includes(it.videoId);
+                              return `
+                            <button type="button" class="glass-subcard music-queue-item p-2 px-2 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);${isCurrent ? 'background:var(--accent-soft);border:1px solid var(--accent-border)!important;' : ''}" data-yt-vid="${it.videoId}">
+                              <div class="d-flex align-items-center gap-2 min-w-0">
+                                ${it.thumb ? `<img src="${it.thumb}" alt="" style="width:44px;height:33px;border-radius:7px;object-fit:cover;flex-shrink:0;" />` : ''}
+                                <div class="min-w-0">
+                                  <div class="fw-medium text-truncate" style="font-size:13px;">${it.title.replace(/</g, '&lt;')}</div>
+                                  <div class="text-muted-c text-truncate" style="font-size:11px;">${it.author.replace(/</g, '&lt;')}</div>
+                                </div>
+                              </div>
+                              <span class="quiet-chip flex-shrink-0 ${isCurrent ? 'quiet-chip-accent' : ''}" style="font-size:11px;">${isCurrent ? 'Activa' : 'Play'}</span>
+                            </button>
+                          `;
+                            })
+                            .join('')
+                        : '<div class="text-muted-c text-center py-5">Escribe un artista o canción en el buscador, o elige una de tus listas para ver tus pistas aquí.</div>'
+                  }
+                </div>
+              </div>
+            </div>
           </div>
         `
         }
@@ -1545,12 +1627,17 @@ window.ProfitMusic = (function () {
         notify();
       });
     });
-    document.getElementById('ytLoadBtn')?.addEventListener('click', () => {
+    document.querySelectorAll('[data-yt-mood]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mood = btn.dataset.ytMood || '';
+        if (!mood) return;
+        searchYouTubeMusic(mood);
+      });
+    });
+    document.getElementById('ytSearchForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
       const val = document.getElementById('ytUrlInput')?.value?.trim() || '';
-      state.ytUrl = val;
-      localStorage.setItem(YT_KEY, val);
-      activateEmbed('youtube', val, true);
-      notify();
+      searchYouTubeMusic(val);
     });
 
     // Ensure persistent media host aligns cleanly after render
