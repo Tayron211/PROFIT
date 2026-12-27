@@ -1091,7 +1091,7 @@ window.ProfitMusic = (function () {
     hostEl.id = 'persistentMediaHost';
     hostEl.className = 'pmh-host is-hidden';
     hostEl.innerHTML = `
-      <div class="pmh-header" id="pmhDragHandle" title="Arrastra para mover">
+      <div class="pmh-header" id="pmhDragHandle">
         <div class="pmh-brand-wrap">
           <svg class="pmh-grip" viewBox="0 0 12 12" width="11" height="11" fill="currentColor" aria-hidden="true">
             <circle cx="3" cy="2.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/>
@@ -1103,23 +1103,23 @@ window.ProfitMusic = (function () {
         </div>
         <div class="pmh-actions" data-no-drag>
           <div class="pmh-yt-ctrls" id="pmhYtCtrls" hidden>
-            <button type="button" class="pmh-btn" id="pmhYtPrev" aria-label="Anterior" title="Anterior">
+            <button type="button" class="pmh-btn" id="pmhYtPrev" aria-label="Anterior">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
             </button>
-            <button type="button" class="pmh-btn is-play" id="pmhYtToggle" aria-label="Reproducir o pausar" title="Reproducir / Pausar">
+            <button type="button" class="pmh-btn is-play" id="pmhYtToggle" aria-label="Reproducir o pausar">
               <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" id="pmhYtIcon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             </button>
-            <button type="button" class="pmh-btn" id="pmhYtNext" aria-label="Siguiente" title="Siguiente">
+            <button type="button" class="pmh-btn" id="pmhYtNext" aria-label="Siguiente">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
             </button>
           </div>
-          <button type="button" class="pmh-btn" id="pmhMinBtn" aria-label="Minimizar" title="Minimizar">
+          <button type="button" class="pmh-btn" id="pmhMinBtn" aria-label="Minimizar">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="pmhMinIcon"><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
-          <button type="button" class="pmh-btn" id="pmhExpandBtn" aria-label="Abrir reproductor" title="Abrir en Música">
+          <button type="button" class="pmh-btn" id="pmhExpandBtn" aria-label="Abrir reproductor">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
           </button>
-          <button type="button" class="pmh-btn" id="pmhCloseBtn" aria-label="Cerrar reproductor" title="Detener y cerrar">
+          <button type="button" class="pmh-btn" id="pmhCloseBtn" aria-label="Cerrar reproductor">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
@@ -1369,7 +1369,7 @@ window.ProfitMusic = (function () {
         ? `<span class="topbar-mp-thumb"><img src="${t.cover}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.parentElement.innerHTML=window.ProfitMusic._thumbLogoHtml();" /></span>`
         : `<span class="topbar-mp-thumb">${PROFIT_LOGO_THUMB_SVG}</span>`;
       inlineEl.innerHTML = `
-        <button type="button" class="topbar-mp-open" id="tbMpOpenBtn" title="Abrir reproductor">
+        <button type="button" class="topbar-mp-open" id="tbMpOpenBtn">
           ${thumbHtml}
           <span class="topbar-mp-title">${(t.name || 'Pista').replace(/</g, '&lt;')}</span>
         </button>
@@ -1414,7 +1414,7 @@ window.ProfitMusic = (function () {
         // When Spotify iframe is docked inside the topbar, keep only the close button visible
         inlineEl.innerHTML = `
           <div style="flex:1 1 auto;"></div>
-          <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener Spotify" title="Cerrar Spotify">
+          <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener Spotify">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         `;
@@ -1427,7 +1427,7 @@ window.ProfitMusic = (function () {
         return;
       }
       inlineEl.innerHTML = `
-        <button type="button" class="topbar-mp-open" id="tbMpOpenBtn" title="Abrir ${label}">
+        <button type="button" class="topbar-mp-open" id="tbMpOpenBtn">
           <span class="topbar-mp-thumb"><span class="status-dot ${isYt && !state.embed.ytPlaying ? '' : 'dot-accent'}" style="${isYt && !state.embed.ytPlaying ? 'background:var(--text-muted);' : ''}"></span></span>
           <span class="topbar-mp-title">${label}</span>
         </button>
@@ -1483,14 +1483,14 @@ window.ProfitMusic = (function () {
       document.body.appendChild(pill);
     }
     pill.innerHTML = `
-      <span class="pmh-grip" title="Arrastra para mover" aria-hidden="true" style="cursor:grab;margin-right:-2px;">
+      <span class="pmh-grip" aria-hidden="true" style="cursor:grab;margin-right:-2px;">
         <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor">
           <circle cx="3" cy="2.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/>
           <circle cx="3" cy="6" r="1.1"/><circle cx="8" cy="6" r="1.1"/>
           <circle cx="3" cy="9.5" r="1.1"/><circle cx="8" cy="9.5" r="1.1"/>
         </svg>
       </span>
-      <button type="button" class="mini-music-open" id="miniMusicOpenBtn" title="Arrastra para mover o toca para abrir">
+      <button type="button" class="mini-music-open" id="miniMusicOpenBtn">
         ${
           t.cover
             ? `<img src="${t.cover}" alt="" style="width:26px;height:26px;border-radius:7px;object-fit:cover;flex-shrink:0;" />`
@@ -1510,7 +1510,7 @@ window.ProfitMusic = (function () {
         <button type="button" class="mini-music-ctrl" id="miniMusicNextBtn" aria-label="Siguiente">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
         </button>
-        <button type="button" class="mini-music-ctrl" id="miniMusicCloseBtn" aria-label="Cerrar" title="Detener y cerrar">
+        <button type="button" class="mini-music-ctrl" id="miniMusicCloseBtn" aria-label="Cerrar">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -1757,7 +1757,7 @@ window.ProfitMusic = (function () {
                   <button type="button" class="music-icon-btn" id="musicNextBtn" aria-label="Siguiente">
                     <i data-lucide="skip-forward" style="width:20px;height:20px;"></i>
                   </button>
-                  <button type="button" class="music-icon-btn ${state.loopMode !== 'off' ? 'is-active' : ''}" id="musicLoopBtn" aria-label="${state.loopMode === 'one' ? 'Repetir 1 canción' : state.loopMode === 'all' ? 'Repetir toda la lista' : 'Repetir'}" title="${state.loopMode === 'one' ? 'Repetir 1 canción' : state.loopMode === 'all' ? 'Repetir toda la lista' : 'Repetir desactivado'}">
+                  <button type="button" class="music-icon-btn ${state.loopMode !== 'off' ? 'is-active' : ''}" id="musicLoopBtn" aria-label="${state.loopMode === 'one' ? 'Repetir 1 canción' : state.loopMode === 'all' ? 'Repetir toda la lista' : 'Repetir'}">
                     ${state.loopMode === 'one'
                       ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></svg>'
                       : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>'}
@@ -1767,7 +1767,7 @@ window.ProfitMusic = (function () {
                 <div class="d-flex align-items-center gap-2 w-100 pt-2 border-top" style="border-color:var(--glass-border)!important;">
                   <i data-lucide="volume-2" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
                   <input type="range" id="musicVolBar" min="0" max="1" step="0.05" value="${state.volume}" class="flex-grow-1 music-range" />
-                  <button type="button" id="musicPickBtn" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;" title="Seleccionar carpeta de música">
+                  <button type="button" id="musicPickBtn" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;">
                     <i data-lucide="folder-plus" style="width:14px;height:14px;"></i>Música
                   </button>
                   <input type="file" id="musicFolderInput" webkitdirectory directory multiple class="d-none" />
@@ -1781,7 +1781,7 @@ window.ProfitMusic = (function () {
                   <h2 class="fs-6 fw-medium m-0">Cola de reproducción</h2>
                   <div class="d-flex align-items-center gap-2">
                     <span class="font-mono-num text-muted-c" id="musicQueueCount" style="font-size:12px;">${state.tracks.length} ${state.tracks.length === 1 ? 'pista' : 'pistas'}</span>
-                    ${state.tracks.length ? `<button type="button" class="btn border-0 p-1 text-muted-c" id="musicClearBtn" title="Vaciar lista guardada" aria-label="Vaciar lista" style="background:transparent;line-height:0;"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button>` : ''}
+                    ${state.tracks.length ? `<button type="button" class="btn border-0 p-1 text-muted-c" id="musicClearBtn" aria-label="Vaciar lista" style="background:transparent;line-height:0;"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button>` : ''}
                   </div>
                 </div>
                 <div class="position-relative mb-3">
@@ -1997,7 +1997,6 @@ window.ProfitMusic = (function () {
       const btn = e.currentTarget;
       btn.classList.toggle('is-active', state.shuffle);
       btn.setAttribute('aria-label', state.shuffle ? 'Aleatorio activado' : 'Aleatorio');
-      btn.title = state.shuffle ? 'Aleatorio activado' : 'Aleatorio desactivado';
     });
     document.getElementById('musicLoopBtn')?.addEventListener('click', (e) => {
       // Cycle: off -> one (repeat 1 song) -> all (repeat full list) -> off (in-place, zero flicker!)
@@ -2007,7 +2006,6 @@ window.ProfitMusic = (function () {
       btn.classList.toggle('is-active', state.loopMode !== 'off');
       const label = state.loopMode === 'one' ? 'Repetir 1 canción' : state.loopMode === 'all' ? 'Repetir toda la lista' : 'Repetir';
       btn.setAttribute('aria-label', label);
-      btn.title = label;
       btn.innerHTML = state.loopMode === 'one'
         ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></svg>'
         : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
