@@ -13,6 +13,17 @@ window.ProfitMusic = (function () {
   const GOOGLE_YT_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
   const GOOGLE_TOKEN_KEY = 'profit_google_yt_token_v1';
 
+  const SPOTIFY_CURATED = [
+    { name: 'Beast Mode', desc: 'Energía pura para pesas', url: 'https://open.spotify.com/playlist/37i9dQZF1DX76Wlfdnj7AP' },
+    { name: 'Power Workout', desc: 'Fuerza y alta intensidad', url: 'https://open.spotify.com/playlist/37i9dQZF1DWUVpAXiEPK8P' },
+    { name: 'Cardio', desc: 'Ritmo constante para correr', url: 'https://open.spotify.com/playlist/37i9dQZF1DXdxcBWuJkbcy' },
+    { name: 'Workout Beats', desc: 'Electrónica y ritmo gym', url: 'https://open.spotify.com/playlist/37i9dQZF1DWUSyphfcc6aL' },
+    { name: 'Rock Hard', desc: 'Rock pesado para entrenar', url: 'https://open.spotify.com/playlist/37i9dQZF1DX1rVvRgjX59F' },
+    { name: 'Latin Cardio', desc: 'Urbano y reggaetón activo', url: 'https://open.spotify.com/playlist/37i9dQZF1DX1lVhptIYRda' },
+    { name: 'Phonk', desc: 'Phonk y bass motivacional', url: 'https://open.spotify.com/playlist/37i9dQZF1DWWY64wDtewQt' },
+    { name: 'Lo-Fi Beats', desc: 'Enfoque y recuperación', url: 'https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn' }
+  ];
+
   const audio = new Audio();
   audio.preload = 'metadata';
 
@@ -29,6 +40,7 @@ window.ProfitMusic = (function () {
     ytUrl: localStorage.getItem(YT_KEY) || 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
     spotifyUser: null,
     spotifyPlaylists: [],
+    spotifySearchQuery: '',
     ytPlaylists: [],
     ytItems: [],
     ytActivePlaylist: '',
@@ -1398,45 +1410,81 @@ window.ProfitMusic = (function () {
         `
             : state.source === 'spotify'
               ? `
-          <div class="glass-card p-3 p-md-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
-              ${
-                getSpotifyToken()
-                  ? `
-                <div class="d-flex align-items-center gap-2">
-                  <span class="status-dot dot-positive"></span>
-                  <span class="fw-medium" style="font-size:13.5px;">Conectado${state.spotifyUser?.display_name ? ` · ${state.spotifyUser.display_name.replace(/</g, '&lt;')}` : ''}</span>
+          <div class="row g-3">
+            <div class="col-lg-7">
+              <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column gap-3">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 border-bottom" style="border-color:var(--glass-border)!important;">
+                  ${
+                    getSpotifyToken()
+                      ? `
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="status-dot dot-positive"></span>
+                      <span class="fw-medium" style="font-size:13px;">Conectado${state.spotifyUser?.display_name ? ` · ${state.spotifyUser.display_name.replace(/</g, '&lt;')}` : ''}</span>
+                    </div>
+                    <button type="button" class="btn-glass-secondary px-3" style="height:30px;font-size:12px;" id="spotifyLogoutBtn">Desconectar</button>
+                  `
+                      : `
+                    <div class="text-secondary-c" style="font-size:13px;">Conecta tu cuenta o elige una playlist de entrenamiento</div>
+                    <button type="button" class="btn-glass-accent px-3" style="height:32px;font-size:12px;" id="spotifyLoginBtn">Iniciar sesión con Spotify</button>
+                  `
+                  }
                 </div>
-                <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" id="spotifyLogoutBtn">Desconectar</button>
-              `
-                  : `
-                <div class="text-secondary-c" style="font-size:13px;">Conecta tu cuenta de Spotify para ver y cargar tus playlists</div>
-                <button type="button" class="btn-glass-accent px-3" style="height:34px;font-size:12.5px;" id="spotifyLoginBtn">Iniciar sesión con Spotify</button>
-              `
-              }
-            </div>
-            ${
-              state.spotifyPlaylists.length
-                ? `
-              <div class="d-flex flex-wrap gap-2 mb-3">
-                ${state.spotifyPlaylists
-                  .slice(0, 8)
-                  .map((pl) => `<button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-sp-pl="${pl.external_urls?.spotify || ''}">${(pl.name || 'Playlist').replace(/</g, '&lt;')}</button>`)
-                  .join('')}
+
+                <form id="spotifySearchForm" class="d-flex align-items-center gap-2 m-0">
+                  <div class="position-relative flex-grow-1">
+                    <i data-lucide="search" style="width:15px;height:15px;position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none;"></i>
+                    <input type="text" id="spotifyUrlInput" class="form-control form-control-glass" style="padding-left:36px;height:38px;font-size:13.5px;" placeholder="Buscar playlist o pegar enlace de Spotify..." value="${(state.spotifySearchQuery || '').replace(/"/g, '&quot;')}" autocomplete="off" />
+                  </div>
+                  <button type="submit" class="btn-glass-accent px-3 flex-shrink-0" style="height:38px;" id="spotifyLoadBtn">Cargar</button>
+                </form>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  ${SPOTIFY_CURATED.slice(0, 6)
+                    .map((pl) => `<button type="button" class="quiet-chip border-0 ${state.spotifyUrl === pl.url ? 'quiet-chip-accent' : ''}" style="cursor:pointer;font-size:11.5px;" data-sp-pl="${pl.url}">${pl.name}</button>`)
+                    .join('')}
+                </div>
+
+                ${
+                  spEmbed
+                    ? `<div id="musicEmbedSlot" class="music-embed-slot" style="height:352px;"></div>`
+                    : '<div class="text-muted-c text-center py-5">Elige una playlist o pega un enlace válido de open.spotify.com</div>'
+                }
               </div>
-            `
-                : ''
-            }
-            <div class="d-flex flex-wrap gap-2 mb-3">
-              <input type="url" id="spotifyUrlInput" class="form-control form-control-glass flex-grow-1" placeholder="Pega un enlace de playlist, álbum o canción de Spotify..." value="${state.spotifyUrl.replace(/"/g, '&quot;')}" />
-              <button type="button" class="btn-glass-accent px-3" id="spotifyLoadBtn">Cargar</button>
             </div>
-            ${
-              spEmbed
-                ? `<div id="musicEmbedSlot" class="music-embed-slot"></div>`
-                : '<div class="text-muted-c text-center py-5">Pega un enlace válido de open.spotify.com</div>'
-            }
-            <div class="text-muted-c mt-3" style="font-size:12px;">Sigue sonando en segundo plano aunque cambies de apartado.</div>
+
+            <div class="col-lg-5">
+              <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                  <h2 class="fs-6 fw-medium m-0">Playlists</h2>
+                  <span class="font-mono-num text-muted-c flex-shrink-0" style="font-size:12px;">${state.spotifyPlaylists.length + SPOTIFY_CURATED.length} listas</span>
+                </div>
+                <div class="music-queue-list" style="max-height:430px;">
+                  ${(() => {
+                    const q = (state.spotifySearchQuery || '').trim().toLowerCase();
+                    const personal = (state.spotifyPlaylists || []).map((pl) => ({
+                      name: pl.name || 'Playlist',
+                      desc: 'Tu biblioteca',
+                      url: pl.external_urls?.spotify || ''
+                    })).filter((p) => p.url);
+                    const all = [...personal, ...SPOTIFY_CURATED].filter((p) => !q || `${p.name} ${p.desc}`.toLowerCase().includes(q));
+                    if (!all.length) return '<div class="text-muted-c text-center py-5">Sin resultados. Pega un enlace directo de Spotify arriba.</div>';
+                    return all
+                      .map((pl) => {
+                        const active = state.spotifyUrl === pl.url;
+                        return `
+                        <button type="button" class="glass-subcard music-queue-item p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);${active ? 'background:var(--accent-soft);border:1px solid var(--accent-border)!important;' : ''}" data-sp-pl="${pl.url}">
+                          <div class="min-w-0">
+                            <div class="fw-medium text-truncate" style="font-size:13.5px;">${pl.name.replace(/</g, '&lt;')}</div>
+                            <div class="text-muted-c text-truncate" style="font-size:11.5px;">${pl.desc.replace(/</g, '&lt;')}</div>
+                          </div>
+                          <span class="quiet-chip flex-shrink-0 ${active ? 'quiet-chip-accent' : ''}" style="font-size:11px;">${active ? 'Activa' : 'Play'}</span>
+                        </button>`;
+                      })
+                      .join('');
+                  })()}
+                </div>
+              </div>
+            </div>
           </div>
         `
               : `
@@ -1598,12 +1646,19 @@ window.ProfitMusic = (function () {
         notify();
       });
     });
-    document.getElementById('spotifyLoadBtn')?.addEventListener('click', () => {
+    document.getElementById('spotifySearchForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
       const val = document.getElementById('spotifyUrlInput')?.value?.trim() || '';
-      state.spotifyUrl = val;
-      localStorage.setItem(SPOTIFY_KEY, val);
-      activateEmbed('spotify', val, true);
-      notify();
+      if (/open\.spotify\.com/i.test(val)) {
+        state.spotifyUrl = val;
+        state.spotifySearchQuery = '';
+        localStorage.setItem(SPOTIFY_KEY, val);
+        activateEmbed('spotify', val, true);
+        notify();
+      } else {
+        state.spotifySearchQuery = val;
+        notify();
+      }
     });
     document.getElementById('ytLoginBtn')?.addEventListener('click', loginGoogleYouTube);
     document.getElementById('ytLogoutBtn')?.addEventListener('click', logoutGoogleYouTube);
