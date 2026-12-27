@@ -4218,6 +4218,41 @@ html.is-splash-active #welcomeMount {
   background: var(--accent-soft);
   border: 1px solid var(--accent-border) !important;
 }
+.alert-user-card i,
+.alert-user-card svg {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.alert-expand-panel {
+  transform-origin: top center;
+  animation: alertPanelExpand 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+@keyframes alertPanelExpand {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.alert-expand-panel .glass-subcard {
+  animation: alertItemFade 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.alert-expand-panel .col-12:nth-child(2) .glass-subcard { animation-delay: 40ms; }
+.alert-expand-panel .col-12:nth-child(3) .glass-subcard { animation-delay: 80ms; }
+.alert-expand-panel .col-12:nth-child(4) .glass-subcard { animation-delay: 120ms; }
+@keyframes alertItemFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
 
 /* Docked compact Spotify player right inside the topbar (player only, zero extra chrome) */
 .pmh-host.is-docked-topbar {

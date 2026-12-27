@@ -2350,7 +2350,7 @@
           ${
             activeGroup
               ? `
-            <div class="glass-card p-3 p-md-4 view-enter" style="border-color: var(--accent-border) !important;">
+            <div class="glass-card p-3 p-md-4 alert-expand-panel" style="border-color: var(--accent-border) !important;">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
                 <div class="d-flex align-items-center gap-2 min-w-0">
                   <img src="${userAvatarSrc(activeGroup.student)}" alt="${escapeHtml(activeGroup.name)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;" />
