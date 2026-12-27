@@ -40,8 +40,18 @@ window.ProfitChat = (function () {
 
   function syncFromServer(serverMsgs, currentUserId) {
     if (!Array.isArray(serverMsgs)) return [];
-    const prevIds = new Set(loadAll().map((m) => m.id));
-    const newlyReceived = serverMsgs.filter((m) => !prevIds.has(m.id) && m.to_id === currentUserId && !m.read);
+    const prev = loadAll();
+    const prevIds = new Set(prev.map((m) => m.id));
+    const prevFingerprints = new Set(
+      prev.map((m) => `${m.from_id}|${m.to_id}|${String(m.text || '').trim()}`)
+    );
+    const newlyReceived = serverMsgs.filter(
+      (m) =>
+        !prevIds.has(m.id) &&
+        !prevFingerprints.has(`${m.from_id}|${m.to_id}|${String(m.text || '').trim()}`) &&
+        m.to_id === currentUserId &&
+        !m.read
+    );
     saveAll(serverMsgs);
     return newlyReceived;
   }
@@ -82,11 +92,21 @@ window.ProfitChat = (function () {
     }
   }
 
+  let lastSentFp = '';
+  let lastSentAt = 0;
+
   function sendMessage({ from_id, from_name, to_id, text }) {
     const clean = String(text || '').trim();
     if (!clean || !to_id) return null;
+    const fp = `${from_id}|${to_id}|${clean}`;
+    const nowMs = Date.now();
+    // Guard against accidental double submit / double tap within 2.5 seconds
+    if (fp === lastSentFp && nowMs - lastSentAt < 2500) return null;
+    lastSentFp = fp;
+    lastSentAt = nowMs;
+
     const msg = {
-      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      id: `msg-${nowMs}-${Math.random().toString(36).slice(2, 5)}`,
       from_id,
       from_name,
       to_id,
