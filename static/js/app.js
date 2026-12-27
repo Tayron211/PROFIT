@@ -2062,10 +2062,15 @@
                         .join('')}
                     </div>
                   </div>
+                  <div class="d-flex flex-wrap gap-1 mb-2 ${(state.chatPendingTags || []).length ? '' : 'd-none'}" id="chatPendingTagsBar">
+                    ${(state.chatPendingTags || [])
+                      .map((t, i) => `<span class="quiet-chip quiet-chip-accent d-inline-flex align-items-center gap-1" style="padding:2px 8px;font-size:12px;">@${escapeHtml(t.name)} <button type="button" class="border-0 bg-transparent p-0 ms-1" style="color:inherit;font-weight:700;cursor:pointer;line-height:1;" data-remove-chat-tag="${i}" aria-label="Quitar">×</button></span>`)
+                      .join('')}
+                  </div>
                   <form id="chatSendForm" class="d-flex align-items-center gap-2">
                     <button type="button" class="btn-glass-secondary px-2 flex-shrink-0" style="height:40px;width:40px;padding:0;font-size:16px;" id="chatEmojiBtn" title="Emoticones">😊</button>
                     <button type="button" class="btn-glass-secondary px-2 flex-shrink-0 fw-bold" style="height:40px;width:40px;padding:0;font-size:14px;" id="chatTagExBtn" title="Etiquetar ejercicio">@</button>
-                    <input type="text" id="chatTextInput" class="form-control form-control-glass flex-grow-1" placeholder="Escribe un mensaje..." autocomplete="off" required />
+                    <input type="text" id="chatTextInput" class="form-control form-control-glass flex-grow-1" placeholder="Escribe un mensaje..." autocomplete="off" />
                     <button type="submit" class="btn-glass-accent px-3 flex-shrink-0" style="height:40px;">Enviar</button>
                   </form>
                 </div>
@@ -2882,11 +2887,35 @@
 
     document.querySelectorAll('[data-insert-ex]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (!chatInp) return;
-        const token = `[[ex:${btn.dataset.insertEx}|${btn.dataset.exName}]] `;
-        chatInp.value += (chatInp.value && !chatInp.value.endsWith(' ') ? ' ' : '') + token;
-        chatInp.focus();
+        state.chatPendingTags = state.chatPendingTags || [];
+        const exId = btn.dataset.insertEx;
+        const exName = btn.dataset.exName;
+        if (!state.chatPendingTags.some((t) => t.id === exId)) {
+          state.chatPendingTags.push({ id: exId, name: exName });
+        }
         tagPop?.classList.add('d-none');
+        const bar = document.getElementById('chatPendingTagsBar');
+        if (bar) {
+          bar.classList.remove('d-none');
+          bar.innerHTML = state.chatPendingTags
+            .map((t, i) => `<span class="quiet-chip quiet-chip-accent d-inline-flex align-items-center gap-1" style="padding:2px 8px;font-size:12px;">@${escapeHtml(t.name)} <button type="button" class="border-0 bg-transparent p-0 ms-1" style="color:inherit;font-weight:700;cursor:pointer;line-height:1;" data-remove-chat-tag="${i}" aria-label="Quitar">×</button></span>`)
+            .join('');
+          bar.querySelectorAll('[data-remove-chat-tag]').forEach((rb) => {
+            rb.addEventListener('click', () => {
+              state.chatPendingTags.splice(Number(rb.dataset.removeChatTag), 1);
+              renderView();
+            });
+          });
+        }
+        chatInp?.focus();
+      });
+    });
+
+    document.querySelectorAll('[data-remove-chat-tag]').forEach((rb) => {
+      rb.addEventListener('click', () => {
+        state.chatPendingTags = state.chatPendingTags || [];
+        state.chatPendingTags.splice(Number(rb.dataset.removeChatTag), 1);
+        renderView();
       });
     });
 
@@ -2900,8 +2929,11 @@
     document.getElementById('chatSendForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = document.getElementById('chatTextInput');
-      const text = inp?.value?.trim();
+      const rawText = inp?.value?.trim() || '';
+      const tags = (state.chatPendingTags || []).map((t) => `[[ex:${t.id}|${t.name}]]`).join(' ');
+      const text = [rawText, tags].filter(Boolean).join(' ').trim();
       if (!text || !state.chatPeerId) return;
+      state.chatPendingTags = [];
       window.ProfitChat.sendMessage({
         from_id: state.user.id,
         from_name: state.user.name,
