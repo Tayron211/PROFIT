@@ -1,12 +1,11 @@
 {
-  "version": "4.1.1",
-  "apkVersion": "4.1.1",
+  "version": "4.1.2",
+  "apkVersion": "4.1.2",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v4.1.1 · Cero notificaciones duplicadas y músculos de hoy",
+  "title": "PROFIT APK v4.1.2 · Una sola notificación por asignación",
   "highlights": [
-    "Sincronización protegida con bloqueo mutex (SYNC_LOCK) y supresión permanente de la alerta duplicada de chat automático al asignar rutinas.",
-    "Músculos trabajados hoy calculados desde los ejercicios reales de la rutina con chips debajo del mapa anatómico.",
-    "Eliminados los tooltips flotantes de los botones del reproductor."
+    "Las asignaciones de rutina envían estrictamente una sola notificación (sin opción de responder).",
+    "El campo de respuesta interactivo tipo WhatsApp queda reservado exclusivamente para mensajes reales de chat."
   ]
 }

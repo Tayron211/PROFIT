@@ -401,9 +401,8 @@
         }
         if (newMsgs.length > 0) {
           shouldRerender = true;
-          const realMsgs = notifiedRoutineAssign
-            ? newMsgs.filter((mm) => !/^Nueva rutina asignada:/i.test(mm.text || ''))
-            : newMsgs;
+          // Strictly skip auto-generated routine assignment chat messages so assignments only fire 1 non-interactive alert
+          const realMsgs = newMsgs.filter((mm) => !/^Nueva rutina asignada:/i.test(mm.text || ''));
           if (realMsgs.length > 0) {
             const m = realMsgs[realMsgs.length - 1];
             const sender = (fresh.users || []).find((u) => u.id === m.from_id);
