@@ -2353,16 +2353,56 @@
     return state.workoutDraft[assignment.id];
   }
 
+  function pickSuggestedFreeRoutine() {
+    const all = (state.db.routines || []).filter((r) => r && Array.isArray(r.exercises) && r.exercises.length > 0);
+    if (!all.length) return { routine: null, reason: '' };
+
+    const history = (state.db.assignments || [])
+      .filter((a) => a && a.routine_id)
+      .slice()
+      .sort((a, b) => String(b.completed_at || b.assigned_date || '').localeCompare(String(a.completed_at || a.assigned_date || '')));
+
+    const lastAsg = history[0] || null;
+    const recentIds = new Set(history.slice(0, 3).map((a) => a.routine_id));
+    const lastRt = lastAsg ? all.find((r) => r.id === lastAsg.routine_id) : null;
+    const fatiguedMuscles = new Set((lastRt && Array.isArray(lastRt.target_muscles)) ? lastRt.target_muscles : []);
+
+    // Prefer routines not recently assigned by the coach & targeting complementary muscle groups
+    let candidates = all.filter((r) => !recentIds.has(r.id));
+    let reason = 'Sugerencia aleatoria de hoy';
+    if (lastRt && candidates.length) {
+      const fresh = candidates.filter((r) => {
+        const tm = Array.isArray(r.target_muscles) ? r.target_muscles : [];
+        return !tm.some((m) => fatiguedMuscles.has(m));
+      });
+      if (fresh.length) {
+        candidates = fresh;
+        reason = `Complementa tu última rutina (${lastRt.title})`;
+      } else {
+        reason = `Rotación distinta a ${lastRt.title}`;
+      }
+    } else if (!candidates.length) {
+      candidates = all.filter((r) => !lastAsg || r.id !== lastAsg.routine_id);
+      if (!candidates.length) candidates = all;
+      reason = lastRt ? `Alternativa a ${lastRt.title}` : 'Sugerencia aleatoria de hoy';
+    }
+
+    const seedStr = `${getTodayKey()}|${state.user?.id || ''}|${state.freePlanRoll || 0}`;
+    let hash = 0;
+    for (let i = 0; i < seedStr.length; i++) hash = ((hash << 5) - hash + seedStr.charCodeAt(i)) | 0;
+    const pick = candidates[Math.abs(hash) % candidates.length];
+    return { routine: pick, reason };
+  }
+
   function renderStudentToday() {
     // Prioridad 1: rutina pendiente asignada por el Coach (las completadas ya no aparecen)
     const coachAssignment = state.db.assignments.find((a) => a.status !== 'completed') || null;
 
-    // Prioridad 2: si el Coach aún no asigna nada, usar plan personal / libre del alumno
+    // Prioridad 2: si el Coach aún no asigna nada, sugerir rutina aleatoria o complementaria según el historial del Coach
     if (!coachAssignment) {
       const obData = window.ProfitOnboarding ? window.ProfitOnboarding.load(state.user.id) : null;
-      const personalRt =
-        state.db.routines.find((r) => r.id === `rt-personal-${state.user.id}`) ||
-        state.db.routines[0];
+      const suggested = pickSuggestedFreeRoutine();
+      const personalRt = suggested.routine;
       const planBanner = window.ProfitGymWP
         ? window.ProfitGymWP.renderPlanOverview(state.user, obData, getTodayBurnedKcal(state.user.id), getTodayWaterMl(state.user.id))
         : '';
@@ -2394,9 +2434,12 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
               <div>
                 <div class="section-label mb-0">Sugerencia para entrenar hoy (Plan libre)</div>
-                <div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(personalRt.focus)} · ${personalRt.duration_min} min · ${escapeHtml(personalRt.difficulty)}</div>
+                <div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(personalRt.focus)} · ${personalRt.duration_min} min · ${escapeHtml(personalRt.difficulty)}${suggested.reason ? ` · ${escapeHtml(suggested.reason)}` : ''}</div>
               </div>
-              <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" id="startFreestyleFromEmptyBtn">+ Entrenamiento libre</button>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="quiet-chip border-0" style="cursor:pointer;" id="shuffleFreePlanBtn" title="Ver otra rutina sugerida">Otra sugerencia</button>
+                <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" id="startFreestyleFromEmptyBtn">+ Entrenamiento libre</button>
+              </div>
             </div>
             <div class="d-flex flex-column gap-2">
               ${personalRt.exercises
@@ -3609,6 +3652,11 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast('Respaldo descargado', 'Archivo JSON generado correctamente');
+    });
+
+    document.getElementById('shuffleFreePlanBtn')?.addEventListener('click', () => {
+      state.freePlanRoll = (state.freePlanRoll || 0) + 1;
+      renderView();
     });
 
     document.getElementById('finishWorkoutBtn')?.addEventListener('click', async (e) => {
