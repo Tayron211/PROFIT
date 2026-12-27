@@ -35,7 +35,10 @@ window.ProfitUI = (function () {
     });
   }
 
-  window.addEventListener('scroll', () => closeAllPopovers(), { passive: true, capture: true });
+  window.addEventListener('scroll', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.lg-select-menu, .lg-calendar-popover')) return;
+    closeAllPopovers();
+  }, { passive: true, capture: true });
   window.addEventListener('resize', () => closeAllPopovers(), { passive: true });
 
   document.addEventListener('click', (e) => {

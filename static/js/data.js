@@ -857,7 +857,7 @@ window.PROFIT_SEED = function getProfitSeed() {
       },
       {
         id: 'rt-core',
-        title: 'Core y estabilidad lumbar',
+        title: 'Abdomen y estabilidad lumbar',
         focus: 'Abdomen, oblicuos y postura',
         home: true,
         duration_min: 28,
