@@ -1,8 +1,8 @@
 {
-  "version": "2.3.4",
+  "version": "2.3.5",
   "date": "2026-12-27",
-  "title": "Contraste de errores en login (modo claro)",
+  "title": "Usuario automático corto al crear cuenta",
   "highlights": [
-    "Los avisos de error en Iniciar sesión y Crear cuenta ahora tienen alto contraste y total legibilidad en modo claro y oscuro."
+    "Al registrarse o crear un alumno, el usuario se genera automáticamente con la inicial del nombre + apellido (ej. Juana González → jgonzalez)."
   ]
 }

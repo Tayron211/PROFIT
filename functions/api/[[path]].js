@@ -219,6 +219,33 @@ async function readJson(request) {
   }
 }
 
+async function buildAutoUsername(db, fullName, fallbackEmail = '') {
+  const clean = String(fullName || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, ' ')
+    .trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  let base = '';
+  if (parts.length >= 2) {
+    base = `${parts[0][0]}${parts[parts.length - 1]}`;
+  } else if (parts.length === 1) {
+    base = parts[0];
+  } else {
+    base = String(fallbackEmail || 'user').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+  base = base.replace(/[^a-z0-9]/g, '').slice(0, 24) || 'usuario';
+  let candidate = base;
+  let suffix = 2;
+  while (suffix < 100) {
+    const exists = await db.prepare('SELECT id FROM users WHERE username = ?').bind(candidate).first();
+    if (!exists) return candidate;
+    candidate = `${base}${suffix++}`;
+  }
+  return `${base}${Date.now().toString(36).slice(-4)}`;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const db = env.DB;
@@ -245,7 +272,7 @@ export async function onRequest(context) {
 
       const name = String(body.name || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
-      const rawUser = String(body.username || email.split('@')[0] || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      const rawUser = await buildAutoUsername(db, name, email);
       const password = String(body.password || '');
       const goal = String(body.goal || 'Tonificar y salud').trim().slice(0, 80);
       const level = String(body.level || 'Principiante').trim().slice(0, 40);
@@ -499,7 +526,7 @@ export async function onRequest(context) {
 
       const name = String(body.name || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
-      const rawUser = String(body.username || email.split('@')[0] || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      const rawUser = await buildAutoUsername(db, name, email);
       const password = String(body.password || 'profit123');
       const goal = String(body.goal || 'Tonificar y salud').trim();
       const level = String(body.level || 'Intermedio').trim();
