@@ -4102,7 +4102,8 @@ html.is-splash-active #welcomeMount {
   }
   .topbar-mp-ctrl.is-close {
     position: absolute;
-    left: calc(50% + 60px);
+    left: auto;
+    right: 108px;
     top: 50%;
     transform: translateY(-50%);
     width: 24px;
@@ -4170,6 +4171,17 @@ html.is-splash-active #welcomeMount {
 .music-view-enter {
   animation: musicViewIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
+}
+
+.profit-signature {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  color: var(--text-muted);
+  opacity: 0.62;
+  padding: 24px 12px 10px;
+  user-select: none;
 }
 
 /* Docked compact Spotify player right inside the topbar (player only, zero extra chrome) */

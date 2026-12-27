@@ -664,6 +664,7 @@
       <div class="app-shell">
         <main class="app-main">
           <div id="appView"></div>
+          <footer class="profit-signature" aria-label="Créditos">Desarrollado por Tayron Salinas</footer>
         </main>
       </div>
 

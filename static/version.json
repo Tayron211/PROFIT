@@ -1,11 +1,11 @@
 {
-  "version": "3.9.0",
-  "apkVersion": "3.9.0",
+  "version": "3.9.1",
+  "apkVersion": "3.9.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.9 · MediaSession nativo (pantalla de bloqueo e islas)",
+  "title": "PROFIT APK v3.9.1 · Detalle visual y firma",
   "highlights": [
-    "Reproductor integrado con Android MediaSession: aparece en el centro de notificaciones, pantalla de bloqueo, HyperIsland / Dynamic Island / Now Bar y controles Bluetooth.",
-    "Incluye portada del álbum, duración real, barra de progreso interactiva (seek), Anterior, Play/Pausa y Siguiente."
+    "Botón de cerrar (×) del mini reproductor ubicado a la derecha, junto al perfil del usuario.",
+    "Firma sutil \"Desarrollado por Tayron Salinas\" al final de Música y del resto de la plataforma."
   ]
 }
