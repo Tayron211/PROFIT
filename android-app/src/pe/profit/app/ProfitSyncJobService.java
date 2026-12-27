@@ -80,6 +80,12 @@ public class ProfitSyncJobService extends JobService {
         return true;
     }
 
+    public static void runCheckFromOutside(Context ctx) {
+        try {
+            new ProfitSyncJobService().checkUpdates(ctx);
+        } catch (Exception ignored) {}
+    }
+
     private void checkUpdates(Context ctx) {
         SharedPreferences prefs = ctx.getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE);
         String token = prefs.getString(MainActivity.PREF_AUTH_TOKEN, "");

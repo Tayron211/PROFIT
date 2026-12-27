@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pe.profit.app"
-    android:versionCode="42"
-    android:versionName="4.0.1">
+    android:versionCode="43"
+    android:versionName="4.1.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
 
@@ -58,6 +58,17 @@
             android:authorities="pe.profit.app.apkprovider"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <receiver
+            android:name=".ProfitAlarmReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="pe.profit.app.ACTION_BG_SYNC" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".ProfitSyncJobService"
