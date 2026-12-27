@@ -37,11 +37,10 @@ $ResZip = Join-Path $BuildDir "res.zip"
 & "$BuildTools\aapt2.exe" compile --dir (Join-Path $Root "res") -o $ResZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 compile failed" }
 
-# 4. Link resources + manifest + bundled assets + generate R.java
+# 4. Link resources + manifest + generate R.java (assets added below with forward slashes '/' for Android compatibility)
 $UnsignedApk = Join-Path $BuildDir "unsigned.apk"
 & "$BuildTools\aapt2.exe" link -o $UnsignedApk `
   -I $AndroidJar `
-  -A $AssetsDir `
   --manifest (Join-Path $Root "AndroidManifest.xml") `
   --java (Join-Path $BuildDir "gen") `
   --auto-add-overlay `
@@ -58,13 +57,20 @@ $ClassFiles = Get-ChildItem -Path (Join-Path $BuildDir "classes") -Recurse -Filt
 & "$BuildTools\d8.bat" --lib $AndroidJar --min-api 24 --output (Join-Path $BuildDir "dex") $ClassFiles
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
-# 7. Add classes.dex to APK zip
+# 7. Add classes.dex + assets/www/* with POSIX forward slashes '/' into APK zip
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open($UnsignedApk, [System.IO.Compression.ZipArchiveMode]::Update)
 $existing = $zip.GetEntry("classes.dex")
 if ($existing) { $existing.Delete() }
 [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $BuildDir "dex\classes.dex"), "classes.dex", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+
+$wwwRootFull = (Resolve-Path $WwwOut).Path
+Get-ChildItem -Path $WwwOut -Recurse -File | ForEach-Object {
+  $rel = $_.FullName.Substring($wwwRootFull.Length).TrimStart('\', '/').Replace('\', '/')
+  $entryName = "assets/www/$rel"
+  [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+}
 $zip.Dispose()
 
 # 8. Zipalign

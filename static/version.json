@@ -1,12 +1,11 @@
 {
-  "version": "3.0.0",
-  "apkVersion": "3.0.0",
+  "version": "3.0.1",
+  "apkVersion": "3.0.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.0 · Offline-First y controles nativos",
+  "title": "Fix cierre al abrir PROFIT APK v3.0.1",
   "highlights": [
-    "Todo el núcleo visual, scripts, íconos y fotos ahora vienen empaquetados dentro de la APK (carga instantánea y soporte offline).",
-    "Nuevo reproductor nativo de música en la barra de notificaciones y pantalla de bloqueo (Anterior / Play-Pausa / Siguiente).",
-    "Sincronización 100% bidireccional en vivo con Cloudflare D1 y respuestas estilo WhatsApp en el chat."
+    "Se corrigió el cierre inmediato al abrir la app en Android 11–16 (orden de inicialización de barra de estado).",
+    "Rutas internas de recursos offline normalizadas con '/' para carga instantánea real en Android."
   ]
 }
