@@ -3830,9 +3830,9 @@ html.is-splash-active #welcomeMount {
 .topbar-brand-player {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   opacity: 0;
   transform: translate3d(0, 14px, 0) scale(0.96);
@@ -3848,12 +3848,15 @@ html.is-splash-active #welcomeMount {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  max-width: calc(50% - 76px);
   border: 0;
   background: transparent;
   padding: 0;
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
+  position: relative;
+  z-index: 2;
 }
 .topbar-mp-thumb {
   width: 36px;
@@ -3874,13 +3877,18 @@ html.is-splash-active #welcomeMount {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 140px;
+  min-width: 0;
 }
 .topbar-mp-controls {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  z-index: 1;
 }
 .topbar-mp-ctrl {
   width: 34px;
@@ -3913,11 +3921,34 @@ html.is-splash-active #welcomeMount {
   color: var(--text-muted);
   width: 28px;
   height: 28px;
+  position: relative;
+  z-index: 2;
 }
 @media (max-width: 575.98px) {
   .topbar-mp-title {
     display: none;
   }
+  .topbar-mp-open {
+    max-width: 40px;
+  }
+}
+
+/* Keep long song names cleanly inside queue cards */
+.music-queue-item {
+  overflow: hidden;
+  max-width: 100%;
+}
+.music-queue-item > div:first-child {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
+}
+.music-queue-item .fw-medium,
+.music-queue-item .text-muted-c {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 /* Smooth entrance transition when entering the Music player view */
