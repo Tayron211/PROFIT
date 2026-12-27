@@ -412,7 +412,7 @@
         { id: 'anatomy', label: 'Cuerpo', icon: 'person-standing' },
         { id: 'cardio', label: 'Cardio', icon: 'heart-pulse' },
         { id: 'nutrition', label: 'Nutrición', icon: 'utensils' },
-        { id: 'recovery', label: 'Recuperación', icon: 'wind' }
+        { id: 'music', label: 'Música', icon: 'music' }
       ];
     }
     return [
@@ -420,7 +420,8 @@
       { id: 'library', label: 'Ejercicios', icon: 'dumbbell' },
       { id: 'anatomy', label: 'Cuerpo', icon: 'person-standing' },
       { id: 'cardio', label: 'Cardio', icon: 'heart-pulse' },
-      { id: 'nutrition', label: 'Nutrición', icon: 'utensils' }
+      { id: 'nutrition', label: 'Nutrición', icon: 'utensils' },
+      { id: 'music', label: 'Música', icon: 'music' }
     ];
   }
 
@@ -450,7 +451,7 @@
         { id: 'anatomy', label: 'Cuerpo', icon: 'person-standing' },
         { id: 'cardio', label: 'Cardio', icon: 'heart-pulse' },
         { id: 'nutrition', label: 'Nutrición', icon: 'utensils' },
-        { id: 'recovery', label: 'Recuperar', icon: 'wind' }
+        { id: 'music', label: 'Música', icon: 'music' }
       ];
     }
     return [
@@ -458,7 +459,8 @@
       { id: 'library', label: 'Ejercicios', icon: 'dumbbell' },
       { id: 'anatomy', label: 'Cuerpo', icon: 'person-standing' },
       { id: 'cardio', label: 'Cardio', icon: 'heart-pulse' },
-      { id: 'nutrition', label: 'Nutrición', icon: 'utensils' }
+      { id: 'nutrition', label: 'Nutrición', icon: 'utensils' },
+      { id: 'music', label: 'Música', icon: 'music' }
     ];
   }
 
@@ -479,14 +481,12 @@
         { id: 'panel', label: 'Panel', icon: 'layout-dashboard' },
         { id: 'clients', label: 'Alumnos', icon: 'users' },
         { id: 'messages', label: 'Mensajes', icon: 'message-square', badge: chatBadge },
-        { id: 'music', label: 'Música', icon: 'music' },
         { id: 'alerts', label: 'Alertas', icon: 'bell', badge: unreadCount() },
         { id: 'tools', label: 'Progreso', icon: 'trending-up' }
       ];
     }
     return [
       { id: 'messages', label: 'Mensajes', icon: 'message-square', badge: chatBadge },
-      { id: 'music', label: 'Música', icon: 'music' },
       { id: 'tools', label: 'Progreso', icon: 'trending-up' }
     ];
   }
