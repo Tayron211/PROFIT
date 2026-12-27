@@ -1,12 +1,11 @@
 {
-  "version": "3.7.1",
-  "apkVersion": "3.7.1",
+  "version": "3.7.2",
+  "apkVersion": "3.7.2",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.7.1 · Chat continuo tipo WhatsApp y acentos UTF-8",
+  "title": "PROFIT APK v3.7.2 · Sin notificaciones repetidas",
   "highlights": [
-    "Notificaciones de chat con MessagingStyle estilo WhatsApp: muestran el historial de mensajes y mantienen el campo de respuesta abierto para chatear sin abrir la app.",
-    "Se corrigieron los caracteres erróneos en todas las notificaciones compilando Java en UTF-8.",
-    "Incluye nombre de la canción visible en el mini reproductor sin mover los botones centrados."
+    "Se corrigió la persistencia de notificaciones vistas (CSV síncrono con commit()) para que la misma alerta no vuelva a llegar repetida.",
+    "Incluye chat continuo estilo WhatsApp y compilación UTF-8 sin caracteres erróneos."
   ]
 }

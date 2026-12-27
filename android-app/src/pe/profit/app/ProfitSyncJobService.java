@@ -140,9 +140,9 @@ public class ProfitSyncJobService extends JobService {
             }
 
             boolean initialized = prefs.getBoolean("bg_sync_init", false);
-            Set<String> seenAsg = new HashSet<>(prefs.getStringSet("seen_asg_ids", new HashSet<>()));
-            Set<String> seenNotif = new HashSet<>(prefs.getStringSet("seen_notif_ids", new HashSet<>()));
-            Set<String> seenMsg = new HashSet<>(prefs.getStringSet("seen_msg_ids", new HashSet<>()));
+            Set<String> seenAsg = loadSeenSet(prefs, "seen_asg_csv", "seen_asg_ids");
+            Set<String> seenNotif = loadSeenSet(prefs, "seen_notif_csv", "seen_notif_ids");
+            Set<String> seenMsg = loadSeenSet(prefs, "seen_msg_csv", "seen_msg_ids");
 
             boolean notifiedAssign = false;
             JSONArray asgs = data.optJSONArray("assignments");
@@ -154,7 +154,7 @@ public class ProfitSyncJobService extends JobService {
                     if (id.isEmpty()) continue;
                     if (!seenAsg.contains(id)) {
                         seenAsg.add(id);
-                        if (initialized && "student".equals(myRole)) {
+                        if (initialized && "student".equals(myRole) && !"completed".equals(a.optString("status", ""))) {
                             String rtId = a.optString("routine_id", "");
                             String rtTitle = routineTitles.containsKey(rtId) ? routineTitles.get(rtId) : a.optString("routine_title", "");
                             if (rtTitle.isEmpty() || rtTitle.startsWith("rt-")) rtTitle = "Nuevo plan de entrenamiento";
@@ -205,16 +205,45 @@ public class ProfitSyncJobService extends JobService {
                 }
             }
 
+            // Use synchronous commit() with CSV strings (avoids Android putStringSet() persistence bugs causing duplicate alerts)
             prefs.edit()
                     .putBoolean("bg_sync_init", true)
-                    .putStringSet("seen_asg_ids", seenAsg)
-                    .putStringSet("seen_notif_ids", seenNotif)
-                    .putStringSet("seen_msg_ids", seenMsg)
-                    .apply();
+                    .putString("seen_asg_csv", setToCsv(seenAsg))
+                    .putString("seen_notif_csv", setToCsv(seenNotif))
+                    .putString("seen_msg_csv", setToCsv(seenMsg))
+                    .commit();
         } catch (Exception ignored) {
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    private Set<String> loadSeenSet(SharedPreferences prefs, String csvKey, String legacyKey) {
+        Set<String> out = new HashSet<>();
+        String csv = prefs.getString(csvKey, "");
+        if (csv != null && !csv.isEmpty()) {
+            for (String p : csv.split(",")) {
+                if (p != null && !p.isEmpty()) out.add(p);
+            }
+        }
+        try {
+            Set<String> legacy = prefs.getStringSet(legacyKey, null);
+            if (legacy != null) out.addAll(legacy);
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private String setToCsv(Set<String> set) {
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        for (String id : set) {
+            if (id == null || id.isEmpty()) continue;
+            if (count >= 250) break;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(id);
+            count++;
+        }
+        return sb.toString();
     }
 
     private String cleanText(String s) {
