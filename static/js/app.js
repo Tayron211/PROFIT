@@ -3250,13 +3250,26 @@
     const kbInput = document.getElementById('chatTextInput');
     if (kbInput) {
       const chatCard = kbInput.closest('.glass-card');
+      const getVh = () => (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+      if (!window.__profitBaseVh || getVh() > window.__profitBaseVh) {
+        window.__profitBaseVh = getVh();
+      }
+      const restoreAfterKeyboard = () => {
+        document.body.classList.remove('is-kb-open');
+        if (chatCard) chatCard.style.height = '';
+      };
       const fitToKeyboard = () => {
-        if (!chatCard || !document.body.classList.contains('is-kb-open')) return;
-        const vv = window.visualViewport;
-        const vh = vv ? vv.height : window.innerHeight;
-        const top = chatCard.getBoundingClientRect().top;
-        const nextH = Math.max(190, Math.round(vh - top - 10));
-        chatCard.style.height = `${nextH}px`;
+        const vh = getVh();
+        if (vh >= (window.__profitBaseVh || vh) - 80) {
+          // Keyboard closed (even if Android didn't fire blur!) -> restore bottom navbar immediately
+          restoreAfterKeyboard();
+          return;
+        }
+        document.body.classList.add('is-kb-open');
+        if (chatCard) {
+          const top = chatCard.getBoundingClientRect().top;
+          chatCard.style.height = `${Math.max(190, Math.round(vh - top - 10))}px`;
+        }
         const tb = document.getElementById('chatThreadBox');
         if (tb) tb.scrollTop = tb.scrollHeight;
       };
@@ -3267,15 +3280,18 @@
       });
       kbInput.addEventListener('blur', () => {
         setTimeout(() => {
-          if (document.activeElement?.id !== 'chatTextInput') {
-            document.body.classList.remove('is-kb-open');
-            if (chatCard) chatCard.style.height = '';
-          }
-        }, 120);
+          if (document.activeElement?.id !== 'chatTextInput') restoreAfterKeyboard();
+        }, 100);
       });
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', fitToKeyboard);
+      if (window.__profitKbResizeHandler) {
+        window.visualViewport?.removeEventListener('resize', window.__profitKbResizeHandler);
+        window.removeEventListener('resize', window.__profitKbResizeHandler);
       }
+      window.__profitKbResizeHandler = fitToKeyboard;
+      window.visualViewport?.addEventListener('resize', fitToKeyboard);
+      window.addEventListener('resize', fitToKeyboard);
+    } else {
+      document.body.classList.remove('is-kb-open');
     }
 
     document.querySelectorAll('[data-chat-peer]').forEach((btn) => {
