@@ -509,19 +509,31 @@ body::before {
   z-index: 1040;
   margin: 0;
   padding: 8px 14px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(16, 18, 20, 0.56) 55%, rgba(12, 14, 16, 0.64) 100%);
-  backdrop-filter: blur(36px) saturate(190%) brightness(1.05);
-  -webkit-backdrop-filter: blur(36px) saturate(190%) brightness(1.05);
-  border: none;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
-  transition: background-color 280ms var(--ease), box-shadow 280ms var(--ease);
+  border-radius: 14px;
+  background: rgba(14, 15, 19, 0.72);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  transition: background-color 220ms var(--ease), border-color 220ms var(--ease);
 }
 
-/* Optical refraction edge for Apple Liquid Glass (replaces flat white border) */
+/* Flat minimalist chrome — disable 3D glossy bevel rims */
 .mobile-topbar::before,
 .mobile-bottom-nav::before {
-  content: '';
+  content: none;
+}
+
+.mobile-topbar::after,
+.mobile-bottom-nav::after {
+  content: none;
+}
+
+.mobile-topbar .profile-trigger-btn {
+  border-radius: 10px;
+}
+
+._unused_rim {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -555,14 +567,14 @@ body::before {
   display: flex;
   justify-content: space-around;
   align-items: center;
-  border-radius: 24px;
+  border-radius: 14px;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(16, 18, 20, 0.58) 55%, rgba(12, 14, 16, 0.66) 100%);
-  backdrop-filter: blur(36px) saturate(190%) brightness(1.05);
-  -webkit-backdrop-filter: blur(36px) saturate(190%) brightness(1.05);
-  border: none;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.44);
-  transition: background-color 280ms var(--ease), box-shadow 280ms var(--ease);
+  background: rgba(14, 15, 19, 0.74);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  transition: background-color 220ms var(--ease), border-color 220ms var(--ease);
 }
 
 /* Sliding Liquid Glass Pill Indicator (flat matte, iOS elastic stretch slide) */
@@ -571,8 +583,8 @@ body::before {
   top: 6px;
   bottom: 6px;
   left: 6px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.10);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.09);
   border: none;
   box-shadow: none;
   pointer-events: none;
@@ -1986,23 +1998,16 @@ button.quiet-chip-accent:hover {
 
 [data-theme="light"] .mobile-topbar,
 [data-theme="light"] .mobile-bottom-nav {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 249, 246, 0.76) 100%);
-  backdrop-filter: blur(36px) saturate(185%) brightness(1.03);
-  -webkit-backdrop-filter: blur(36px) saturate(185%) brightness(1.03);
-  border: none;
-  box-shadow: 0 12px 32px rgba(16, 18, 15, 0.12);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: none;
 }
 
 [data-theme="light"] .mobile-topbar::before,
 [data-theme="light"] .mobile-bottom-nav::before {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.90) 0%,
-    rgba(16, 18, 15, 0.06) 36%,
-    rgba(16, 18, 15, 0.03) 62%,
-    rgba(194, 92, 14, 0.18) 85%,
-    rgba(16, 18, 15, 0.09) 100%
-  );
+  content: none;
 }
 
 [data-theme="light"] .mobile-nav-btn {
