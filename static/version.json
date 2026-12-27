@@ -1,12 +1,11 @@
 {
-  "version": "2.5.0",
-  "apkVersion": "2.3.0",
+  "version": "2.6.0",
+  "apkVersion": "2.4.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Actualizador nativo OTA de APK y respuestas estilo WhatsApp",
+  "title": "Barra de estado armonizada y corrección de textos undefined",
   "highlights": [
-    "El APK ahora descarga e inicia la actualización nativa de la aplicación directamente desde la ventana OTA.",
-    "Las notificaciones de mensajes de chat en Android ahora incluyen respuesta directa (Responder) sin abrir la app.",
-    "Incluye todas las mejoras previas: planes personalizados con miniaturas, selector nativo de carpeta y alertas push."
+    "Nuevo APK v2.4: la barra de estado y navegación de Android ahora toman automáticamente el color del tema activo (claro u oscuro).",
+    "Se eliminaron los textos undefined en el Panel del Coach, tabla de rutinas y tarjetas de Alertas."
   ]
 }

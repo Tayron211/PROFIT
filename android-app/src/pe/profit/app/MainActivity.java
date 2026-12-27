@@ -51,12 +51,13 @@ public class MainActivity extends Activity {
     static final String PREF_AUTH_TOKEN = "auth_token";
     private static final String PREF_MUSIC_TREE = "music_tree_uri";
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
-    private static final String APP_VERSION_NAME = "2.3.0";
+    private static final String APP_VERSION_NAME = "2.4.0";
     private static final int FILE_CHOOSER_REQ = 4102;
     private static final int FOLDER_PICKER_REQ = 4103;
     private static final int NOTIF_PERM_REQ = 4104;
     private int notifCounter = 1000;
 
+    private FrameLayout rootLayout;
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
 
@@ -81,7 +82,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.3");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.4");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -149,16 +150,16 @@ public class MainActivity extends Activity {
             }
         });
 
-        FrameLayout root = new FrameLayout(this);
+        rootLayout = new FrameLayout(this);
         boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        root.setBackgroundColor(Color.parseColor(isNight ? "#090a0d" : "#f4f5f8"));
-        root.addView(webView, new FrameLayout.LayoutParams(
+        rootLayout.setBackgroundColor(Color.parseColor(isNight ? "#090a0d" : "#f4f5f8"));
+        rootLayout.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            root.setOnApplyWindowInsetsListener((v, insets) -> {
+            rootLayout.setOnApplyWindowInsetsListener((v, insets) -> {
                 android.graphics.Insets sys = insets.getInsets(
                         WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
                 );
@@ -166,7 +167,7 @@ public class MainActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            root.setOnApplyWindowInsetsListener((v, insets) -> {
+            rootLayout.setOnApplyWindowInsetsListener((v, insets) -> {
                 v.setPadding(
                         insets.getSystemWindowInsetLeft(),
                         insets.getSystemWindowInsetTop(),
@@ -177,7 +178,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        setContentView(root);
+        setContentView(rootLayout);
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
@@ -186,19 +187,32 @@ public class MainActivity extends Activity {
     }
 
     private void applySystemBars() {
+        boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        applySystemBarsForTheme(!isNight);
+    }
+
+    private void applySystemBarsForTheme(boolean isLight) {
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        int barColor = Color.parseColor(isNight ? "#090a0d" : "#f4f5f8");
+        int barColor = Color.parseColor(isLight ? "#f4f5f8" : "#090a0d");
         w.setStatusBarColor(barColor);
         w.setNavigationBarColor(barColor);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        if (rootLayout != null) rootLayout.setBackgroundColor(barColor);
+        if (webView != null) webView.setBackgroundColor(barColor);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            android.view.WindowInsetsController ctrl = w.getInsetsController();
+            if (ctrl != null) {
+                int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                ctrl.setSystemBarsAppearance(isLight ? mask : 0, mask);
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             View decor = w.getDecorView();
             int flags = decor.getSystemUiVisibility();
-            if (isNight) {
-                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            } else {
+            if (isLight) {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            } else {
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
             }
             decor.setSystemUiVisibility(flags);
         }
@@ -408,6 +422,12 @@ public class MainActivity extends Activity {
     }
 
     private class ProfitBridge {
+        @JavascriptInterface
+        public void setSystemBarTheme(String mode) {
+            boolean isLight = "light".equalsIgnoreCase(mode);
+            runOnUiThread(() -> applySystemBarsForTheme(isLight));
+        }
+
         @JavascriptInterface
         public String getAppVersion() {
             return APP_VERSION_NAME;

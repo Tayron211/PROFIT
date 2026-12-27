@@ -469,6 +469,11 @@
     state.theme = t;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', t === 'light' ? '#f4f5f8' : '#090a0d');
+    try {
+      if (window.ProfitAndroid && typeof window.ProfitAndroid.setSystemBarTheme === 'function') {
+        window.ProfitAndroid.setSystemBarTheme(t);
+      }
+    } catch (_) {}
   }
 
   function primaryMobileItems() {
@@ -1075,14 +1080,14 @@
                       .map(
                         (a) => `
                       <tr>
-                        <td class="fw-medium">${escapeHtml(a.student_name)}</td>
-                        <td class="text-secondary-c">${escapeHtml(a.routine_title)}</td>
+                        <td class="fw-medium">${escapeHtml(a.student_name || (state.db.users.find((u) => u.id === a.student_id)?.name) || 'Alumno')}</td>
+                        <td class="text-secondary-c">${escapeHtml(a.routine_title || (state.db.routines.find((r) => r.id === a.routine_id)?.title) || 'Rutina')}</td>
                         <td>
                           <div class="d-flex align-items-center justify-content-end gap-2">
                             <div class="glass-progress flex-grow-1" style="max-width: 84px;">
-                              <div class="glass-progress-bar ${a.status === 'completed' ? 'done' : ''}" style="width:${a.progress_pct}%;"></div>
+                              <div class="glass-progress-bar ${a.status === 'completed' ? 'done' : ''}" style="width:${Number(a.progress_pct) || (a.status === 'completed' ? 100 : 0)}%;"></div>
                             </div>
-                            <span class="font-mono-num text-muted-c" style="font-size:12px;width:32px;text-align:right;">${a.progress_pct}%</span>
+                            <span class="font-mono-num text-muted-c" style="font-size:12px;width:32px;text-align:right;">${Number(a.progress_pct) || (a.status === 'completed' ? 100 : 0)}%</span>
                           </div>
                         </td>
                         <td class="text-end">
@@ -1117,12 +1122,12 @@
                     <div class="glass-subcard p-3">
                       <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
                         <span class="fw-medium d-inline-flex align-items-center gap-2" style="font-size:13px;">
-                          ${!n.read ? '<span class="status-dot dot-accent"></span>' : ''}${escapeHtml(n.student_name)}
+                          ${!n.read ? '<span class="status-dot dot-accent"></span>' : ''}${escapeHtml(n.student_name || n.title || 'Alumno')}
                         </span>
-                        <span class="text-muted-c font-mono-num" style="font-size:11px;">${escapeHtml(n.created_at)}</span>
+                        <span class="text-muted-c font-mono-num" style="font-size:11px;">${escapeHtml(String(n.created_at || '').slice(0, 16).replace('T', ' '))}</span>
                       </div>
-                      <div class="text-secondary-c" style="font-size:12px;">${escapeHtml(n.routine_title)}</div>
-                      <div class="text-muted-c font-mono-num mt-1" style="font-size:11px;">${escapeHtml(n.summary)}</div>
+                      <div class="text-secondary-c" style="font-size:12px;">${escapeHtml(n.routine_title || n.body || 'Rutina completada')}</div>
+                      <div class="text-muted-c font-mono-num mt-1" style="font-size:11px;">${escapeHtml(n.summary || '')}</div>
                     </div>
                   `
                     )
@@ -2221,23 +2226,26 @@
           ${
             state.db.notifications
               .map((n) => {
-                const student = state.db.users.find((u) => u.id === n.student_id);
+                const student = state.db.users.find((u) => u.id === n.student_id) || state.db.users.find((u) => u.id === n.user_id);
+                const dispName = n.student_name || student?.name || n.title || 'Notificación';
+                const dispTitle = n.routine_title || n.body || '';
+                const dispTime = String(n.created_at || '').slice(0, 16).replace('T', ' ');
                 return `
               <div class="glass-card p-3 p-md-4" style="${!n.read ? 'border-color: var(--accent-border) !important;' : ''}">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                   <div class="d-flex align-items-center gap-2">
                     <span class="position-relative flex-shrink-0">
-                      <img src="${userAvatarSrc(student)}" alt="${escapeHtml(n.student_name)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border-strong);display:block;" />
+                      <img src="${userAvatarSrc(student)}" alt="${escapeHtml(dispName)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border-strong);display:block;" />
                       <span class="status-dot ${!n.read ? 'dot-accent' : 'dot-positive'}" style="position:absolute;bottom:-2px;right:-2px;border:2px solid var(--surface-solid, #111315);"></span>
                     </span>
                     <div class="min-w-0">
-                      <div class="fw-medium text-truncate" style="font-size:15px;">${escapeHtml(n.student_name)}</div>
-                      <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(n.routine_title)}</div>
+                      <div class="fw-medium text-truncate" style="font-size:15px;">${escapeHtml(dispName)}</div>
+                      <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(dispTitle)}</div>
                     </div>
                   </div>
                   <div class="d-flex align-items-center gap-2">
-                    <span class="font-mono-num text-muted-c" style="font-size:12px;">${escapeHtml(n.created_at)}</span>
-                    <button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-reply-student="${n.student_id}">Responder</button>
+                    <span class="font-mono-num text-muted-c" style="font-size:12px;">${escapeHtml(dispTime)}</span>
+                    ${(n.student_id || n.user_id) ? `<button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-reply-student="${n.student_id || n.user_id}">Responder</button>` : ''}
                     ${!n.read ? `<button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" data-mark-read="${n.id}">Leído</button>` : ''}
                   </div>
                 </div>
