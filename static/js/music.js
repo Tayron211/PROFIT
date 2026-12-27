@@ -406,7 +406,7 @@ window.ProfitMusic = (function () {
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
           <div>
             <h1 class="page-title">Música</h1>
-            <p class="page-subtitle">Reproduce música local en segundo plano o conecta playlists de Spotify y YouTube Music</p>
+            <p class="page-subtitle">Tu música para entrenar sin interrupciones</p>
           </div>
           <div class="ios-segmented ios-segmented-3" id="musicSourceSeg" data-pos="${state.source === 'spotify' ? '1' : state.source === 'youtube' ? '2' : '0'}" style="min-width:290px;">
             <span class="ios-seg-thumb"></span>
@@ -421,14 +421,20 @@ window.ProfitMusic = (function () {
             ? `
           <div class="row g-3">
             <div class="col-lg-5">
-              <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between gap-3">
-                <div>
-                  <div class="section-label mb-1">Reproducción local · Segundo plano</div>
-                  <div class="fw-medium text-truncate" style="font-size:19px;">${curTrack ? curTrack.name.replace(/</g, '&lt;') : 'Sin pista cargada'}</div>
-                  <div class="text-muted-c" style="font-size:12.5px;">${curTrack ? curTrack.artist : 'Agrega tus MP3, M4A, WAV u OGG'}</div>
+              <div class="glass-card p-4 h-100 d-flex flex-column align-items-center text-center justify-content-between gap-3">
+                <div class="music-art-tile ${state.playing ? 'is-playing' : ''}">
+                  <svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:68px;height:48px;">
+                    <path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/>
+                    <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
+                  </svg>
                 </div>
 
-                <div>
+                <div class="w-100 min-w-0">
+                  <div class="fw-medium text-truncate" style="font-size:18px;">${curTrack ? curTrack.name.replace(/</g, '&lt;') : 'Elige tu música'}</div>
+                  <div class="text-muted-c text-truncate" style="font-size:12.5px;">${curTrack ? 'En tu dispositivo' : 'Añade canciones para empezar'}</div>
+                </div>
+
+                <div class="w-100">
                   <input type="range" id="musicSeekBar" min="0" max="100" step="0.1" value="0" class="w-100 music-range mb-1" />
                   <div class="d-flex justify-content-between font-mono-num text-muted-c" style="font-size:11px;">
                     <span id="musicCurTime">${fmtTime(audio.currentTime)}</span>
@@ -436,18 +442,30 @@ window.ProfitMusic = (function () {
                   </div>
                 </div>
 
-                <div class="d-flex align-items-center justify-content-center gap-2">
-                  <button type="button" class="btn-glass-secondary px-2" style="width:38px;height:38px;padding:0;${state.shuffle ? 'border-color:var(--accent);color:var(--accent);' : ''}" id="musicShuffleBtn" title="Aleatorio">⇄</button>
-                  <button type="button" class="btn-glass-secondary px-3" style="height:40px;" id="musicPrevBtn">Anterior</button>
-                  <button type="button" class="btn-glass-accent px-4" style="height:44px;min-width:96px;" id="musicToggleBtn">${state.playing ? 'Pausar' : 'Reproducir'}</button>
-                  <button type="button" class="btn-glass-secondary px-3" style="height:40px;" id="musicNextBtn">Siguiente</button>
-                  <button type="button" class="btn-glass-secondary px-2" style="width:38px;height:38px;padding:0;${state.loop ? 'border-color:var(--accent);color:var(--accent);' : ''}" id="musicLoopBtn" title="Repetir">↻</button>
+                <div class="d-flex align-items-center justify-content-center gap-3">
+                  <button type="button" class="music-icon-btn ${state.shuffle ? 'is-active' : ''}" id="musicShuffleBtn" aria-label="Aleatorio">
+                    <i data-lucide="shuffle" style="width:18px;height:18px;"></i>
+                  </button>
+                  <button type="button" class="music-icon-btn" id="musicPrevBtn" aria-label="Anterior">
+                    <i data-lucide="skip-back" style="width:20px;height:20px;"></i>
+                  </button>
+                  <button type="button" class="music-play-btn" id="musicToggleBtn" aria-label="${state.playing ? 'Pausar' : 'Reproducir'}">
+                    <i data-lucide="${state.playing ? 'pause' : 'play'}" style="width:22px;height:22px;${state.playing ? '' : 'margin-left:2px;'}"></i>
+                  </button>
+                  <button type="button" class="music-icon-btn" id="musicNextBtn" aria-label="Siguiente">
+                    <i data-lucide="skip-forward" style="width:20px;height:20px;"></i>
+                  </button>
+                  <button type="button" class="music-icon-btn ${state.loop ? 'is-active' : ''}" id="musicLoopBtn" aria-label="Repetir">
+                    <i data-lucide="repeat" style="width:18px;height:18px;"></i>
+                  </button>
                 </div>
 
-                <div class="d-flex align-items-center gap-2 pt-2 border-top" style="border-color:var(--glass-border)!important;">
-                  <span class="text-muted-c" style="font-size:12px;">Vol.</span>
+                <div class="d-flex align-items-center gap-2 w-100 pt-2 border-top" style="border-color:var(--glass-border)!important;">
+                  <i data-lucide="volume-2" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
                   <input type="range" id="musicVolBar" min="0" max="1" step="0.05" value="${state.volume}" class="flex-grow-1 music-range" />
-                  <label for="musicFileInput" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;">+ Agregar audio</label>
+                  <label for="musicFileInput" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;">
+                    <i data-lucide="plus" style="width:14px;height:14px;"></i>Música
+                  </label>
                   <input type="file" id="musicFileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple class="d-none" />
                 </div>
               </div>
@@ -473,7 +491,7 @@ window.ProfitMusic = (function () {
                       </button>
                     `
                       )
-                      .join('') || '<div class="text-muted-c text-center py-5">Pulsa <strong>+ Agregar audio</strong> para cargar canciones de tu dispositivo y escucharlas en segundo plano mientras entrenas.</div>'
+                      .join('') || '<div class="text-muted-c text-center py-5">Pulsa <strong>+ Música</strong> para añadir tus canciones y escucharlas mientras entrenas.</div>'
                   }
                 </div>
               </div>
@@ -520,7 +538,7 @@ window.ProfitMusic = (function () {
                 ? `<iframe src="${spEmbed}" width="100%" height="380" style="border-radius:14px;border:0;" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`
                 : '<div class="text-muted-c text-center py-5">Pega un enlace válido de open.spotify.com</div>'
             }
-            <div class="text-muted-c mt-3" style="font-size:12px;">El reproductor integrado funciona gratis con cualquier playlist. Nota de Spotify: el acceso completo a Web API requiere cuenta <strong>Spotify Premium</strong>.</div>
+            <div class="text-muted-c mt-3" style="font-size:12px;">Conecta tu cuenta para elegir cualquiera de tus playlists.</div>
           </div>
         `
               : `
@@ -562,7 +580,7 @@ window.ProfitMusic = (function () {
                 ? `<iframe src="${ytEmbed}" width="100%" height="380" style="border-radius:14px;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
                 : '<div class="text-muted-c text-center py-5">Pega un enlace válido de YouTube o music.youtube.com</div>'
             }
-            <div class="text-muted-c mt-3" style="font-size:12px;">Tus playlists de YouTube se cargan con permiso de solo lectura y se reproducen en el player oficial integrado sin costo.</div>
+            <div class="text-muted-c mt-3" style="font-size:12px;">Conecta tu cuenta de Google para acceder a tus playlists de YouTube Music.</div>
           </div>
         `
         }

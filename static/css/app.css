@@ -2539,6 +2539,59 @@ button.quiet-chip-accent:hover {
   color: #0f172a;
 }
 
+/* Classic modern music player controls */
+.music-art-tile {
+  width: 112px;
+  height: 112px;
+  border-radius: 22px;
+  background: var(--glass-raised);
+  border: 1px solid var(--glass-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  transition: transform 280ms var(--ease), border-color 240ms var(--ease);
+}
+.music-art-tile.is-playing {
+  border-color: var(--accent-border);
+  transform: scale(1.03);
+}
+.music-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 120ms var(--ease);
+}
+.music-icon-btn:hover {
+  background: var(--glass-hover);
+  color: var(--text-primary);
+}
+.music-icon-btn.is-active {
+  color: var(--accent);
+}
+.music-play-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 140ms var(--ease), opacity 160ms var(--ease);
+}
+.music-play-btn:hover { opacity: 0.92; }
+.music-play-btn:active { transform: scale(0.94); }
+
 /* 3-option elastic segmented switch (Local | Spotify | YouTube) */
 .ios-segmented.ios-segmented-3 {
   display: grid;
