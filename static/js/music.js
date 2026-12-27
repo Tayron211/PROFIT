@@ -230,9 +230,11 @@ window.ProfitMusic = (function () {
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: t.name,
-        artist: t.artist || 'PROFIT · Música local',
-        album: 'Sesión de entrenamiento',
-        artwork: [{ src: 'assets/profit-icon.svg', sizes: '192x192', type: 'image/svg+xml' }]
+        artist: t.artist || 'PROFIT',
+        album: 'PROFIT',
+        artwork: t.cover
+          ? [{ src: t.cover, sizes: '512x512', type: 'image/jpeg' }]
+          : [{ src: 'assets/profit-icon.svg', sizes: '192x192', type: 'image/svg+xml' }]
       });
       navigator.mediaSession.setActionHandler('play', () => play());
       navigator.mediaSession.setActionHandler('pause', () => pause());
@@ -322,20 +324,113 @@ window.ProfitMusic = (function () {
     loadTrack(state.index + 1, true);
   }
 
-  function addLocalFiles(fileList) {
+  function parseId3v2(arrayBuffer) {
+    try {
+      const view = new DataView(arrayBuffer);
+      if (view.byteLength < 10) return {};
+      // Check "ID3" header
+      if (view.getUint8(0) !== 0x49 || view.getUint8(1) !== 0x44 || view.getUint8(2) !== 0x33) return {};
+      const ver = view.getUint8(3); // 3 or 4
+      const tagSize =
+        ((view.getUint8(6) & 0x7f) << 21) |
+        ((view.getUint8(7) & 0x7f) << 14) |
+        ((view.getUint8(8) & 0x7f) << 7) |
+        (view.getUint8(9) & 0x7f);
+      const limit = Math.min(view.byteLength, 10 + tagSize);
+      const tdUtf8 = new TextDecoder('utf-8');
+      const tdLatin = new TextDecoder('iso-8859-1');
+      const tdUtf16 = new TextDecoder('utf-16');
+
+      let offset = 10;
+      const meta = {};
+
+      while (offset + 10 <= limit) {
+        const id =
+          String.fromCharCode(view.getUint8(offset)) +
+          String.fromCharCode(view.getUint8(offset + 1)) +
+          String.fromCharCode(view.getUint8(offset + 2)) +
+          String.fromCharCode(view.getUint8(offset + 3));
+        if (!/^[A-Z0-9]{4}$/.test(id)) break;
+
+        let size;
+        if (ver === 4) {
+          size =
+            ((view.getUint8(offset + 4) & 0x7f) << 21) |
+            ((view.getUint8(offset + 5) & 0x7f) << 14) |
+            ((view.getUint8(offset + 6) & 0x7f) << 7) |
+            (view.getUint8(offset + 7) & 0x7f);
+        } else {
+          size = view.getUint32(offset + 4);
+        }
+        if (size <= 0 || offset + 10 + size > limit) break;
+
+        const dataStart = offset + 10;
+        const dataEnd = dataStart + size;
+
+        if (id === 'TIT2' || id === 'TPE1') {
+          const enc = view.getUint8(dataStart);
+          const raw = new Uint8Array(arrayBuffer, dataStart + 1, size - 1);
+          const txt = (enc === 1 || enc === 2 ? tdUtf16 : enc === 3 ? tdUtf8 : tdLatin).decode(raw).replace(/\0/g, '').trim();
+          if (txt) {
+            if (id === 'TIT2') meta.title = txt;
+            if (id === 'TPE1') meta.artist = txt;
+          }
+        } else if (id === 'APIC' && !meta.cover) {
+          const enc = view.getUint8(dataStart);
+          let p = dataStart + 1;
+          let mime = '';
+          while (p < dataEnd && view.getUint8(p) !== 0) {
+            mime += String.fromCharCode(view.getUint8(p));
+            p++;
+          }
+          p += 2; // skip null + picture type byte
+          // skip description
+          if (enc === 1 || enc === 2) {
+            while (p + 1 < dataEnd && !(view.getUint8(p) === 0 && view.getUint8(p + 1) === 0)) p += 2;
+            p += 2;
+          } else {
+            while (p < dataEnd && view.getUint8(p) !== 0) p++;
+            p += 1;
+          }
+          if (p < dataEnd) {
+            const imgBytes = new Uint8Array(arrayBuffer, p, dataEnd - p);
+            const blob = new Blob([imgBytes], { type: mime || 'image/jpeg' });
+            meta.cover = URL.createObjectURL(blob);
+          }
+        }
+
+        offset = dataEnd;
+      }
+      return meta;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  async function addLocalFiles(fileList) {
     const files = Array.from(fileList || []).filter((f) => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name));
     if (!files.length) return 0;
     const wasEmpty = state.tracks.length === 0;
-    files.forEach((f) => {
+    for (const f of files) {
       const cleanName = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-      state.tracks.push({
+      const track = {
         name: cleanName,
         artist: 'Archivo local',
+        cover: '',
         url: URL.createObjectURL(f)
-      });
-    });
+      };
+      state.tracks.push(track);
+      // Extract real ID3v2 metadata & cover art asynchronously (first 2MB max for instant UI)
+      try {
+        const slice = await f.slice(0, 2 * 1024 * 1024).arrayBuffer();
+        const meta = parseId3v2(slice);
+        if (meta.title) track.name = meta.title;
+        if (meta.artist) track.artist = meta.artist;
+        if (meta.cover) track.cover = meta.cover;
+      } catch (_) {}
+    }
     if (wasEmpty) loadTrack(0, false);
-    notify();
+    else notify();
     return files.length;
   }
 
@@ -379,7 +474,11 @@ window.ProfitMusic = (function () {
     }
     pill.innerHTML = `
       <button type="button" class="mini-music-open" id="miniMusicOpenBtn" title="Abrir reproductor">
-        <span class="status-dot ${state.playing ? 'dot-accent' : ''}" style="${state.playing ? '' : 'background:var(--text-muted);'}"></span>
+        ${
+          t.cover
+            ? `<img src="${t.cover}" alt="" style="width:26px;height:26px;border-radius:7px;object-fit:cover;flex-shrink:0;" />`
+            : `<span class="status-dot ${state.playing ? 'dot-accent' : ''}" style="${state.playing ? '' : 'background:var(--text-muted);'}"></span>`
+        }
         <span class="text-truncate fw-medium" style="max-width:130px;font-size:12.5px;">${t.name.replace(/</g, '&lt;')}</span>
       </button>
       <div class="d-flex align-items-center gap-1 flex-shrink-0">
@@ -422,16 +521,20 @@ window.ProfitMusic = (function () {
           <div class="row g-3">
             <div class="col-lg-5">
               <div class="glass-card p-4 h-100 d-flex flex-column align-items-center text-center justify-content-between gap-3">
-                <div class="music-art-tile ${state.playing ? 'is-playing' : ''}">
-                  <svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:68px;height:48px;">
-                    <path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/>
-                    <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
-                  </svg>
+                <div class="music-art-tile ${state.playing ? 'is-playing' : ''}" style="overflow:hidden;">
+                  ${
+                    curTrack && curTrack.cover
+                      ? `<img src="${curTrack.cover}" alt="${curTrack.name.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;display:block;" />`
+                      : `<svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:68px;height:48px;">
+                          <path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/>
+                          <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
+                        </svg>`
+                  }
                 </div>
 
                 <div class="w-100 min-w-0">
                   <div class="fw-medium text-truncate" style="font-size:18px;">${curTrack ? curTrack.name.replace(/</g, '&lt;') : 'Elige tu música'}</div>
-                  <div class="text-muted-c text-truncate" style="font-size:12.5px;">${curTrack ? 'En tu dispositivo' : 'Añade canciones para empezar'}</div>
+                  <div class="text-muted-c text-truncate" style="font-size:12.5px;">${curTrack ? curTrack.artist.replace(/</g, '&lt;') : 'Añade canciones para empezar'}</div>
                 </div>
 
                 <div class="w-100">
@@ -484,8 +587,15 @@ window.ProfitMusic = (function () {
                         (t, idx) => `
                       <button type="button" class="glass-subcard p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);${idx === state.index ? 'background:var(--accent-soft);border:1px solid var(--accent-border)!important;' : ''}" data-music-idx="${idx}">
                         <div class="d-flex align-items-center gap-2 min-w-0">
-                          <span class="font-mono-num text-muted-c" style="font-size:11px;width:20px;">${idx + 1}</span>
-                          <span class="fw-medium text-truncate" style="font-size:13.5px;">${t.name.replace(/</g, '&lt;')}</span>
+                          ${
+                            t.cover
+                              ? `<img src="${t.cover}" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex-shrink:0;" />`
+                              : `<span class="font-mono-num text-muted-c d-inline-flex align-items-center justify-content-center" style="font-size:11px;width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${idx + 1}</span>`
+                          }
+                          <div class="min-w-0">
+                            <div class="fw-medium text-truncate" style="font-size:13.5px;">${t.name.replace(/</g, '&lt;')}</div>
+                            <div class="text-muted-c text-truncate" style="font-size:11.5px;">${(t.artist || '').replace(/</g, '&lt;')}</div>
+                          </div>
                         </div>
                         <span class="quiet-chip ${idx === state.index ? 'quiet-chip-accent' : ''}" style="font-size:11px;">${idx === state.index && state.playing ? 'Sonando' : 'Reproducir'}</span>
                       </button>
