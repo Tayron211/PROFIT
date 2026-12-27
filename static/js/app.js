@@ -1978,7 +1978,7 @@
     const thread = activePeer ? window.ProfitChat.getThread(state.user.id, activePeer.id) : [];
 
     return `
-      <div class="view-enter chat-shell ${isCoach ? 'chat-shell-coach' : 'chat-shell-student'}">
+      <div class="view-enter chat-shell">
         <div class="mb-3">
           <h1 class="page-title">Mensajes</h1>
           <p class="page-subtitle">${isCoach ? 'Conversaciones directas con tus alumnos' : 'Chat directo con tu entrenador'}</p>
@@ -2011,10 +2011,39 @@
               </div>
             </div>
           `
-              : ''
+              : `
+            <div class="col-md-4 d-none d-md-block">
+              <div class="glass-card p-3 h-100 d-flex flex-column gap-3">
+                <div>
+                  <div class="section-label mb-2">Tu entrenador</div>
+                  <div class="glass-subcard p-2 px-3 d-flex align-items-center gap-2">
+                    <img src="${userAvatarSrc(activePeer)}" alt="${escapeHtml(activePeer?.name || 'Entrenador')}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex-shrink:0;" />
+                    <div class="min-w-0">
+                      <div class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(activePeer?.name || 'Entrenador')}</div>
+                      <div class="text-muted-c" style="font-size:11px;">Seguimiento directo</div>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="section-label mb-2">Accesos rápidos</div>
+                  <div class="d-flex flex-column gap-2">
+                    <button type="button" class="btn-glass-secondary w-100 justify-content-start" data-jump-tab="today">
+                      <i data-lucide="flame" style="width:15px;height:15px;"></i>Ir a mi rutina
+                    </button>
+                    <button type="button" class="btn-glass-secondary w-100 justify-content-start" data-jump-tab="library">
+                      <i data-lucide="dumbbell" style="width:15px;height:15px;"></i>Ver ejercicios
+                    </button>
+                    <button type="button" class="btn-glass-secondary w-100 justify-content-start" data-jump-tab="tools">
+                      <i data-lucide="trending-up" style="width:15px;height:15px;"></i>Mi progreso
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `
           }
 
-          <div class="${isCoach ? 'col-md-8' : 'col-12'}">
+          <div class="col-md-8">
             <div class="glass-card p-3 p-md-4 d-flex flex-column h-100">
               ${
                 activePeer

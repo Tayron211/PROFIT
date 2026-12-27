@@ -2759,20 +2759,14 @@ button.quiet-chip-accent:hover {
   border-top-color: var(--glass-border);
 }
 
-/* Compact centered chat layout (feels native on desktop & mobile) */
+/* Full-width harmonious chat layout matching every other view */
 .chat-shell {
-  margin: 0 auto;
   width: 100%;
-}
-.chat-shell-student {
-  max-width: 680px;
-}
-.chat-shell-coach {
-  max-width: 980px;
+  max-width: none;
 }
 .chat-shell .chat-thread {
-  max-height: clamp(300px, 52vh, 440px);
-  min-height: 280px;
+  max-height: clamp(280px, 45vh, 400px);
+  min-height: 240px;
   gap: 6px;
 }
 .chat-shell .chat-bubble {
