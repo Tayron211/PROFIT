@@ -3656,15 +3656,16 @@ html.is-apk-v2-insets .app-main {
   flex: 1 1 auto;
 }
 .chat-shell-student .col-md-8 > .glass-card {
-  height: calc(100dvh - 220px);
+  height: calc(100dvh - 285px);
+  max-height: 540px;
   display: flex;
   flex-direction: column;
 }
 @media (max-width: 991.98px) {
   .chat-shell-student .col-md-8 > .glass-card {
-    height: calc(100dvh - 285px - env(safe-area-inset-bottom, 0px));
-    min-height: 260px;
-    margin-bottom: 12px;
+    height: calc(100dvh - 340px - env(safe-area-inset-bottom, 0px));
+    min-height: 240px;
+    margin-bottom: 16px;
   }
   /* Hide bottom nav while soft keyboard is open so chat input sits right above the keyboard */
   body.is-kb-open .mobile-bottom-nav {
@@ -3682,8 +3683,9 @@ html.is-apk-v2-insets .app-main {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   gap: 12px;
-  height: calc(100dvh - 225px);
-  min-height: 400px;
+  height: calc(100dvh - 290px);
+  max-height: 540px;
+  min-height: 360px;
 }
 .coach-chat-sidebar {
   display: flex;
@@ -3766,9 +3768,9 @@ html.is-apk-v2-insets .app-main {
   .coach-chat-split {
     grid-template-columns: 74px minmax(0, 1fr);
     gap: 8px;
-    height: calc(100dvh - 285px - env(safe-area-inset-bottom, 0px));
-    min-height: 260px;
-    margin-bottom: 12px;
+    height: calc(100dvh - 340px - env(safe-area-inset-bottom, 0px));
+    min-height: 240px;
+    margin-bottom: 16px;
   }
   .coach-peer-btn {
     flex-direction: column;
