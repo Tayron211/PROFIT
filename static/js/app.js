@@ -2149,7 +2149,7 @@
           <p class="page-subtitle">${isCoach ? 'Conversaciones directas con tus alumnos' : 'Chat directo con tu entrenador'}</p>
         </div>
 
-        <div class="row g-3">
+        <div class="row g-3 ${isCoach ? '' : 'chat-shell-student'}">
           ${
             isCoach
               ? `

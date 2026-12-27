@@ -3648,6 +3648,19 @@ html.is-apk-v2-insets .app-main {
   min-height: 240px;
   gap: 6px;
 }
+/* Student chat fills the viewport vertically down to the bottom bar */
+.chat-shell-student .chat-thread,
+.chat-shell:has(.chat-shell-student) .chat-thread {
+  min-height: calc(100dvh - 340px);
+  max-height: calc(100dvh - 340px);
+}
+@media (max-width: 991.98px) {
+  .chat-shell-student .chat-thread,
+  .chat-shell:has(.chat-shell-student) .chat-thread {
+    min-height: calc(100dvh - 355px);
+    max-height: calc(100dvh - 355px);
+  }
+}
 .chat-shell .chat-bubble {
   padding: 7px 12px;
   font-size: 13.5px;
