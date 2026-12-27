@@ -1,10 +1,11 @@
 {
-  "version": "3.1.5",
+  "version": "3.1.6",
   "apkVersion": "3.1.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Ajuste fino de barra superior en Android APK",
+  "title": "Fix reproducción y scroll en música local",
   "highlights": [
-    "La barra del logo y perfil se subió ligeramente quedando justa debajo de la barra de estado sin tocarla."
+    "Al tocar una canción ya no salta hacia arriba: actualiza solo la pista activa manteniendo tu posición exacta y reproduce al instante.",
+    "Filtro estricto para cargar exclusivamente archivos de audio reales de cada carpeta."
   ]
 }

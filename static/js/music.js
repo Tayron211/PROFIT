@@ -447,14 +447,43 @@ window.ProfitMusic = (function () {
     }
   }
 
+  function updateNowPlayingInPlace() {
+    updateMiniPill();
+    syncNativeMusicNotif();
+    if (!window.__profitOnMusicTab) return;
+    const t = state.tracks[state.index] || null;
+    const titleEl = document.getElementById('musicTrackTitle');
+    const artistEl = document.getElementById('musicTrackArtist');
+    const artTile = document.getElementById('musicArtTile');
+    const toggleBtn = document.getElementById('musicToggleBtn');
+    if (titleEl) titleEl.textContent = t ? t.name : 'Elige tu música';
+    if (artistEl) artistEl.textContent = t ? (t.artist || '') : 'Añade canciones para empezar';
+    if (artTile) {
+      artTile.classList.toggle('is-playing', Boolean(state.playing));
+      if (t && t.cover) {
+        const curImg = artTile.querySelector('img');
+        if (!curImg || curImg.getAttribute('src') !== t.cover) {
+          artTile.innerHTML = `<img src="${t.cover}" alt="${t.name.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+        }
+      }
+    }
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-label', state.playing ? 'Pausar' : 'Reproducir');
+      toggleBtn.innerHTML = state.playing
+        ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+    }
+    updateQueueDomOnly();
+  }
+
   audio.addEventListener('play', () => {
     state.playing = true;
     state.hasPlayedLocal = true;
-    notify();
+    updateNowPlayingInPlace();
   });
   audio.addEventListener('pause', () => {
     state.playing = false;
-    notify();
+    updateNowPlayingInPlace();
   });
   audio.addEventListener('ended', () => {
     if (state.loop) {
@@ -573,11 +602,15 @@ window.ProfitMusic = (function () {
     state.index = safeIdx;
     try { localStorage.setItem(LAST_IDX_KEY, String(safeIdx)); } catch (_) {}
     const t = state.tracks[safeIdx];
+    if (state.embed.active && autoPlay) closeEmbed();
     audio.src = t.url;
     audio.load();
     updateMediaSession();
-    if (autoPlay) audio.play().catch(() => {});
-    notify();
+    if (autoPlay) {
+      state.hasPlayedLocal = true;
+      audio.play().catch(() => {});
+    }
+    updateNowPlayingInPlace();
   }
 
   function play() {
@@ -704,7 +737,7 @@ window.ProfitMusic = (function () {
 
   async function addLocalFiles(fileList) {
     const files = Array.from(fileList || [])
-      .filter((f) => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name))
+      .filter((f) => f && f.name && !f.name.startsWith('.') && f.size > 0 && (f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name)))
       .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true, sensitivity: 'base' }));
     if (!files.length) return 0;
     const wasEmpty = state.tracks.length === 0;
@@ -1371,8 +1404,8 @@ window.ProfitMusic = (function () {
                 </div>
 
                 <div class="w-100 min-w-0">
-                  <div class="fw-medium text-truncate" style="font-size:18px;">${curTrack ? curTrack.name.replace(/</g, '&lt;') : 'Elige tu música'}</div>
-                  <div class="text-muted-c text-truncate" style="font-size:12.5px;">${curTrack ? curTrack.artist.replace(/</g, '&lt;') : 'Añade canciones para empezar'}</div>
+                  <div class="fw-medium text-truncate" id="musicTrackTitle" style="font-size:18px;">${curTrack ? curTrack.name.replace(/</g, '&lt;') : 'Elige tu música'}</div>
+                  <div class="text-muted-c text-truncate" id="musicTrackArtist" style="font-size:12.5px;">${curTrack ? curTrack.artist.replace(/</g, '&lt;') : 'Añade canciones para empezar'}</div>
                 </div>
 
                 <div class="w-100">

@@ -107,7 +107,6 @@ public class MainActivity extends Activity {
                         if (is != null) {
                             WebResourceResponse resp = new WebResourceResponse(mime, null, is);
                             java.util.Map<String, String> headers = new java.util.HashMap<>();
-                            headers.put("Accept-Ranges", "bytes");
                             headers.put("Access-Control-Allow-Origin", "*");
                             resp.setResponseHeaders(headers);
                             return resp;
@@ -662,7 +661,7 @@ public class MainActivity extends Activity {
                 String mime = c.getString(2) != null ? c.getString(2) : "";
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
                     collectAudioDocs(treeUri, docId, name.isEmpty() ? folderLabel : name, out, depth + 1);
-                } else if (isAudioDoc(name, mime)) {
+                } else if (!name.startsWith(".") && isAudioDoc(name, mime)) {
                     Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
                     String clean = name.replaceAll("\\.[^.]+$", "").replaceAll("[_-]+", " ").trim();
                     JSONObject obj = new JSONObject();
