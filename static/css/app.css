@@ -2845,6 +2845,42 @@ button.quiet-chip-accent:hover {
   .pmh-host.is-mini { bottom: 24px; }
 }
 
+/* ── Safe-area Insets (iOS Notch / Dynamic Island & Legacy Android APK v1.0) ── */
+@supports (padding-top: env(safe-area-inset-top)) {
+  .mobile-topbar {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .profile-popover {
+    top: calc(70px + env(safe-area-inset-top, 0px));
+  }
+  .app-main {
+    padding-top: calc(84px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+  @media (max-width: 767.98px) {
+    .app-main {
+      padding-top: calc(78px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(98px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  .mobile-bottom-nav {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}
+html.is-apk-v1-insets .mobile-topbar {
+  top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+}
+html.is-apk-v1-insets .profile-popover {
+  top: calc(104px + env(safe-area-inset-top, 0px)) !important;
+}
+html.is-apk-v1-insets .app-main {
+  padding-top: calc(114px + env(safe-area-inset-top, 0px)) !important;
+  padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html.is-apk-v1-insets .mobile-bottom-nav {
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
 /* ── OTA Update & iOS Install Modal (Flat Liquid Glass) ── */
 .ota-overlay {
   position: fixed;

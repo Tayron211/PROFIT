@@ -158,6 +158,11 @@ window.ProfitUpdater = (function () {
   }
 
   function init() {
+    // Fallback safe-area padding for APK v1.0 (before native WindowInsets in v2.0)
+    if (navigator.userAgent && navigator.userAgent.includes('PROFIT-Android-APK/1.0')) {
+      document.documentElement.classList.add('is-apk-v1-insets');
+    }
+
     // Strip ?ota= query param cleanly after reload
     try {
       const url = new URL(window.location.href);
