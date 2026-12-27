@@ -54,16 +54,15 @@ window.MyWorkouts = (function () {
     const days = getAttendance(userId);
     const checked = days.includes(todayISO());
     return `
-      <div class="glass-card p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div>
-          <div class="section-label mb-1">Asistencia · Gym hoy</div>
-          <div class="fw-medium" style="font-size:15px;">
+      <div class="glass-card py-2 px-3 d-flex align-items-center justify-content-between gap-2" style="border-radius:14px;">
+        <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+          <span class="fw-medium text-truncate" style="font-size:13.5px;">
             ${checked ? 'Asistencia registrada hoy' : 'Marca tu entrada al entrenar'}
-          </div>
-          <div class="text-muted-c font-mono-num" style="font-size:12px;">${days.length} días registrados recientemente</div>
+          </span>
+          <span class="text-muted-c font-mono-num text-nowrap" style="font-size:11.5px;">· ${days.length} días</span>
         </div>
-        <button type="button" class="${checked ? 'btn-glass-secondary' : 'btn-glass-accent'}" id="mwAttendanceBtn">
-          <i data-lucide="${checked ? 'check-circle-2' : 'calendar-check'}" style="width:15px;height:15px;"></i>
+        <button type="button" class="${checked ? 'btn-glass-secondary' : 'btn-glass-accent'} flex-shrink-0" style="height:30px;padding:0 12px;font-size:12px;" id="mwAttendanceBtn">
+          <i data-lucide="${checked ? 'check-circle-2' : 'calendar-check'}" style="width:14px;height:14px;"></i>
           ${checked ? 'Asistí hoy' : 'Marcar asistencia'}
         </button>
       </div>
