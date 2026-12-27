@@ -5,6 +5,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.RemoteInput;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -33,7 +34,11 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -42,9 +47,11 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://profit-pe.pages.dev/";
     private static final String LOCAL_AUDIO_PREFIX = "https://profit-pe.pages.dev/__local_audio__/";
-    private static final String PREFS_NAME = "profit_prefs";
+    static final String PREFS_NAME = "profit_prefs";
+    static final String PREF_AUTH_TOKEN = "auth_token";
     private static final String PREF_MUSIC_TREE = "music_tree_uri";
-    private static final String NOTIF_CHANNEL_ID = "profit_alerts";
+    static final String NOTIF_CHANNEL_ID = "profit_alerts";
+    private static final String APP_VERSION_NAME = "2.3.0";
     private static final int FILE_CHOOSER_REQ = 4102;
     private static final int FOLDER_PICKER_REQ = 4103;
     private static final int NOTIF_PERM_REQ = 4104;
@@ -74,7 +81,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.2");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.3");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -303,10 +310,133 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    private void postChatNotification(String peerId, String title, String body) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            int notifId = Math.abs((peerId != null ? peerId : "chat").hashCode()) % 100000 + 2000;
+
+            Intent tapIntent = new Intent(this, MainActivity.class);
+            tapIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int tapFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    : PendingIntent.FLAG_UPDATE_CURRENT;
+            PendingIntent tapPi = PendingIntent.getActivity(this, notifId, tapIntent, tapFlags);
+
+            RemoteInput remoteInput = new RemoteInput.Builder(ReplyReceiver.KEY_TEXT_REPLY)
+                    .setLabel("Responder...")
+                    .build();
+
+            Intent replyIntent = new Intent(this, ReplyReceiver.class);
+            replyIntent.setAction(ReplyReceiver.ACTION_REPLY);
+            replyIntent.putExtra(ReplyReceiver.EXTRA_PEER_ID, peerId);
+            replyIntent.putExtra(ReplyReceiver.EXTRA_PEER_NAME, title);
+            replyIntent.putExtra(ReplyReceiver.EXTRA_NOTIF_ID, notifId);
+            int replyFlags = Build.VERSION.SDK_INT >= 31
+                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE
+                    : PendingIntent.FLAG_UPDATE_CURRENT;
+            PendingIntent replyPi = PendingIntent.getBroadcast(this, notifId, replyIntent, replyFlags);
+
+            Notification.Action replyAction = new Notification.Action.Builder(
+                    R.mipmap.ic_launcher,
+                    "Responder",
+                    replyPi
+            ).addRemoteInput(remoteInput).build();
+
+            Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? new Notification.Builder(this, NOTIF_CHANNEL_ID)
+                    : new Notification.Builder(this);
+            b.setContentTitle(title != null && !title.isEmpty() ? title : "Mensaje nuevo")
+                    .setContentText(body != null ? body : "")
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setAutoCancel(true)
+                    .setContentIntent(tapPi)
+                    .addAction(replyAction)
+                    .setStyle(new Notification.BigTextStyle().bigText(body != null ? body : ""));
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                b.setPriority(Notification.PRIORITY_HIGH);
+                b.setDefaults(Notification.DEFAULT_ALL);
+            }
+            nm.notify(notifId, b.build());
+        } catch (Exception ignored) {
+            postNativeNotification(title, body);
+        }
+    }
+
+    private void downloadAndInstallApkInternal(String apkUrl) {
+        new Thread(() -> {
+            try {
+                File dir = getExternalCacheDir();
+                if (dir == null) dir = getCacheDir();
+                File outApk = new File(dir, "PROFIT-update.apk");
+                HttpURLConnection conn = (HttpURLConnection) new URL(apkUrl).openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                try (InputStream is = conn.getInputStream();
+                     FileOutputStream fos = new FileOutputStream(outApk)) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = is.read(buf)) != -1) {
+                        fos.write(buf, 0, n);
+                    }
+                    fos.flush();
+                }
+                conn.disconnect();
+
+                runOnUiThread(() -> {
+                    try {
+                        Uri contentUri = Uri.parse("content://" + ProfitApkProvider.AUTHORITY + "/PROFIT-update.apk");
+                        Intent install = new Intent(Intent.ACTION_VIEW);
+                        install.setDataAndType(contentUri, "application/vnd.android.package-archive");
+                        install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(install);
+                    } catch (Exception e) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)));
+                        } catch (Exception ignored) {}
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)));
+                    } catch (Exception ignored) {}
+                });
+            }
+        }).start();
+    }
+
     private class ProfitBridge {
+        @JavascriptInterface
+        public String getAppVersion() {
+            return APP_VERSION_NAME;
+        }
+
+        @JavascriptInterface
+        public void setAuthToken(String token) {
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    .edit()
+                    .putString(PREF_AUTH_TOKEN, token != null ? token : "")
+                    .apply();
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallApk(String apkUrl) {
+            String safeUrl = (apkUrl != null && apkUrl.startsWith("https://"))
+                    ? apkUrl
+                    : "https://profit-pe.pages.dev/downloads/PROFIT.apk";
+            downloadAndInstallApkInternal(safeUrl);
+        }
+
         @JavascriptInterface
         public void showNotification(String title, String body) {
             runOnUiThread(() -> postNativeNotification(title, body));
+        }
+
+        @JavascriptInterface
+        public void showChatNotification(String peerId, String title, String body) {
+            runOnUiThread(() -> postChatNotification(peerId, title, body));
         }
 
         @JavascriptInterface

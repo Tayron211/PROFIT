@@ -1,10 +1,12 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
+  "apkVersion": "2.3.0",
+  "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Notificaciones nativas Android y miniaturas al asignar",
+  "title": "Actualizador nativo OTA de APK y respuestas estilo WhatsApp",
   "highlights": [
-    "Nuevo APK v2.2 con notificaciones push nativas en Android para rutinas nuevas, entrenamientos completados y mensajes.",
-    "Miniaturas en vista previa de cada ejercicio dentro del constructor de planes personalizados.",
-    "Incluye el selector nativo de carpeta completa de música en Android."
+    "El APK ahora descarga e inicia la actualización nativa de la aplicación directamente desde la ventana OTA.",
+    "Las notificaciones de mensajes de chat en Android ahora incluyen respuesta directa (Responder) sin abrir la app.",
+    "Incluye todas las mejoras previas: planes personalizados con miniaturas, selector nativo de carpeta y alertas push."
   ]
 }

@@ -317,9 +317,11 @@
 
   let liveSyncTimer = null;
 
-  function firePushNotice(title, body) {
+  function firePushNotice(title, body, opts = null) {
     try {
-      if (window.ProfitAndroid && typeof window.ProfitAndroid.showNotification === 'function') {
+      if (opts && opts.peerId && window.ProfitAndroid && typeof window.ProfitAndroid.showChatNotification === 'function') {
+        window.ProfitAndroid.showChatNotification(String(opts.peerId), String(title || 'Mensaje nuevo'), String(body || ''));
+      } else if (window.ProfitAndroid && typeof window.ProfitAndroid.showNotification === 'function') {
         window.ProfitAndroid.showNotification(String(title || 'PROFIT'), String(body || ''));
       } else if ('Notification' in window && Notification.permission === 'granted') {
         new Notification(title, { body, icon: 'assets/profit-192.png', tag: `profit-${Date.now()}` });
@@ -390,7 +392,7 @@
           const sender = (fresh.users || []).find((u) => u.id === m.from_id);
           const sName = sender ? sender.name : 'Mensaje nuevo';
           showToast(sName, m.text, 'accent');
-          firePushNotice(`PROFIT · ${sName}`, m.text);
+          firePushNotice(`PROFIT · ${sName}`, m.text, { peerId: m.from_id });
         }
         if (shouldRerender) {
           if (state.tab === 'messages' || state.tab === 'today' || state.tab === 'alerts' || state.tab === 'panel') {
@@ -409,6 +411,12 @@
       return;
     }
     state.user = data.user;
+    try {
+      if (window.ProfitAndroid && typeof window.ProfitAndroid.setAuthToken === 'function') {
+        const tok = localStorage.getItem('profit_session_token_v6') || '';
+        window.ProfitAndroid.setAuthToken(tok);
+      }
+    } catch (_) {}
     state.db = {
       users: data.users || [],
       exercises: data.exercises || [],

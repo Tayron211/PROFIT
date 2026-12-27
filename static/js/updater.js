@@ -27,7 +27,33 @@ window.ProfitUpdater = (function () {
     if (old) old.remove();
   }
 
-  async function installUpdateNow(version) {
+  function hasNewerApk(remote) {
+    if (!remote || !remote.apkVersion || !window.ProfitAndroid) return false;
+    if (typeof window.ProfitAndroid.getAppVersion !== 'function') return true;
+    try {
+      const installed = String(window.ProfitAndroid.getAppVersion() || '0.0.0');
+      const a = installed.split('.').map((n) => parseInt(n, 10) || 0);
+      const b = String(remote.apkVersion).split('.').map((n) => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if ((b[i] || 0) > (a[i] || 0)) return true;
+        if ((b[i] || 0) < (a[i] || 0)) return false;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function installUpdateNow(info) {
+    const version = typeof info === 'string' ? info : info.version;
+    const apkNeedsUpdate = typeof info === 'object' && hasNewerApk(info);
+    if (apkNeedsUpdate && window.ProfitAndroid && typeof window.ProfitAndroid.downloadAndInstallApk === 'function') {
+      try {
+        localStorage.setItem(VER_KEY, version);
+        window.ProfitAndroid.downloadAndInstallApk(info.apkUrl || 'https://profit-pe.pages.dev/downloads/PROFIT.apk');
+      } catch (_) {}
+      return;
+    }
     try {
       localStorage.setItem(VER_KEY, version);
       sessionStorage.removeItem(DISMISS_KEY);
@@ -47,6 +73,7 @@ window.ProfitUpdater = (function () {
 
   function showUpdateModal(info) {
     if (document.getElementById('profitOtaOverlay')) return;
+    const apkUpgrade = hasNewerApk(info);
     const overlay = document.createElement('div');
     overlay.id = 'profitOtaOverlay';
     overlay.className = 'ota-overlay';
@@ -59,16 +86,16 @@ window.ProfitUpdater = (function () {
         <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
           <span class="ota-badge">
             <span class="status-dot dot-accent"></span>
-            v${String(info.version).replace(/</g, '&lt;')}
+            ${apkUpgrade ? `APK v${String(info.apkVersion).replace(/</g, '&lt;')}` : `v${String(info.version).replace(/</g, '&lt;')}`}
           </span>
           <span class="text-muted-c font-mono-num" style="font-size:11px;">${String(info.date || '').replace(/</g, '&lt;')}</span>
         </div>
-        <h3 id="otaTitle" class="ota-title">Nueva actualización lista</h3>
+        <h3 id="otaTitle" class="ota-title">${apkUpgrade ? 'Actualización de app lista' : 'Nueva actualización lista'}</h3>
         <p class="text-secondary-c mb-3" style="font-size:13.5px;">${String(info.title || 'Mejoras y novedades listas para instalar.').replace(/</g, '&lt;')}</p>
         ${items ? `<ul class="ota-log">${items}</ul>` : ''}
         <div class="d-flex align-items-center justify-content-end gap-2 mt-4">
           <button type="button" class="btn-glass-secondary px-3" id="otaLaterBtn">Más tarde</button>
-          <button type="button" class="btn-glass-accent px-4" id="otaInstallBtn">Instalar ahora</button>
+          <button type="button" class="btn-glass-accent px-4" id="otaInstallBtn">${apkUpgrade ? 'Actualizar APK' : 'Instalar ahora'}</button>
         </div>
       </div>
     `;
@@ -83,8 +110,8 @@ window.ProfitUpdater = (function () {
     overlay.querySelector('#otaInstallBtn')?.addEventListener('click', (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
-      btn.textContent = 'Actualizando...';
-      installUpdateNow(info.version);
+      btn.textContent = apkUpgrade ? 'Descargando APK...' : 'Actualizando...';
+      installUpdateNow(info);
     });
   }
 
@@ -148,11 +175,12 @@ window.ProfitUpdater = (function () {
     const remote = await fetchRemoteVersion();
     if (!remote) return;
     const current = localStorage.getItem(VER_KEY);
-    if (!current && !forceShow) {
+    const apkNeeds = hasNewerApk(remote);
+    if (!current && !forceShow && !apkNeeds) {
       localStorage.setItem(VER_KEY, remote.version);
       return;
     }
-    if (forceShow || (remote.version !== current && sessionStorage.getItem(DISMISS_KEY) !== remote.version)) {
+    if (forceShow || apkNeeds || (remote.version !== current && sessionStorage.getItem(DISMISS_KEY) !== remote.version)) {
       showUpdateModal(remote);
     }
   }
