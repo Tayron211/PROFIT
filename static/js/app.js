@@ -98,7 +98,7 @@
       el.classList.remove('is-visible');
       el.classList.add('is-leaving');
       setTimeout(() => el.remove(), 260);
-    }, 2600);
+    }, 4600);
   }
 
   // ---- Escena persistente única: Welcome <-> Login sin reconstruir el DOM (transición limpia a 120fps) ----
@@ -420,7 +420,7 @@
           syncUnreadBadgesInPlace();
         }
       } catch (_) {}
-    }, 8000);
+    }, 3000);
   }
 
   async function loadSessionData() {

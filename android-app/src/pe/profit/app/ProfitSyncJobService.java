@@ -31,7 +31,7 @@ public class ProfitSyncJobService extends JobService {
     public static final int JOB_ID_FALLBACK = 7702;
 
     public static void schedule(Context ctx) {
-        scheduleNextQuick(ctx, 20_000L);
+        scheduleNextQuick(ctx, 12_000L);
         schedulePeriodicFallback(ctx);
     }
 
@@ -42,8 +42,8 @@ public class ProfitSyncJobService extends JobService {
             ComponentName cn = new ComponentName(ctx, ProfitSyncJobService.class);
             JobInfo.Builder b = new JobInfo.Builder(JOB_ID, cn)
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setMinimumLatency(Math.max(10_000L, delayMs))
-                    .setOverrideDeadline(Math.max(30_000L, delayMs + 25_000L));
+                    .setMinimumLatency(Math.max(8_000L, delayMs))
+                    .setOverrideDeadline(Math.max(22_000L, delayMs + 15_000L));
             js.schedule(b.build());
         } catch (Exception ignored) {}
     }
@@ -67,8 +67,8 @@ public class ProfitSyncJobService extends JobService {
             try {
                 checkUpdates(this);
             } finally {
-                // Re-chain a quick background check (20-45s) with zero permanent notification
-                scheduleNextQuick(this, 20_000L);
+                // Re-chain a quick background check (12-27s) with zero permanent notification
+                scheduleNextQuick(this, 12_000L);
                 jobFinished(params, false);
             }
         }).start();
