@@ -1,12 +1,12 @@
 {
-  "version": "3.5.1",
-  "apkVersion": "3.5.1",
+  "version": "3.5.2",
+  "apkVersion": "3.5.2",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.5.1 · Todas las portadas y miniaturas al instante",
+  "title": "PROFIT APK v3.5.2 · Splash screen fluido sin bajones de FPS",
   "highlights": [
-    "Todas las canciones muestran su portada y miniatura al mismo tiempo en la cola, el reproductor y el mini reproductor.",
-    "Caché en disco de miniaturas optimizadas (320px JPEG) con respaldo automático en MediaStore para máxima velocidad.",
-    "Motor nativo Android MediaPlayer con avance real, seek, volumen y control en segundo plano."
+    "Animaciones del splash screen optimizadas al 100% en GPU (transform + opacity) sin blur ni reflow de letter-spacing.",
+    "Eliminada la máscara CSS y drop-shadow animado del logo para lograr 60–120 FPS estables en Android y escritorio.",
+    "Incluye motor nativo MediaPlayer y caché simultáneo de portadas y miniaturas."
   ]
 }

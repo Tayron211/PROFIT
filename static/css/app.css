@@ -3143,7 +3143,10 @@ html.is-apk-v2-insets .app-main {
   background: #07080b;
   color: #f4f5f7;
   cursor: pointer;
-  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 620ms cubic-bezier(0.22, 1, 0.36, 1), filter 520ms ease;
+  contain: layout paint size;
+  transform: translate3d(0, 0, 0);
+  will-change: opacity, transform;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-theme="light"] .profit-splash {
   background: #f4f5f8;
@@ -3151,8 +3154,7 @@ html.is-apk-v2-insets .app-main {
 }
 .profit-splash.is-exiting {
   opacity: 0;
-  transform: scale(1.12);
-  filter: blur(12px);
+  transform: translate3d(0, 0, 0) scale(1.06);
   pointer-events: none;
 }
 
@@ -3160,23 +3162,25 @@ html.is-apk-v2-insets .app-main {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(232, 106, 58, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(232, 106, 58, 0.08) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(circle at center, rgba(0,0,0,0.85) 0%, transparent 68%);
-  -webkit-mask-image: radial-gradient(circle at center, rgba(0,0,0,0.85) 0%, transparent 68%);
-  animation: splashGridPulse 2.4s ease-out both;
+    radial-gradient(circle at center, rgba(232, 106, 58, 0.08) 0%, transparent 62%),
+    linear-gradient(rgba(232, 106, 58, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 106, 58, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 56px 56px, 56px 56px;
+  will-change: opacity;
+  animation: splashGridPulse 1.8s ease-out both;
+  pointer-events: none;
 }
 
 .splash-sweep {
   position: absolute;
-  top: -40%;
-  left: -60%;
-  width: 65%;
-  height: 180%;
-  background: linear-gradient(105deg, transparent 35%, rgba(232, 106, 58, 0.35) 50%, rgba(255, 255, 255, 0.45) 53%, transparent 66%);
-  transform: skewX(-18deg) translateX(-120%);
-  animation: splashLightSweep 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.72s both;
+  top: -30%;
+  left: -50%;
+  width: 55%;
+  height: 160%;
+  background: linear-gradient(105deg, transparent 36%, rgba(232, 106, 58, 0.28) 50%, rgba(255, 255, 255, 0.32) 53%, transparent 65%);
+  transform: skewX(-18deg) translate3d(-120%, 0, 0);
+  will-change: transform, opacity;
+  animation: splashLightSweep 1.05s cubic-bezier(0.16, 1, 0.3, 1) 0.65s both;
   pointer-events: none;
 }
 
@@ -3234,8 +3238,10 @@ html.is-apk-v2-insets .app-main {
 .splash-logo-wrap {
   width: 132px;
   height: 98px;
-  animation: splashLogoSlam 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  filter: drop-shadow(0 0 28px rgba(232, 106, 58, 0.42));
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  animation: splashLogoSlam 0.78s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .splash-logo-svg {
   width: 100%;
@@ -3266,14 +3272,16 @@ html.is-apk-v2-insets .app-main {
   font-weight: 600;
   font-size: clamp(36px, 7.5vw, 56px);
   line-height: 1;
-  letter-spacing: 0.08em;
-  animation: splashTrackingLock 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.55s both;
+  letter-spacing: 0.12em;
+  transform: translate3d(0, 0, 0);
 }
 .splash-wordmark span {
   display: inline-block;
   opacity: 0;
-  transform: translateY(34px) rotateX(65deg) scale(1.18);
-  animation: splashLetterIn 0.58s cubic-bezier(0.34, 1.48, 0.64, 1) forwards;
+  transform: translate3d(0, 26px, 0) scale(1.12);
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  animation: splashLetterIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .splash-wordmark span:nth-child(1) { animation-delay: 0.48s; }
 .splash-wordmark span:nth-child(2) { animation-delay: 0.55s; }
@@ -3316,15 +3324,15 @@ html.is-apk-v2-insets .app-main {
 }
 
 @keyframes splashGridPulse {
-  0% { opacity: 0; transform: scale(1.35); }
-  45% { opacity: 1; }
-  100% { opacity: 0.55; transform: scale(1); }
+  0% { opacity: 0; }
+  45% { opacity: 0.85; }
+  100% { opacity: 0.55; }
 }
 @keyframes splashLogoSlam {
-  0% { opacity: 0; transform: scale(2.1) translateY(-18px) rotate(-12deg); }
-  55% { opacity: 1; transform: scale(0.92) translateY(0) rotate(2deg); }
-  78% { transform: scale(1.06) rotate(-1deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  0% { opacity: 0; transform: translate3d(0, -14px, 0) scale(1.65) rotate(-8deg); }
+  55% { opacity: 1; transform: translate3d(0, 0, 0) scale(0.95) rotate(1.5deg); }
+  78% { transform: translate3d(0, 0, 0) scale(1.04) rotate(-0.5deg); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
 }
 @keyframes splashClipReveal {
   0% { clip-path: inset(0 100% 0 0); }
@@ -3335,26 +3343,22 @@ html.is-apk-v2-insets .app-main {
   100% { opacity: 0; transform: scale(3.4); }
 }
 @keyframes splashSparkBurst {
-  0% { opacity: 0; transform: rotate(var(--ang)) translateX(22px) scaleX(0.2); }
+  0% { opacity: 0; transform: rotate(var(--ang)) translate3d(22px, 0, 0) scaleX(0.2); }
   35% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--ang)) translateX(132px) scaleX(1.3); }
+  100% { opacity: 0; transform: rotate(var(--ang)) translate3d(132px, 0, 0) scaleX(1.3); }
 }
 @keyframes splashLightSweep {
-  0% { transform: skewX(-18deg) translateX(-120%); opacity: 0; }
+  0% { transform: skewX(-18deg) translate3d(-120%, 0, 0); opacity: 0; }
   20% { opacity: 1; }
-  100% { transform: skewX(-18deg) translateX(340%); opacity: 0; }
+  100% { transform: skewX(-18deg) translate3d(340%, 0, 0); opacity: 0; }
 }
 @keyframes splashLetterIn {
-  0% { opacity: 0; transform: translateY(34px) rotateX(65deg) scale(1.18); }
-  100% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
-}
-@keyframes splashTrackingLock {
-  0% { letter-spacing: 0.36em; }
-  100% { letter-spacing: 0.12em; }
+  0% { opacity: 0; transform: translate3d(0, 26px, 0) scale(1.12); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes splashFadeUp {
-  0% { opacity: 0; transform: translateY(10px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes splashCharge {
   0% { transform: scaleX(0); }
