@@ -1,8 +1,8 @@
 {
-  "version": "2.3.7",
+  "version": "2.3.8",
   "date": "2026-12-27",
-  "title": "Botón de ojo en Cambiar contraseña",
+  "title": "Meta semanal real en tarjetas de alumnos",
   "highlights": [
-    "Ahora puedes mostrar u ocultar la contraseña actual y la nueva desde Mi perfil."
+    "Se corrigió el texto undefined/undefined sesiones en las tarjetas de alumnos: ahora muestra sesiones reales completadas en los últimos 7 días."
   ]
 }

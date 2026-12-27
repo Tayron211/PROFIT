@@ -1166,15 +1166,23 @@
                     ? `<div class="text-muted-c mb-3 d-flex align-items-center gap-1" style="font-size:12px;"><i data-lucide="map-pin" style="width:12px;height:12px;flex-shrink:0;"></i><span class="text-truncate">${escapeHtml(s.address)}</span></div>`
                     : ''
                 }
+                ${(() => {
+                  const sinceIso = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+                  const realDone = (state.db.assignments || []).filter((a) => a.student_id === s.id && a.status === 'completed' && String(a.date || '').slice(0, 10) >= sinceIso).length;
+                  const wkDone = Number.isFinite(Number(s.weekly_completed)) ? Number(s.weekly_completed) : realDone;
+                  const wkTarget = Number.isFinite(Number(s.weekly_target)) && Number(s.weekly_target) > 0 ? Number(s.weekly_target) : 4;
+                  const wkPct = Math.min(100, Math.round((wkDone / wkTarget) * 100));
+                  return `
                 <div class="d-flex align-items-center justify-content-between mb-1" style="font-size:12px;">
                   <span class="text-muted-c">Meta semanal</span>
-                  <span class="font-mono-num">${s.weekly_completed}/${s.weekly_target} sesiones</span>
+                  <span class="font-mono-num">${wkDone}/${wkTarget} sesiones</span>
                 </div>
                 <div class="glass-progress mb-3">
-                  <div class="glass-progress-bar" style="width:${Math.min(100, Math.round((s.weekly_completed / Math.max(1, s.weekly_target)) * 100))}%;"></div>
-                </div>
+                  <div class="glass-progress-bar" style="width:${wkPct}%;"></div>
+                </div>`;
+                })()}
                 <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
-                  <span class="font-mono-num text-muted-c" style="font-size:12px;">Racha ${s.streak_days} días</span>
+                  <span class="font-mono-num text-muted-c" style="font-size:12px;">Racha ${Number(s.streak_days) || 0} días</span>
                   <div class="d-flex gap-1">
                     <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${s.id}" title="Editar perfil">
                       <i data-lucide="pencil" style="width:14px;height:14px;"></i>
