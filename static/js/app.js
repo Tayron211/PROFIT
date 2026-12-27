@@ -319,8 +319,10 @@
 
   function firePushNotice(title, body) {
     try {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(title, { body, icon: 'assets/profit-icon.svg', tag: `profit-${Date.now()}` });
+      if (window.ProfitAndroid && typeof window.ProfitAndroid.showNotification === 'function') {
+        window.ProfitAndroid.showNotification(String(title || 'PROFIT'), String(body || ''));
+      } else if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body, icon: 'assets/profit-192.png', tag: `profit-${Date.now()}` });
       }
     } catch (_) {}
     try {
@@ -2654,6 +2656,22 @@
     items: [] // { id, name, muscle, sets, reps, rest }
   };
 
+  function customExThumbHtml(ex) {
+    if (!ex) return '';
+    const mId = ex.model3d && ex.model3d.startsWith('machine:') ? ex.model3d.slice(8) : '';
+    const useGlb = ex.model3d && window.ProfitGlbThumbs && window.ProfitGlbThumbs.needsCleanThumb(ex.model3d);
+    const cached = mId && window.ProfitMachineThumbs
+      ? window.ProfitMachineThumbs.get(mId)
+      : useGlb
+        ? window.ProfitGlbThumbs.get(ex.model3d)
+        : '';
+    const rawThumb = ex.frames?.[0] || '';
+    const cleanThumb = rawThumb && rawThumb.startsWith('assets/3d/') && !rawThumb.includes('?') ? `${rawThumb}?v=2` : rawThumb;
+    const src = cached || ((mId || useGlb) ? 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' : cleanThumb);
+    const attrs = mId ? `data-machine-thumb="${mId}"` : useGlb ? `data-glb-thumb="${ex.model3d}"` : '';
+    return `<img src="${src}" ${attrs} alt="" style="width:42px;height:42px;border-radius:10px;object-fit:cover;background:#bfc5cb;flex-shrink:0;" loading="lazy" />`;
+  }
+
   function renderCustomAssignCatalog(query = '') {
     const el = document.getElementById('customRtCatalog');
     if (!el) return;
@@ -2673,15 +2691,20 @@
       .map((ex) => {
         const added = selectedIds.has(ex.id);
         return `
-        <button type="button" class="glass-subcard music-queue-item p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);${added ? 'opacity:0.55;' : ''}" data-add-custom-ex="${ex.id}" ${added ? 'disabled' : ''}>
-          <div class="min-w-0">
-            <div class="fw-medium text-truncate" style="font-size:12.5px;">${escapeHtml(ex.name)}</div>
-            <div class="text-muted-c text-truncate" style="font-size:11px;">${escapeHtml(ex.equipment || '')}</div>
+        <button type="button" class="glass-subcard music-queue-item p-2 px-2 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);${added ? 'opacity:0.55;' : ''}" data-add-custom-ex="${ex.id}" ${added ? 'disabled' : ''}>
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            ${customExThumbHtml(ex)}
+            <div class="min-w-0">
+              <div class="fw-medium text-truncate" style="font-size:12.5px;">${escapeHtml(ex.name)}</div>
+              <div class="text-muted-c text-truncate" style="font-size:11px;">${escapeHtml(ex.equipment || '')}</div>
+            </div>
           </div>
           <span class="quiet-chip flex-shrink-0 ${added ? 'quiet-chip-accent' : ''}" style="font-size:11px;">${added ? 'Listo' : '+'}</span>
         </button>`;
       })
       .join('');
+    if (window.ProfitMachineThumbs) window.ProfitMachineThumbs.hydrate();
+    if (window.ProfitGlbThumbs) window.ProfitGlbThumbs.hydrate();
     el.querySelectorAll('[data-add-custom-ex]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const ex = (state.db.exercises || []).find((e) => e.id === btn.dataset.addCustomEx);
@@ -2712,11 +2735,15 @@
       return;
     }
     el.innerHTML = customAssignState.items
-      .map(
-        (it, idx) => `
+      .map((it, idx) => {
+        const exObj = (state.db.exercises || []).find((e) => e.id === it.id);
+        return `
       <div class="glass-subcard music-queue-item p-2 px-2 d-flex flex-column gap-2">
         <div class="d-flex align-items-center justify-content-between gap-2">
-          <div class="fw-medium text-truncate" style="font-size:12.5px;">${idx + 1}. ${escapeHtml(it.name)}</div>
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            ${customExThumbHtml(exObj)}
+            <div class="fw-medium text-truncate" style="font-size:12.5px;">${idx + 1}. ${escapeHtml(it.name)}</div>
+          </div>
           <button type="button" class="btn border-0 p-0 text-muted-c" style="background:transparent;font-size:15px;line-height:1;" data-rm-custom-ex="${idx}" aria-label="Quitar">×</button>
         </div>
         <div class="d-flex align-items-center gap-1">
@@ -2725,9 +2752,11 @@
           <input type="text" value="${escapeHtml(it.reps)}" class="form-control form-control-glass text-center px-1" style="height:28px;font-size:11.5px;width:72px;" data-cr-field="reps" data-cr-idx="${idx}" title="Repeticiones" placeholder="10-12" />
           <input type="text" value="${escapeHtml(it.rest)}" class="form-control form-control-glass text-center px-1 ms-auto" style="height:28px;font-size:11.5px;width:58px;" data-cr-field="rest" data-cr-idx="${idx}" title="Descanso" placeholder="60s" />
         </div>
-      </div>`
-      )
+      </div>`;
+      })
       .join('');
+    if (window.ProfitMachineThumbs) window.ProfitMachineThumbs.hydrate();
+    if (window.ProfitGlbThumbs) window.ProfitGlbThumbs.hydrate();
     el.querySelectorAll('[data-rm-custom-ex]').forEach((btn) => {
       btn.addEventListener('click', () => {
         customAssignState.items.splice(Number(btn.dataset.rmCustomEx), 1);

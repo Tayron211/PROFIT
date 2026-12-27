@@ -1,10 +1,16 @@
 package pe.profit.app;
 
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -38,8 +44,11 @@ public class MainActivity extends Activity {
     private static final String LOCAL_AUDIO_PREFIX = "https://profit-pe.pages.dev/__local_audio__/";
     private static final String PREFS_NAME = "profit_prefs";
     private static final String PREF_MUSIC_TREE = "music_tree_uri";
+    private static final String NOTIF_CHANNEL_ID = "profit_alerts";
     private static final int FILE_CHOOSER_REQ = 4102;
     private static final int FOLDER_PICKER_REQ = 4103;
+    private static final int NOTIF_PERM_REQ = 4104;
+    private int notifCounter = 1000;
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
@@ -48,6 +57,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         applySystemBars();
+        setupNotifications();
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#090a0d"));
@@ -64,7 +74,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.1");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.2");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -244,7 +254,61 @@ public class MainActivity extends Activity {
         if (webView != null) webView.onResume();
     }
 
+    private void setupNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                NotificationChannel ch = new NotificationChannel(
+                        NOTIF_CHANNEL_ID,
+                        "Alertas PROFIT",
+                        NotificationManager.IMPORTANCE_HIGH
+                );
+                ch.setDescription("Rutinas asignadas, entrenamientos completados y mensajes.");
+                ch.enableVibration(true);
+                nm.createNotificationChannel(ch);
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIF_PERM_REQ);
+            }
+        }
+    }
+
+    private void postNativeNotification(String title, String body) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            Intent tapIntent = new Intent(this, MainActivity.class);
+            tapIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    : PendingIntent.FLAG_UPDATE_CURRENT;
+            PendingIntent pi = PendingIntent.getActivity(this, notifCounter, tapIntent, piFlags);
+
+            Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? new Notification.Builder(this, NOTIF_CHANNEL_ID)
+                    : new Notification.Builder(this);
+            b.setContentTitle(title != null && !title.isEmpty() ? title : "PROFIT")
+                    .setContentText(body != null ? body : "")
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setAutoCancel(true)
+                    .setContentIntent(pi)
+                    .setStyle(new Notification.BigTextStyle().bigText(body != null ? body : ""));
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                b.setPriority(Notification.PRIORITY_HIGH);
+                b.setDefaults(Notification.DEFAULT_ALL);
+            }
+            nm.notify(notifCounter++, b.build());
+        } catch (Exception ignored) {}
+    }
+
     private class ProfitBridge {
+        @JavascriptInterface
+        public void showNotification(String title, String body) {
+            runOnUiThread(() -> postNativeNotification(title, body));
+        }
+
         @JavascriptInterface
         public void pickMusicFolder() {
             runOnUiThread(() -> {

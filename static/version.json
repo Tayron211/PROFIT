@@ -1,8 +1,10 @@
 {
-  "version": "2.3.9",
+  "version": "2.4.0",
   "date": "2026-12-27",
-  "title": "Fix métricas undefined/NaN en Alertas",
+  "title": "Notificaciones nativas Android y miniaturas al asignar",
   "highlights": [
-    "Se eliminaron los valores undefined min, NaN kg y undefined/10 en las tarjetas de Alertas del Coach, mostrando el detalle real de cada sesión completada."
+    "Nuevo APK v2.2 con notificaciones push nativas en Android para rutinas nuevas, entrenamientos completados y mensajes.",
+    "Miniaturas en vista previa de cada ejercicio dentro del constructor de planes personalizados.",
+    "Incluye el selector nativo de carpeta completa de música en Android."
   ]
 }
