@@ -59,10 +59,11 @@ public class MainActivity extends Activity {
     static final String PREFS_NAME = "profit_prefs";
     static final String PREF_AUTH_TOKEN = "auth_token";
     private static final String PREF_MUSIC_TREE = "music_tree_uri";
+    private static final String PREF_MUSIC_CACHE = "music_tracks_cache_v2";
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.4.0";
+    private static final String APP_VERSION_NAME = "3.4.1";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -98,7 +99,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.4.0");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.4.1");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -258,6 +259,7 @@ public class MainActivity extends Activity {
             prefs.edit().putString(PREF_MUSIC_TREE, treeUri.toString()).apply();
             new Thread(() -> {
                 String json = scanTreeToJson(treeUri);
+                prefs.edit().putString(PREF_MUSIC_CACHE, json).apply();
                 runOnUiThread(() -> {
                     if (webView != null) {
                         String safe = JSONObject.quote(json);
@@ -602,7 +604,24 @@ public class MainActivity extends Activity {
                 SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
                 String raw = prefs.getString(PREF_MUSIC_TREE, "");
                 if (raw == null || raw.isEmpty()) return "[]";
-                return scanTreeToJson(Uri.parse(raw));
+                String cached = prefs.getString(PREF_MUSIC_CACHE, "");
+                final Uri treeUri = Uri.parse(raw);
+                // Always refresh asynchronously on a worker thread so the UI & splash screen never block
+                new Thread(() -> {
+                    try {
+                        String json = scanTreeToJson(treeUri);
+                        prefs.edit().putString(PREF_MUSIC_CACHE, json).apply();
+                        if (cached == null || cached.isEmpty() || !json.equals(cached)) {
+                            runOnUiThread(() -> {
+                                if (webView != null) {
+                                    String safe = JSONObject.quote(json);
+                                    webView.evaluateJavascript("window.ProfitMusic && window.ProfitMusic.importNativeTracks(" + safe + ", true);", null);
+                                }
+                            });
+                        }
+                    } catch (Exception ignored) {}
+                }).start();
+                return (cached != null && !cached.isEmpty()) ? cached : "[]";
             } catch (Exception e) {
                 return "[]";
             }
@@ -610,7 +629,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void clearSavedFolder() {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().remove(PREF_MUSIC_TREE).apply();
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                    .remove(PREF_MUSIC_TREE)
+                    .remove(PREF_MUSIC_CACHE)
+                    .apply();
         }
     }
 

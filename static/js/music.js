@@ -879,7 +879,7 @@ window.ProfitMusic = (function () {
     if (window.__profitOnMusicTab) notify();
   }
 
-  restorePersistedTracks();
+  setTimeout(restorePersistedTracks, 900);
 
   function toSpotifyEmbed(rawUrl) {
     const u = String(rawUrl || '').trim();
