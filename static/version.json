@@ -1,11 +1,12 @@
 {
-  "version": "3.7.2",
-  "apkVersion": "3.7.2",
+  "version": "3.8.0",
+  "apkVersion": "3.8.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.7.2 · Sin notificaciones repetidas",
+  "title": "PROFIT APK v3.8 · Chat sin duplicados y sugerencias inteligentes",
   "highlights": [
-    "Se corrigió la persistencia de notificaciones vistas (CSV síncrono con commit()) para que la misma alerta no vuelva a llegar repetida.",
-    "Incluye chat continuo estilo WhatsApp y compilación UTF-8 sin caracteres erróneos."
+    "Chat deduplicado: evita mensajes y etiquetas (@) duplicados o doble notificación.",
+    "Sugerencia inteligente para entrenar libre hoy (aleatoria y complementaria a las rutinas del Coach) con botón Otra sugerencia.",
+    "Nombre de la canción visible en el mini reproductor superior sin mover los botones centrados y Spotify compacto fijado en la barra."
   ]
 }
