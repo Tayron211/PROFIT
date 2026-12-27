@@ -1,10 +1,8 @@
 {
-  "version": "2.2.1",
+  "version": "2.2.2",
   "date": "2026-12-27",
-  "title": "Nuevo diseño de Spotify con playlists de entrenamiento",
+  "title": "Transición elástica en el selector de música",
   "highlights": [
-    "Mismo diseño de 2 columnas que YouTube y Local: reproductor a la izquierda y lista de playlists a la derecha.",
-    "Buscador rápido de playlists o enlaces directos de open.spotify.com.",
-    "8 playlists de entrenamiento listas en un clic (Beast Mode, Power Workout, Cardio, Phonk, Rock Hard y más)."
+    "El selector Local | Spotify | YouTube ahora se desliza con animación elástica fluida."
   ]
 }

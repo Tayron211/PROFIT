@@ -1579,9 +1579,21 @@ window.ProfitMusic = (function () {
   function bindView(refreshFn) {
     uiCallback = refreshFn;
 
+    let srcSwitchTimer = 0;
     document.querySelectorAll('[data-music-src]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        setSource(btn.dataset.musicSrc);
+        const nextSrc = btn.dataset.musicSrc;
+        if (!nextSrc || nextSrc === state.source) return;
+        const seg = document.getElementById('musicSourceSeg');
+        if (seg) {
+          seg.dataset.pos = nextSrc === 'spotify' ? '1' : nextSrc === 'youtube' ? '2' : '0';
+          seg.classList.remove('is-bouncing');
+          void seg.offsetWidth;
+          seg.classList.add('is-bouncing');
+          seg.querySelectorAll('.ios-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        }
+        clearTimeout(srcSwitchTimer);
+        srcSwitchTimer = setTimeout(() => setSource(nextSrc), 240);
       });
     });
 
