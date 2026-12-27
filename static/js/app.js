@@ -2149,32 +2149,32 @@
           <p class="page-subtitle">${isCoach ? 'Conversaciones directas con tus alumnos' : 'Chat directo con tu entrenador'}</p>
         </div>
 
-        <div class="row g-3 ${isCoach ? '' : 'chat-shell-student'}">
+        <div class="${isCoach ? 'coach-chat-split' : 'row g-3 chat-shell-student'}">
           ${
             isCoach
               ? `
-            <div class="col-md-4">
-              <div class="glass-card p-3 h-100">
-                <div class="section-label mb-2">Alumnos</div>
-                <div class="d-flex flex-column gap-2">
-                  ${peers
-                    .map((p) => {
-                      const cnt = window.ProfitChat.unreadFrom(state.user.id, p.id);
-                      const isSel = p.id === state.chatPeerId;
-                      return `
-                      <button type="button" class="glass-subcard p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="color:var(--text-primary);cursor:pointer;${isSel ? 'border:1px solid var(--accent-border)!important;background:var(--accent-soft);' : ''}" data-chat-peer="${p.id}">
-                        <div class="d-flex align-items-center gap-2 min-w-0">
-                          <img src="${userAvatarSrc(p)}" alt="${escapeHtml(p.name)}" style="width:32px;height:32px;border-radius:9px;object-fit:cover;flex-shrink:0;" />
-                          <span class="fw-medium text-truncate" style="font-size:13px;">${escapeHtml(p.name)}</span>
-                        </div>
-                        ${cnt ? `<span class="count-pill">${cnt}</span>` : ''}
-                      </button>
-                    `;
-                    })
-                    .join('')}
-                </div>
+            <aside class="coach-chat-sidebar glass-card p-2 p-sm-3">
+              <div class="section-label mb-2 d-none d-sm-block">Alumnos</div>
+              <div class="coach-chat-peers">
+                ${peers
+                  .map((p) => {
+                    const cnt = window.ProfitChat.unreadFrom(state.user.id, p.id);
+                    const isSel = p.id === state.chatPeerId;
+                    const firstName = (p.name || 'Alumno').split(' ')[0];
+                    return `
+                    <button type="button" class="coach-peer-btn ${isSel ? 'is-active' : ''}" data-chat-peer="${p.id}" title="${escapeHtml(p.name)}">
+                      <span class="coach-peer-avatar-wrap">
+                        <img src="${userAvatarSrc(p)}" alt="${escapeHtml(p.name)}" class="coach-peer-avatar" />
+                        ${cnt ? `<span class="coach-peer-badge">${cnt > 9 ? '9+' : cnt}</span>` : ''}
+                      </span>
+                      <span class="coach-peer-name-full d-none d-sm-inline text-truncate">${escapeHtml(p.name)}</span>
+                      <span class="coach-peer-name-short d-sm-none text-truncate">${escapeHtml(firstName)}</span>
+                    </button>
+                  `;
+                  })
+                  .join('')}
               </div>
-            </div>
+            </aside>
           `
               : `
             <div class="col-md-4 d-none d-md-block">
@@ -2208,8 +2208,8 @@
           `
           }
 
-          <div class="col-md-8">
-            <div class="glass-card p-3 p-md-4 d-flex flex-column h-100">
+          <div class="${isCoach ? 'coach-chat-main' : 'col-md-8'}">
+            <div class="glass-card p-3 p-md-4 d-flex flex-column h-100" style="min-height:0;">
               ${
                 activePeer
                   ? `
