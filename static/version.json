@@ -1,9 +1,9 @@
 {
-  "version": "2.1.2",
+  "version": "2.1.3",
   "date": "2026-12-27",
-  "title": "Menú de perfil más compacto",
+  "title": "Altura de barra superior ajustada",
   "highlights": [
-    "Los botones de descarga Android (APK) e iOS ahora van en una sola fila compacta.",
-    "Incluye los ajustes de márgenes seguros en Android e iPhone."
+    "Se subió la barra superior del logo en el APK para evitar espacio extra arriba.",
+    "Se corrigió el doble margen en Android cuando el sistema ya reserva la barra de estado."
   ]
 }

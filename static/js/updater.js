@@ -158,9 +158,11 @@ window.ProfitUpdater = (function () {
   }
 
   function init() {
-    // Fallback safe-area padding for APK v1.0 (before native WindowInsets in v2.0)
+    // Safe-area handling for Android APK v1.0 (CSS fallback) and v2.0 (native WindowInsets, avoid double top padding)
     if (navigator.userAgent && navigator.userAgent.includes('PROFIT-Android-APK/1.0')) {
       document.documentElement.classList.add('is-apk-v1-insets');
+    } else if (navigator.userAgent && navigator.userAgent.includes('PROFIT-Android-APK/')) {
+      document.documentElement.classList.add('is-apk-v2-insets');
     }
 
     // Strip ?ota= query param cleanly after reload
