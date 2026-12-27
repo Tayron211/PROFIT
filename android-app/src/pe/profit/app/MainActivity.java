@@ -2,27 +2,44 @@ package pe.profit.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.widget.FrameLayout;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://profit-pe.pages.dev/";
+    private static final String LOCAL_AUDIO_PREFIX = "https://profit-pe.pages.dev/__local_audio__/";
+    private static final String PREFS_NAME = "profit_prefs";
+    private static final String PREF_MUSIC_TREE = "music_tree_uri";
     private static final int FILE_CHOOSER_REQ = 4102;
+    private static final int FOLDER_PICKER_REQ = 4103;
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
@@ -47,9 +64,37 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.0");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/2.1");
+
+        webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (url.startsWith(LOCAL_AUDIO_PREFIX)) {
+                    try {
+                        String encoded = url.substring(LOCAL_AUDIO_PREFIX.length());
+                        int qIdx = encoded.indexOf('?');
+                        if (qIdx >= 0) encoded = encoded.substring(0, qIdx);
+                        Uri docUri = Uri.parse(Uri.decode(encoded));
+                        ContentResolver cr = getContentResolver();
+                        String mime = cr.getType(docUri);
+                        if (mime == null || mime.isEmpty()) mime = guessAudioMime(docUri.toString());
+                        InputStream is = cr.openInputStream(docUri);
+                        if (is != null) {
+                            WebResourceResponse resp = new WebResourceResponse(mime, null, is);
+                            java.util.Map<String, String> headers = new java.util.HashMap<>();
+                            headers.put("Accept-Ranges", "bytes");
+                            headers.put("Access-Control-Allow-Origin", "*");
+                            resp.setResponseHeaders(headers);
+                            return resp;
+                        }
+                    } catch (Exception ignored) {}
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -145,6 +190,25 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FOLDER_PICKER_REQ && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri treeUri = data.getData();
+            try {
+                final int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                getContentResolver().takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) {}
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            prefs.edit().putString(PREF_MUSIC_TREE, treeUri.toString()).apply();
+            new Thread(() -> {
+                String json = scanTreeToJson(treeUri);
+                runOnUiThread(() -> {
+                    if (webView != null) {
+                        String safe = JSONObject.quote(json);
+                        webView.evaluateJavascript("window.ProfitMusic && window.ProfitMusic.importNativeTracks(" + safe + ", true);", null);
+                    }
+                });
+            }).start();
+            return;
+        }
         if (requestCode == FILE_CHOOSER_REQ && fileCallback != null) {
             Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
             if (results == null && resultCode == RESULT_OK && data != null && data.getClipData() != null) {
@@ -178,6 +242,102 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
+    }
+
+    private class ProfitBridge {
+        @JavascriptInterface
+        public void pickMusicFolder() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                    startActivityForResult(intent, FOLDER_PICKER_REQ);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public String getSavedFolderTracks() {
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                String raw = prefs.getString(PREF_MUSIC_TREE, "");
+                if (raw == null || raw.isEmpty()) return "[]";
+                return scanTreeToJson(Uri.parse(raw));
+            } catch (Exception e) {
+                return "[]";
+            }
+        }
+
+        @JavascriptInterface
+        public void clearSavedFolder() {
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().remove(PREF_MUSIC_TREE).apply();
+        }
+    }
+
+    private String guessAudioMime(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".m4a") || lower.endsWith(".mp4") || lower.endsWith(".aac")) return "audio/mp4";
+        if (lower.endsWith(".wav")) return "audio/wav";
+        if (lower.endsWith(".ogg") || lower.endsWith(".opus")) return "audio/ogg";
+        if (lower.endsWith(".flac")) return "audio/flac";
+        return "audio/mpeg";
+    }
+
+    private boolean isAudioDoc(String name, String mime) {
+        if (mime != null && mime.startsWith("audio/")) return true;
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".wav")
+                || lower.endsWith(".ogg") || lower.endsWith(".flac") || lower.endsWith(".aac")
+                || lower.endsWith(".opus");
+    }
+
+    private String scanTreeToJson(Uri treeUri) {
+        List<JSONObject> items = new ArrayList<>();
+        try {
+            String rootId = DocumentsContract.getTreeDocumentId(treeUri);
+            String folderName = rootId.contains(":") ? rootId.substring(rootId.lastIndexOf(':') + 1) : "Carpeta";
+            if (folderName.contains("/")) folderName = folderName.substring(folderName.lastIndexOf('/') + 1);
+            collectAudioDocs(treeUri, rootId, folderName, items, 0);
+            Collections.sort(items, (a, b) -> a.optString("name").compareToIgnoreCase(b.optString("name")));
+        } catch (Exception ignored) {}
+        JSONArray arr = new JSONArray();
+        for (JSONObject o : items) arr.put(o);
+        return arr.toString();
+    }
+
+    private void collectAudioDocs(Uri treeUri, String parentDocId, String folderLabel, List<JSONObject> out, int depth) {
+        if (depth > 3 || out.size() >= 600) return;
+        Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
+        String[] proj = new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE
+        };
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(childrenUri, proj, null, null, null);
+            if (c == null) return;
+            while (c.moveToNext() && out.size() < 600) {
+                String docId = c.getString(0);
+                String name = c.getString(1) != null ? c.getString(1) : "";
+                String mime = c.getString(2) != null ? c.getString(2) : "";
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    collectAudioDocs(treeUri, docId, name.isEmpty() ? folderLabel : name, out, depth + 1);
+                } else if (isAudioDoc(name, mime)) {
+                    Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+                    String clean = name.replaceAll("\\.[^.]+$", "").replaceAll("[_-]+", " ").trim();
+                    JSONObject obj = new JSONObject();
+                    obj.put("id", docId);
+                    obj.put("name", clean.isEmpty() ? name : clean);
+                    obj.put("artist", folderLabel);
+                    obj.put("url", LOCAL_AUDIO_PREFIX + Uri.encode(docUri.toString()));
+                    out.add(obj);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
     }
 
     @Override

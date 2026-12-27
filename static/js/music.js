@@ -387,13 +387,18 @@ window.ProfitMusic = (function () {
     pause();
     audio.removeAttribute('src');
     state.tracks.forEach((t) => {
-      try { if (t.url) URL.revokeObjectURL(t.url); } catch (_) {}
-      try { if (t.cover) URL.revokeObjectURL(t.cover); } catch (_) {}
+      try { if (t.url && t.url.startsWith('blob:')) URL.revokeObjectURL(t.url); } catch (_) {}
+      try { if (t.cover && t.cover.startsWith('blob:')) URL.revokeObjectURL(t.cover); } catch (_) {}
     });
     state.tracks = [];
     state.index = -1;
     state.searchQuery = '';
     try { localStorage.removeItem(LAST_IDX_KEY); } catch (_) {}
+    try {
+      if (window.ProfitAndroid && typeof window.ProfitAndroid.clearSavedFolder === 'function') {
+        window.ProfitAndroid.clearSavedFolder();
+      }
+    } catch (_) {}
     await idbClearTracks();
     notify();
   }
@@ -595,8 +600,61 @@ window.ProfitMusic = (function () {
     return files.length;
   }
 
+  function importNativeTracks(jsonStr, replace = false) {
+    try {
+      const arr = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      if (!Array.isArray(arr) || !arr.length) return 0;
+      if (replace) {
+        pause();
+        state.tracks = [];
+        state.index = -1;
+      }
+      const existing = new Set(state.tracks.map((t) => t.url));
+      const wasEmpty = state.tracks.length === 0;
+      arr.forEach((it, idx) => {
+        if (!it || !it.url || existing.has(it.url)) return;
+        state.tracks.push({
+          id: it.id || `nat_${idx}`,
+          order: idx + 1,
+          name: it.name || 'Pista',
+          artist: it.artist || 'Carpeta local',
+          cover: '',
+          url: it.url,
+          native: true
+        });
+      });
+      if (!state.tracks.length) return 0;
+      let savedIdx = 0;
+      try {
+        const rawIdx = Number(localStorage.getItem(LAST_IDX_KEY));
+        if (!replace && Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < state.tracks.length) savedIdx = rawIdx;
+      } catch (_) {}
+      if (wasEmpty || replace) {
+        state.index = savedIdx;
+        audio.src = state.tracks[savedIdx].url;
+        audio.load();
+        updateMediaSession();
+      }
+      updateMiniPill();
+      if (window.__profitOnMusicTab) notify();
+      return arr.length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   async function restorePersistedTracks() {
     if (state.tracks.length > 0) return;
+    // On Android APK, restore native SAF folder first
+    if (window.ProfitAndroid && typeof window.ProfitAndroid.getSavedFolderTracks === 'function') {
+      try {
+        const raw = window.ProfitAndroid.getSavedFolderTracks();
+        if (raw && raw !== '[]') {
+          importNativeTracks(raw, false);
+          if (state.tracks.length > 0) return;
+        }
+      } catch (_) {}
+    }
     const rows = await idbLoadAllTracks();
     if (!rows.length || state.tracks.length > 0) return;
     for (const r of rows) {
@@ -1318,6 +1376,15 @@ window.ProfitMusic = (function () {
       state.volume = Number(e.target.value);
       audio.volume = state.volume;
     });
+    const folderLbl = document.querySelector('label[for="musicFolderInput"]');
+    if (folderLbl) {
+      folderLbl.addEventListener('click', (e) => {
+        if (window.ProfitAndroid && typeof window.ProfitAndroid.pickMusicFolder === 'function') {
+          e.preventDefault();
+          window.ProfitAndroid.pickMusicFolder();
+        }
+      });
+    }
     document.getElementById('musicFolderInput')?.addEventListener('change', (e) => {
       addLocalFiles(e.target.files);
       e.target.value = '';
@@ -1391,5 +1458,5 @@ window.ProfitMusic = (function () {
     onOpenMusicTab = fn;
   }
 
-  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, play, pause, togglePlay };
+  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay };
 })();

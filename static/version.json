@@ -1,9 +1,9 @@
 {
-  "version": "2.1.4",
+  "version": "2.1.5",
   "date": "2026-12-27",
-  "title": "Desvanecido suave al hacer scroll",
+  "title": "Selección nativa de carpeta de música en Android",
   "highlights": [
-    "El contenido se desvanece suavemente al pasar detrás de la barra superior del logo.",
-    "Lectura más limpia en modo claro y oscuro tanto en la web como en el APK."
+    "Nuevo APK v2.1 con selector nativo de carpeta completa en Android (sin necesidad de elegir archivo por archivo).",
+    "Recuerda tu carpeta de música automáticamente al cerrar y volver a abrir la app."
   ]
 }
