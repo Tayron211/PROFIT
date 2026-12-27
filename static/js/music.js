@@ -1391,9 +1391,9 @@ window.ProfitMusic = (function () {
                 <div class="d-flex align-items-center gap-2 w-100 pt-2 border-top" style="border-color:var(--glass-border)!important;">
                   <i data-lucide="volume-2" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
                   <input type="range" id="musicVolBar" min="0" max="1" step="0.05" value="${state.volume}" class="flex-grow-1 music-range" />
-                  <label for="musicFolderInput" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;" title="Seleccionar carpeta de música">
+                  <button type="button" id="musicPickBtn" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;" title="Seleccionar carpeta de música">
                     <i data-lucide="folder-plus" style="width:14px;height:14px;"></i>Música
-                  </label>
+                  </button>
                   <input type="file" id="musicFolderInput" webkitdirectory directory multiple class="d-none" />
                 </div>
               </div>
@@ -1626,16 +1626,25 @@ window.ProfitMusic = (function () {
       state.volume = Number(e.target.value);
       audio.volume = state.volume;
     });
-    const folderLbl = document.querySelector('label[for="musicFolderInput"]');
-    if (folderLbl) {
-      folderLbl.addEventListener('click', (e) => {
+    const pickBtn = document.getElementById('musicPickBtn');
+    const folderInp = document.getElementById('musicFolderInput');
+    if (pickBtn) {
+      pickBtn.addEventListener('click', () => {
         if (window.ProfitAndroid && typeof window.ProfitAndroid.pickMusicFolder === 'function') {
-          e.preventDefault();
           window.ProfitAndroid.pickMusicFolder();
+          return;
         }
+        const ua = navigator.userAgent || '';
+        if (ua.includes('PROFIT-Android-APK/1.0') || ua.includes('PROFIT-Android-APK/2.0')) {
+          if (confirm('Tu APK instalada es anterior y no tiene selector nativo de carpetas.\n¿Descargar ahora el APK v2.1 para elegir carpetas completas?')) {
+            window.location.href = '/downloads/PROFIT.apk';
+          }
+          return;
+        }
+        folderInp?.click();
       });
     }
-    document.getElementById('musicFolderInput')?.addEventListener('change', (e) => {
+    folderInp?.addEventListener('change', (e) => {
       addLocalFiles(e.target.files);
       e.target.value = '';
     });
