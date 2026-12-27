@@ -250,45 +250,6 @@ public class ProfitSyncJobService extends JobService {
     }
 
     private void postChat(Context ctx, String peerId, String title, String body) {
-        try {
-            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            int notifId = Math.abs((peerId != null ? peerId : "chat").hashCode()) % 100000 + 2000;
-
-            Intent tap = new Intent(ctx, MainActivity.class);
-            tap.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            int immFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                    : PendingIntent.FLAG_UPDATE_CURRENT;
-            PendingIntent tapPi = PendingIntent.getActivity(ctx, notifId, tap, immFlags);
-
-            RemoteInput ri = new RemoteInput.Builder(ReplyReceiver.KEY_TEXT_REPLY).setLabel("Responder...").build();
-            Intent replyIntent = new Intent(ctx, ReplyReceiver.class);
-            replyIntent.setAction(ReplyReceiver.ACTION_REPLY);
-            replyIntent.putExtra(ReplyReceiver.EXTRA_PEER_ID, peerId);
-            replyIntent.putExtra(ReplyReceiver.EXTRA_PEER_NAME, title);
-            replyIntent.putExtra(ReplyReceiver.EXTRA_NOTIF_ID, notifId);
-            int mutFlags = Build.VERSION.SDK_INT >= 31
-                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE
-                    : PendingIntent.FLAG_UPDATE_CURRENT;
-            PendingIntent replyPi = PendingIntent.getBroadcast(ctx, notifId, replyIntent, mutFlags);
-
-            Notification.Action action = new Notification.Action.Builder(R.mipmap.ic_launcher, "Responder", replyPi)
-                    .addRemoteInput(ri)
-                    .build();
-
-            Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                    ? new Notification.Builder(ctx, MainActivity.NOTIF_CHANNEL_ID)
-                    : new Notification.Builder(ctx);
-            b.setSmallIcon(R.mipmap.ic_launcher)
-                    .setContentTitle(title)
-                    .setContentText(body)
-                    .setAutoCancel(true)
-                    .setCategory(Notification.CATEGORY_MESSAGE)
-                    .setContentIntent(tapPi)
-                    .addAction(action)
-                    .setStyle(new Notification.BigTextStyle().bigText(body));
-            nm.notify(notifId, b.build());
-        } catch (Exception ignored) {}
+        ChatNotifHelper.appendAndShow(ctx, peerId, title, title, body, false, false);
     }
 }

@@ -1,13 +1,10 @@
 package pe.profit.app;
 
-import android.app.Notification;
-import android.app.NotificationManager;
 import android.app.RemoteInput;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.os.Bundle;
 import org.json.JSONObject;
 import java.io.OutputStream;
@@ -31,7 +28,6 @@ public class ReplyReceiver extends BroadcastReceiver {
         String replyText = replyChars != null ? replyChars.toString().trim() : "";
         String peerId = intent.getStringExtra(EXTRA_PEER_ID);
         String peerName = intent.getStringExtra(EXTRA_PEER_NAME);
-        int notifId = intent.getIntExtra(EXTRA_NOTIF_ID, 2001);
         if (replyText.isEmpty() || peerId == null || peerId.isEmpty()) return;
 
         SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
@@ -64,19 +60,12 @@ public class ReplyReceiver extends BroadcastReceiver {
                 conn.disconnect();
             } catch (Exception ignored) {}
 
-            try {
-                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) {
-                    Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                            ? new Notification.Builder(context, MainActivity.NOTIF_CHANNEL_ID)
-                            : new Notification.Builder(context);
-                    b.setSmallIcon(R.mipmap.ic_launcher)
-                            .setContentTitle(peerName != null && !peerName.isEmpty() ? peerName : "PROFIT")
-                            .setContentText(ok ? ("Tú: " + replyText) : "No se pudo enviar. Abre la app para reintentar.")
-                            .setAutoCancel(true);
-                    nm.notify(notifId, b.build());
-                }
-            } catch (Exception ignored) {}
+            // Keep the full MessagingStyle conversation & RemoteInput alive like WhatsApp!
+            if (ok) {
+                ChatNotifHelper.appendAndShow(context, peerId, peerName, "Tú", replyText, true, true);
+            } else {
+                ChatNotifHelper.appendAndShow(context, peerId, peerName, "PROFIT", "No se pudo enviar. Reintenta.", true, true);
+            }
             pending.finish();
         }).start();
     }

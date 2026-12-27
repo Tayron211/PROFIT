@@ -1,11 +1,12 @@
 {
-  "version": "3.7.0",
-  "apkVersion": "3.7.0",
+  "version": "3.7.1",
+  "apkVersion": "3.7.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.7 · Alertas en segundo plano sin esperar 15 min",
+  "title": "PROFIT APK v3.7.1 · Chat continuo tipo WhatsApp y acentos UTF-8",
   "highlights": [
-    "Las notificaciones de mensajes y rutinas asignadas ahora se revisan cada 20–45 segundos en segundo plano (y 10s después de minimizar), sin notificación permanente.",
-    "Incluye Spotify compacto fijado en la barra superior sin barra extra y la corrección de Finalizar rutina y notificar al Coach."
+    "Notificaciones de chat con MessagingStyle estilo WhatsApp: muestran el historial de mensajes y mantienen el campo de respuesta abierto para chatear sin abrir la app.",
+    "Se corrigieron los caracteres erróneos en todas las notificaciones compilando Java en UTF-8.",
+    "Incluye nombre de la canción visible en el mini reproductor sin mover los botones centrados."
   ]
 }

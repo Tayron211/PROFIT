@@ -49,7 +49,7 @@ if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 # 5. Compile Java sources
 $JavaFiles = Get-ChildItem -Path (Join-Path $Root "src"), (Join-Path $BuildDir "gen") -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
-& javac --release 8 -cp $AndroidJar -d (Join-Path $BuildDir "classes") $JavaFiles
+& javac -encoding UTF-8 --release 8 -cp $AndroidJar -d (Join-Path $BuildDir "classes") $JavaFiles
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
 # 6. Convert .class to classes.dex
