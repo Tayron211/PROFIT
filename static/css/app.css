@@ -2897,8 +2897,10 @@ html.is-apk-v2-insets .app-shell::before {
       padding-bottom: calc(98px + env(safe-area-inset-bottom, 0px));
     }
   }
-  .mobile-bottom-nav {
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  @media (max-width: 991.98px) {
+    .mobile-bottom-nav {
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
   }
 }
 html.is-apk-v1-insets .mobile-topbar {
@@ -2911,8 +2913,13 @@ html.is-apk-v1-insets .app-main {
   padding-top: calc(max(24px, env(safe-area-inset-top, 0px)) + 64px) !important;
   padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
 }
-html.is-apk-v1-insets .mobile-bottom-nav {
-  bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+@media (max-width: 991.98px) {
+  html.is-apk-v1-insets .mobile-bottom-nav {
+    bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html.is-apk-v2-insets .mobile-bottom-nav {
+    bottom: 12px !important;
+  }
 }
 html.is-apk-v2-insets .mobile-topbar {
   top: 4px !important;
@@ -2923,9 +2930,6 @@ html.is-apk-v2-insets .profile-popover {
 html.is-apk-v2-insets .app-main {
   padding-top: 66px !important;
   padding-bottom: 96px !important;
-}
-html.is-apk-v2-insets .mobile-bottom-nav {
-  bottom: 12px !important;
 }
 
 /* ── OTA Update & iOS Install Modal (Flat Liquid Glass) ── */

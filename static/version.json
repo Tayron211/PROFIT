@@ -1,8 +1,8 @@
 {
-  "version": "2.1.6",
+  "version": "2.1.7",
   "date": "2026-12-27",
-  "title": "Ajuste fino de barra superior",
+  "title": "Fix barra de navegación en escritorio",
   "highlights": [
-    "La barra superior del logo se subió ligeramente para un encuadre más limpio."
+    "Se corrigió la posición vertical de la barra de navegación en pantallas grandes."
   ]
 }
