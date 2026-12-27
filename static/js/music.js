@@ -507,17 +507,107 @@ window.ProfitMusic = (function () {
     } catch (_) {}
   });
 
+  const MINI_POS_KEY = 'profit_mini_pos_v1';
+
+  function loadMiniPos() {
+    try {
+      const raw = localStorage.getItem(MINI_POS_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (typeof p.left === 'number' && typeof p.top === 'number') return p;
+    } catch (_) {}
+    return null;
+  }
+
+  function applyClampedMiniPos(el) {
+    const saved = loadMiniPos();
+    if (!saved || !el) return;
+    const rect = el.getBoundingClientRect();
+    const w = rect.width || 318;
+    const h = rect.height || 120;
+    const maxLeft = Math.max(8, window.innerWidth - w - 8);
+    const maxTop = Math.max(8, window.innerHeight - h - 8);
+    const left = Math.min(Math.max(8, saved.left), maxLeft);
+    const top = Math.min(Math.max(8, saved.top), maxTop);
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
+    el.style.bottom = 'auto';
+    el.style.right = 'auto';
+  }
+
+  function attachMiniDrag(el, handleEl, canDragFn) {
+    if (!el || !handleEl || handleEl.dataset.dragBound) return;
+    handleEl.dataset.dragBound = '1';
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
+
+    handleEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('button')) return;
+      if (typeof canDragFn === 'function' && !canDragFn()) return;
+      const rect = el.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      el.classList.add('is-dragging');
+      handleEl.setPointerCapture?.(e.pointerId);
+    });
+
+    handleEl.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+      if (!moved) return;
+      const rect = el.getBoundingClientRect();
+      const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+      const nextLeft = Math.min(Math.max(8, origLeft + dx), maxLeft);
+      const nextTop = Math.min(Math.max(8, origTop + dy), maxTop);
+      el.style.left = `${Math.round(nextLeft)}px`;
+      el.style.top = `${Math.round(nextTop)}px`;
+      el.style.bottom = 'auto';
+      el.style.right = 'auto';
+    });
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove('is-dragging');
+      if (moved) {
+        const rect = el.getBoundingClientRect();
+        try {
+          localStorage.setItem(MINI_POS_KEY, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
+        } catch (_) {}
+      }
+    };
+    handleEl.addEventListener('pointerup', endDrag);
+    handleEl.addEventListener('pointercancel', endDrag);
+  }
+
   function ensureHost() {
     if (hostEl && document.body.contains(hostEl)) return hostEl;
     hostEl = document.createElement('div');
     hostEl.id = 'persistentMediaHost';
     hostEl.className = 'pmh-host is-hidden';
     hostEl.innerHTML = `
-      <div class="pmh-header">
-        <button type="button" class="pmh-brand" id="pmhOpenBtn" title="Abrir Música">
+      <div class="pmh-header" id="pmhDragHandle" title="Arrastra para mover">
+        <div class="pmh-brand-wrap">
+          <svg class="pmh-grip" viewBox="0 0 12 12" width="11" height="11" fill="currentColor" aria-hidden="true">
+            <circle cx="3" cy="2.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/>
+            <circle cx="3" cy="6" r="1.1"/><circle cx="8" cy="6" r="1.1"/>
+            <circle cx="3" cy="9.5" r="1.1"/><circle cx="8" cy="9.5" r="1.1"/>
+          </svg>
           <span class="pmh-dot" id="pmhDot"></span>
           <span class="pmh-label text-truncate" id="pmhLabel">Música</span>
-        </button>
+        </div>
         <div class="pmh-actions">
           <div class="pmh-yt-ctrls" id="pmhYtCtrls" hidden>
             <button type="button" class="pmh-btn" id="pmhYtPrev" aria-label="Anterior" title="Anterior">
@@ -544,6 +634,7 @@ window.ProfitMusic = (function () {
       <div class="pmh-body" id="pmhBody"></div>
     `;
     document.body.appendChild(hostEl);
+    attachMiniDrag(hostEl, hostEl.querySelector('#pmhDragHandle'), () => hostEl.classList.contains('is-mini'));
 
     hostEl.querySelector('#pmhOpenBtn')?.addEventListener('click', () => {
       if (state.embed.type) {
@@ -722,6 +813,7 @@ window.ProfitMusic = (function () {
       observeSlot(null);
       hostEl.removeAttribute('style');
       hostEl.className = `pmh-host is-mini is-${state.embed.type}${state.embed.minimized ? ' is-minimized' : ''}`;
+      applyClampedMiniPos(hostEl);
     }
   }
 
@@ -789,6 +881,8 @@ window.ProfitMusic = (function () {
       state.index = -1;
       updateMiniPill();
     });
+    attachMiniDrag(pill, pill, () => true);
+    applyClampedMiniPos(pill);
   }
 
   function renderView() {
