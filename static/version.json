@@ -1,10 +1,12 @@
 {
-  "version": "3.1.9",
-  "apkVersion": "3.1.0",
+  "version": "3.2.0",
+  "apkVersion": "3.2.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Ajuste exacto de barra superior en Android APK",
+  "title": "PROFIT APK v3.2 · Música local y scrollbars corregidas",
   "highlights": [
-    "La barra superior del logo y perfil bajó al punto exacto debajo del status bar sin chocar."
+    "Reproductor local corregido en Android: detecta exclusivamente archivos de audio reales y reproduce MP3/M4A/WAV/OGG/FLAC al instante.",
+    "Scrollbars nativas del borde derecho completamente desactivadas en el APK.",
+    "Incluye todas las mejoras recientes: logo del splash screen nítido, animaciones de progreso, barra superior ajustada y notificaciones push estilo WhatsApp."
   ]
 }

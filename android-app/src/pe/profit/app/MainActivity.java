@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.1.0";
+    private static final String APP_VERSION_NAME = "3.2.0";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.1.0");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.2.0");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -105,12 +105,18 @@ public class MainActivity extends Activity {
                         Uri docUri = Uri.parse(Uri.decode(encoded));
                         ContentResolver cr = getContentResolver();
                         String mime = cr.getType(docUri);
-                        if (mime == null || mime.isEmpty()) mime = guessAudioMime(docUri.toString());
+                        if (mime == null || !mime.startsWith("audio/")) {
+                            mime = guessAudioMime(docUri.toString());
+                        }
                         InputStream is = cr.openInputStream(docUri);
                         if (is != null) {
-                            WebResourceResponse resp = new WebResourceResponse(mime, null, is);
                             java.util.Map<String, String> headers = new java.util.HashMap<>();
                             headers.put("Access-Control-Allow-Origin", "*");
+                            headers.put("Cache-Control", "no-store");
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                                return new WebResourceResponse(mime, null, 200, "OK", headers, is);
+                            }
+                            WebResourceResponse resp = new WebResourceResponse(mime, null, is);
                             resp.setResponseHeaders(headers);
                             return resp;
                         }
@@ -624,19 +630,22 @@ public class MainActivity extends Activity {
         return "audio/mpeg";
     }
 
-    private boolean isAudioDoc(String name, String mime) {
-        if (mime != null && mime.startsWith("audio/")) return true;
+    private boolean isAudioFileStrict(String name, String mime) {
+        if (name == null || name.isEmpty() || name.startsWith(".")) return false;
         String lower = name.toLowerCase(Locale.ROOT);
-        return lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".wav")
+        if (lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".wav")
                 || lower.endsWith(".ogg") || lower.endsWith(".flac") || lower.endsWith(".aac")
-                || lower.endsWith(".opus");
+                || lower.endsWith(".opus")) {
+            return true;
+        }
+        return mime != null && mime.startsWith("audio/");
     }
 
     private String scanTreeToJson(Uri treeUri) {
         List<JSONObject> items = new ArrayList<>();
         try {
             String rootId = DocumentsContract.getTreeDocumentId(treeUri);
-            String folderName = rootId.contains(":") ? rootId.substring(rootId.lastIndexOf(':') + 1) : "Carpeta";
+            String folderName = rootId.contains(":") ? rootId.substring(rootId.lastIndexOf(':') + 1) : "Música local";
             if (folderName.contains("/")) folderName = folderName.substring(folderName.lastIndexOf('/') + 1);
             collectAudioDocs(treeUri, rootId, folderName, items, 0);
             Collections.sort(items, (a, b) -> a.optString("name").compareToIgnoreCase(b.optString("name")));
@@ -647,7 +656,7 @@ public class MainActivity extends Activity {
     }
 
     private void collectAudioDocs(Uri treeUri, String parentDocId, String folderLabel, List<JSONObject> out, int depth) {
-        if (depth > 3 || out.size() >= 600) return;
+        if (depth > 4 || out.size() >= 600) return;
         Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
         String[] proj = new String[]{
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -663,14 +672,15 @@ public class MainActivity extends Activity {
                 String name = c.getString(1) != null ? c.getString(1) : "";
                 String mime = c.getString(2) != null ? c.getString(2) : "";
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    // Never add folders to the song list — recurse inside to find audio files only
                     collectAudioDocs(treeUri, docId, name.isEmpty() ? folderLabel : name, out, depth + 1);
-                } else if (!name.startsWith(".") && isAudioDoc(name, mime)) {
+                } else if (isAudioFileStrict(name, mime)) {
                     Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
                     String clean = name.replaceAll("\\.[^.]+$", "").replaceAll("[_-]+", " ").trim();
                     JSONObject obj = new JSONObject();
                     obj.put("id", docId);
                     obj.put("name", clean.isEmpty() ? name : clean);
-                    obj.put("artist", folderLabel);
+                    obj.put("artist", "Archivo local");
                     obj.put("url", LOCAL_AUDIO_PREFIX + Uri.encode(docUri.toString()));
                     out.add(obj);
                 }
