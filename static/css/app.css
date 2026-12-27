@@ -2861,13 +2861,13 @@ button.quiet-chip-accent:hover {
 }
 
 .chat-routine-link {
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.14);
-  color: inherit;
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
   border-radius: 10px;
-  padding: 7px 11px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
   transition: opacity 150ms var(--ease), transform 140ms var(--ease);
 }
@@ -2877,10 +2877,11 @@ button.quiet-chip-accent:hover {
 .chat-routine-link:active {
   transform: scale(0.98);
 }
-[data-theme="light"] .chat-bubble-in .chat-routine-link {
-  border-color: rgba(201, 77, 32, 0.30);
-  background: rgba(201, 77, 32, 0.10);
-  color: #c94d20;
+.chat-bubble-out .chat-routine-link,
+.chat-bubble-me .chat-routine-link {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.34);
 }
 
 .auth-error-box {

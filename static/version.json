@@ -1,10 +1,10 @@
 {
-  "version": "3.1.1",
+  "version": "3.1.2",
   "apkVersion": "3.1.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Sincronización de punto naranja en Mensajes",
+  "title": "Botón Ir a mi rutina destacado en Coral Ember",
   "highlights": [
-    "El punto naranja en el perfil del alumno ahora refleja exactamente los mensajes sin leer y se actualiza en vivo junto al contador de Mensajes."
+    "El acceso directo Ir a mi rutina en el chat ahora destaca claramente en color Coral Ember con texto blanco."
   ]
 }
