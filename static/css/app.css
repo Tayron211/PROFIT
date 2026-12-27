@@ -3004,7 +3004,7 @@ html.is-apk-v1-insets .app-shell::before {
   height: calc(max(18px, env(safe-area-inset-top, 0px)) + 54px);
 }
 html.is-apk-v2-insets .app-shell::before {
-  height: 56px;
+  height: 64px;
 }
 
 /* ── Safe-area Insets (iOS Notch / Dynamic Island & Legacy Android APK v1.0) ── */
@@ -3050,13 +3050,13 @@ html.is-apk-v1-insets .app-main {
   }
 }
 html.is-apk-v2-insets .mobile-topbar {
-  top: -6px !important;
+  top: 2px !important;
 }
 html.is-apk-v2-insets .profile-popover {
-  top: 50px !important;
+  top: 58px !important;
 }
 html.is-apk-v2-insets .app-main {
-  padding-top: 70px !important;
+  padding-top: 78px !important;
   padding-bottom: 96px !important;
 }
 

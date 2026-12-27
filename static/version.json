@@ -1,11 +1,10 @@
 {
-  "version": "3.1.8",
+  "version": "3.1.9",
   "apkVersion": "3.1.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Fix logo del splash screen y barra superior APK",
+  "title": "Ajuste exacto de barra superior en Android APK",
   "highlights": [
-    "Se corrigió el recorte del logo PROFIT en el splash screen de Android (eliminado clip-path en SVG).",
-    "La barra superior del logo y usuario se subió ligeramente en el APK."
+    "La barra superior del logo y perfil bajó al punto exacto debajo del status bar sin chocar."
   ]
 }
