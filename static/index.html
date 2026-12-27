@@ -137,7 +137,7 @@
           <div class="row g-2">
             <div class="col-6">
               <label for="editPhone" class="section-label">Celular (WhatsApp)</label>
-              <input type="tel" id="editPhone" class="form-control form-control-glass font-mono-num" placeholder="+593 99 123 4567" />
+              <input type="tel" id="editPhone" class="form-control form-control-glass font-mono-num" placeholder="+51 999 123 456" />
             </div>
             <div class="col-6">
               <label for="editEmail" class="section-label">Correo</label>
@@ -145,8 +145,17 @@
             </div>
           </div>
           <div>
-            <label for="editAddress" class="section-label">Dirección</label>
-            <input type="text" id="editAddress" class="form-control form-control-glass" placeholder="Calle, número, ciudad" />
+            <input type="hidden" id="editAddress" />
+            <div class="row g-2">
+              <div class="col-6">
+                <label class="section-label">Provincia</label>
+                <div id="editProvMount"></div>
+              </div>
+              <div class="col-6">
+                <label class="section-label">Distrito</label>
+                <div id="editDistMount"></div>
+              </div>
+            </div>
           </div>
           <div class="row g-2" id="editCoachFields">
             <div class="col-7">
@@ -222,6 +231,6 @@
   <script src="js/gymwp-features.js?v=55"></script>
   <script type="module" src="js/viewer3d.js?v=59"></script>
   <script src="js/api.js?v=51"></script>
-  <script src="js/app.js?v=74"></script>
+  <script src="js/app.js?v=75"></script>
 </body>
 </html>

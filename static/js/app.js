@@ -2547,6 +2547,36 @@
     assignModal.show();
   }
 
+  const PERU_LOCATIONS = {
+    'Lima': [
+      'Miraflores','San Isidro','Santiago de Surco','San Borja','La Molina','Barranco','Jesús María','Lince',
+      'Magdalena del Mar','Pueblo Libre','San Miguel','Surquillo','Chorrillos','Cercado de Lima','Breña',
+      'La Victoria','Rímac','Los Olivos','San Martín de Porres','Independencia','Comas','San Juan de Lurigancho',
+      'San Juan de Miraflores','Villa María del Triunfo','Villa El Salvador','Ate','Santa Anita','El Agustino',
+      'Chaclacayo','Lurigancho-Chosica','Lurín','Pachacámac','Punta Hermosa','Carabayllo','Puente Piedra'
+    ],
+    'Callao': ['Callao','Bellavista','La Perla','La Punta','Carmen de la Legua','Ventanilla','Mi Perú'],
+    'Arequipa': ['Arequipa','Yanahuara','Cayma','Cerro Colorado','José Luis Bustamante y Rivero','Miraflores','Paucarpata','Sachaca','Socabaya'],
+    'Trujillo': ['Trujillo','Víctor Larco Herrera','La Esperanza','El Porvenir','Florencia de Mora','Moche','Huanchaco','Laredo'],
+    'Cusco': ['Cusco','Wanchaq','San Sebastián','San Jerónimo','Santiago','Saylla','Poroy'],
+    'Chiclayo': ['Chiclayo','José Leonardo Ortiz','La Victoria','Pimentel','Lambayeque','Monsefú','Reque'],
+    'Piura': ['Piura','Castilla','Veintiséis de Octubre','Catacaos','Sullana','Talara','Paita'],
+    'Huancayo': ['Huancayo','El Tambo','Chilca','Pilcomayo','San Agustín de Cajas'],
+    'Iquitos': ['Iquitos','Punchana','Belén','San Juan Bautista'],
+    'Tacna': ['Tacna','Alto de la Alianza','Ciudad Nueva','Coronel Gregorio Albarracín','Pocollay'],
+    'Ica': ['Ica','Parcona','La Tinguiña','Subtanjalla','Pisco','Chincha Alta','Nazca'],
+    'Puno': ['Puno','Juliaca','San Miguel','Ilave'],
+    'Santa (Chimbote)': ['Chimbote','Nuevo Chimbote','Coishco','Santa'],
+    'Cajamarca': ['Cajamarca','Los Baños del Inca','Llacanora'],
+    'Huánuco': ['Huánuco','Amarilis','Pillco Marca'],
+    'Coronel Portillo': ['Callería (Pucallpa)','Yarinacocha','Manantay'],
+    'Huamanga': ['Ayacucho','San Juan Bautista','Carmen Alto','Jesús Nazareno'],
+    'San Martín': ['Tarapoto','Morales','La Banda de Shilcayo'],
+    'Huaraz': ['Huaraz','Independencia'],
+    'Tumbes': ['Tumbes','Corrales','Zorritos'],
+    'Mariscal Nieto': ['Moquegua','Samegua','Ilo']
+  };
+
   function openProfileModal(userId) {
     const target = userId === state.user.id ? state.user : state.db.users.find((u) => u.id === userId);
     if (!target) return;
@@ -2558,6 +2588,40 @@
     document.getElementById('editEmail').value = target.email || '';
     document.getElementById('editPhone').value = target.phone || '';
     document.getElementById('editAddress').value = target.address || '';
+
+    // Parse "Distrito, Provincia" if saved previously
+    const parts = String(target.address || '').split(',').map((s) => s.trim());
+    const initProv = PERU_LOCATIONS[parts[1]] ? parts[1] : (PERU_LOCATIONS[parts[0]] ? parts[0] : 'Lima');
+    const provList = Object.keys(PERU_LOCATIONS);
+    const initDist = PERU_LOCATIONS[initProv].includes(parts[0]) ? parts[0] : PERU_LOCATIONS[initProv][0];
+
+    const syncHiddenAddress = () => {
+      const p = document.getElementById('editProv')?.value || initProv;
+      const d = document.getElementById('editDist')?.value || '';
+      document.getElementById('editAddress').value = d ? `${d}, ${p}` : p;
+    };
+
+    const renderDistrictSelect = (prov, selectedDist) => {
+      const dists = PERU_LOCATIONS[prov] || [];
+      window.ProfitUI.renderSelect(document.getElementById('editDistMount'), {
+        id: 'editDist',
+        value: dists.includes(selectedDist) ? selectedDist : dists[0] || '',
+        options: dists.map((d) => ({ value: d, label: d }))
+      });
+      document.getElementById('editDist')?.addEventListener('change', syncHiddenAddress);
+      syncHiddenAddress();
+    };
+
+    window.ProfitUI.renderSelect(document.getElementById('editProvMount'), {
+      id: 'editProv',
+      value: initProv,
+      options: provList.map((p) => ({ value: p, label: p }))
+    });
+    renderDistrictSelect(initProv, initDist);
+    document.getElementById('editProv')?.addEventListener('change', (e) => {
+      renderDistrictSelect(e.target.value, '');
+    });
+
     document.getElementById('editGoal').value = target.goal || '';
     document.getElementById('editPhotoPreview').src = userAvatarSrc(target);
     document.getElementById('editCoachFields').classList.toggle('d-none', state.user.role !== 'coach' || target.role !== 'student');
