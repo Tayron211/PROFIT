@@ -1,9 +1,8 @@
 {
-  "version": "2.1.5",
+  "version": "2.1.6",
   "date": "2026-12-27",
-  "title": "Selección nativa de carpeta de música en Android",
+  "title": "Ajuste fino de barra superior",
   "highlights": [
-    "Nuevo APK v2.1 con selector nativo de carpeta completa en Android (sin necesidad de elegir archivo por archivo).",
-    "Recuerda tu carpeta de música automáticamente al cerrar y volver a abrir la app."
+    "La barra superior del logo se subió ligeramente para un encuadre más limpio."
   ]
 }
