@@ -1976,6 +1976,8 @@ button.quiet-chip-accent:hover {
   display: grid;
   grid-template-columns: 1fr 1fr;
   height: 38px;
+  min-height: 38px;
+  flex-shrink: 0;
   padding: 3px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);

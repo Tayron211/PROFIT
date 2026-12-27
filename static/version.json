@@ -1,9 +1,8 @@
 {
-  "version": "2.3.1",
+  "version": "2.3.2",
   "date": "2026-12-27",
-  "title": "Selector directo de carpeta en Android APK",
+  "title": "Fix selector Personalizado / Plantilla",
   "highlights": [
-    "El botón Música ahora invoca directamente el selector nativo de carpeta completa en Android (USAR ESTA CARPETA).",
-    "Si tienes una versión anterior del APK, te avisa y ofrece descargar el APK v2.1 directamente."
+    "Se corrigió la altura del interruptor Personalizado | Plantilla en el modal de asignar plan."
   ]
 }
