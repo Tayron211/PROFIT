@@ -1,0 +1,548 @@
+// PROFIT · Cloudflare Pages Functions API (/api/*)
+// Backend real con Cloudflare D1 (SQLite) + hashes PBKDF2-SHA256 (100,000 iteraciones, salt único) + RBAC estricto
+
+const ITERATIONS = 100000;
+const SESSION_DAYS = 7;
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    }
+  });
+}
+
+function toHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function fromHex(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+function randomToken(bytes = 32) {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return toHex(arr);
+}
+
+function uid(prefix) {
+  return `${prefix}-${randomToken(6)}`;
+}
+
+async function hashPassword(password, saltHex = null) {
+  const saltBytes = saltHex ? fromHex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(password)),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations: ITERATIONS, hash: 'SHA-256' },
+    key,
+    256
+  );
+  return {
+    hash: toHex(new Uint8Array(bits)),
+    salt: toHex(saltBytes)
+  };
+}
+
+async function verifyPassword(password, expectedHashHex, saltHex) {
+  const { hash } = await hashPassword(password, saltHex);
+  return timingSafeEqual(fromHex(hash), fromHex(expectedHashHex));
+}
+
+function publicUser(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    username: row.username,
+    email: row.email,
+    name: row.name,
+    role: row.role,
+    phone: row.phone || '',
+    address: row.address || '',
+    goal: row.goal || 'Tonificar y salud',
+    level: row.level || 'Intermedio',
+    streak_days: Number(row.streak_days || 0),
+    photo_url: row.photo_url || '',
+    created_at: row.created_at
+  };
+}
+
+function parseAssignment(row) {
+  let progress = {};
+  try {
+    progress = JSON.parse(row.progress_json || '{}');
+  } catch (_) {}
+  return {
+    id: row.id,
+    student_id: row.student_id,
+    routine_id: row.routine_id,
+    date: row.date,
+    coach_note: row.coach_note || '',
+    status: row.status,
+    progress,
+    completed_at: row.completed_at,
+    created_at: row.created_at
+  };
+}
+
+async function ensureSeeded(db) {
+  const row = await db.prepare('SELECT COUNT(*) as c FROM users').first();
+  if (row && Number(row.c) > 0) return;
+
+  const now = new Date().toISOString();
+  const coachCred = await hashPassword('210391');
+  const studentCred = await hashPassword('1234');
+
+  await db.batch([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO users (id, username, email, name, role, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        'u-coach',
+        'tsalinas',
+        'tsalinas@profit.app',
+        'Tayron Salinas',
+        'coach',
+        coachCred.hash,
+        coachCred.salt,
+        '+593 99 000 0001',
+        'PROFIT Studio',
+        'Dirección y programación',
+        'Avanzado',
+        18,
+        '',
+        now,
+        now
+      ),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO users (id, username, email, name, role, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        'u-jperez',
+        'jperez',
+        'jperez@profit.app',
+        'Juan Pérez',
+        'student',
+        studentCred.hash,
+        studentCred.salt,
+        '+593 99 123 4567',
+        'Av. Principal 102',
+        'Ganar músculo',
+        'Intermedio',
+        4,
+        '',
+        now,
+        now
+      ),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO assignments (id, student_id, routine_id, date, coach_note, status, progress_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        'asg-seed-1',
+        'u-jperez',
+        'rt-upper-strength',
+        now.slice(0, 10),
+        'Controla la bajada 2 segundos en cada repetición.',
+        'pending',
+        '{}',
+        now
+      )
+  ]);
+}
+
+async function getSession(request, db) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const token = auth.slice(7).trim();
+  if (!token || token.length < 16) return null;
+
+  const row = await db
+    .prepare(
+      `SELECT s.token, s.user_id, s.role, s.expires_at
+       FROM sessions s
+       WHERE s.token = ?`
+    )
+    .bind(token)
+    .first();
+
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    await db.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+    return null;
+  }
+  return row;
+}
+
+async function createSession(db, userId, role) {
+  const token = randomToken(32);
+  const now = new Date();
+  const exp = new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  await db
+    .prepare('INSERT INTO sessions (token, user_id, role, expires_at, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(token, userId, role, exp.toISOString(), now.toISOString())
+    .run();
+  return token;
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch (_) {
+    return null;
+  }
+}
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  const db = env.DB;
+  if (!db) {
+    return json({ error: 'Base de datos D1 no configurada' }, 500);
+  }
+
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, '');
+  const method = request.method.toUpperCase();
+
+  try {
+    // 1. Health check (application/json confirma backend real)
+    if (path === '/api/health' && method === 'GET') {
+      return json({ ok: true, backend: 'cloudflare-d1', hash: 'PBKDF2-SHA256-100k' });
+    }
+
+    await ensureSeeded(db);
+
+    // 2. Registro público de cuenta (siempre rol 'student')
+    if (path === '/api/auth/register' && method === 'POST') {
+      const body = await readJson(request);
+      if (!body) return json({ error: 'Solicitud inválida' }, 400);
+
+      const name = String(body.name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const rawUser = String(body.username || email.split('@')[0] || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      const password = String(body.password || '');
+      const goal = String(body.goal || 'Tonificar y salud').trim().slice(0, 80);
+      const level = String(body.level || 'Principiante').trim().slice(0, 40);
+
+      if (name.length < 2) return json({ error: 'Ingresa tu nombre completo' }, 400);
+      if (!email || !email.includes('@')) return json({ error: 'Ingresa un correo válido' }, 400);
+      if (rawUser.length < 3) return json({ error: 'El usuario debe tener al menos 3 caracteres' }, 400);
+      if (password.length < 6) return json({ error: 'La contraseña debe tener al menos 6 caracteres' }, 400);
+
+      const existing = await db
+        .prepare('SELECT id FROM users WHERE email = ? OR username = ?')
+        .bind(email, rawUser)
+        .first();
+      if (existing) {
+        return json({ error: 'Ese correo o usuario ya está registrado' }, 409);
+      }
+
+      const id = uid('u');
+      const now = new Date().toISOString();
+      const { hash, salt } = await hashPassword(password);
+
+      await db
+        .prepare(
+          `INSERT INTO users (id, username, email, name, role, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'student', ?, ?, '', '', ?, ?, 0, '', ?, ?)`
+        )
+        .bind(id, rawUser, email, name, hash, salt, goal, level, now, now)
+        .run();
+
+      const token = await createSession(db, id, 'student');
+      const created = await db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+      return json({ token, user: publicUser(created) }, 201);
+    }
+
+    // 3. Login con verificación PBKDF2-SHA256
+    if (path === '/api/auth/login' && method === 'POST') {
+      const body = await readJson(request);
+      if (!body) return json({ error: 'Solicitud inválida' }, 400);
+
+      const identifier = String(body.email || body.username || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      if (!identifier || !password) {
+        return json({ error: 'Ingresa tu usuario y contraseña' }, 400);
+      }
+
+      const userRow = await db
+        .prepare('SELECT * FROM users WHERE email = ? OR username = ?')
+        .bind(identifier, identifier)
+        .first();
+
+      if (!userRow) {
+        // Coste equivalente para evitar enumeración por tiempo
+        await hashPassword(password);
+        return json({ error: 'Usuario o contraseña incorrectos' }, 401);
+      }
+
+      const ok = await verifyPassword(password, userRow.password_hash, userRow.password_salt);
+      if (!ok) {
+        return json({ error: 'Usuario o contraseña incorrectos' }, 401);
+      }
+
+      const token = await createSession(db, userRow.id, userRow.role);
+      return json({ token, user: publicUser(userRow) });
+    }
+
+    // 4. Logout
+    if (path === '/api/auth/logout' && method === 'POST') {
+      const session = await getSession(request, db);
+      if (session) {
+        await db.prepare('DELETE FROM sessions WHERE token = ?').bind(session.token).run();
+      }
+      return json({ ok: true });
+    }
+
+    // A partir de aquí, todas las rutas requieren sesión autenticada
+    const session = await getSession(request, db);
+    if (!session) {
+      return json({ error: 'No autenticado' }, 401);
+    }
+
+    // 5. Cambio de contraseña propio (alumno o coach)
+    if (path === '/api/auth/change-password' && method === 'POST') {
+      const body = await readJson(request);
+      if (!body) return json({ error: 'Solicitud inválida' }, 400);
+
+      const currentPassword = String(body.current_password || '');
+      const newPassword = String(body.new_password || '');
+      if (newPassword.length < 6) {
+        return json({ error: 'La nueva contraseña debe tener al menos 6 caracteres' }, 400);
+      }
+
+      const userRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(session.user_id).first();
+      if (!userRow) return json({ error: 'Usuario no encontrado' }, 404);
+
+      const ok = await verifyPassword(currentPassword, userRow.password_hash, userRow.password_salt);
+      if (!ok) {
+        return json({ error: 'La contraseña actual no es correcta' }, 403);
+      }
+
+      const { hash, salt } = await hashPassword(newPassword);
+      const now = new Date().toISOString();
+      await db
+        .prepare('UPDATE users SET password_hash = ?, password_salt = ?, updated_at = ? WHERE id = ?')
+        .bind(hash, salt, now, session.user_id)
+        .run();
+
+      // Revoca otras sesiones activas por seguridad
+      await db
+        .prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?')
+        .bind(session.user_id, session.token)
+        .run();
+
+      return json({ ok: true, message: 'Contraseña actualizada correctamente' });
+    }
+
+    // 6. Bootstrap (RBAC estricto)
+    if (path === '/api/bootstrap' && method === 'GET') {
+      const currentRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(session.user_id).first();
+      if (!currentRow) return json({ error: 'Sesión inválida' }, 401);
+
+      if (session.role === 'coach') {
+        const usersRes = await db.prepare('SELECT * FROM users ORDER BY created_at DESC').all();
+        const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
+        const notifRes = await db.prepare('SELECT * FROM notifications ORDER BY created_at DESC LIMIT 50').all();
+        return json({
+          user: publicUser(currentRow),
+          users: (usersRes.results || []).map(publicUser),
+          assignments: (asgRes.results || []).map(parseAssignment),
+          notifications: notifRes.results || []
+        });
+      }
+
+      const asgRes = await db
+        .prepare('SELECT * FROM assignments WHERE student_id = ? ORDER BY created_at DESC')
+        .bind(session.user_id)
+        .all();
+      return json({
+        user: publicUser(currentRow),
+        users: [publicUser(currentRow)],
+        assignments: (asgRes.results || []).map(parseAssignment),
+        notifications: []
+      });
+    }
+
+    // 7. Editar perfil propio (alumno) o cualquier alumno (coach)
+    const userMatch = path.match(/^\/api\/users\/([^/]+)$/);
+    if (userMatch && method === 'PUT') {
+      const targetId = decodeURIComponent(userMatch[1]);
+      if (session.role !== 'coach' && targetId !== session.user_id) {
+        return json({ error: 'Solo puedes modificar tu propio perfil' }, 403);
+      }
+
+      const existing = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
+      if (!existing) return json({ error: 'Usuario no encontrado' }, 404);
+
+      const body = await readJson(request);
+      if (!body) return json({ error: 'Solicitud inválida' }, 400);
+
+      const name = String(body.name ?? existing.name).trim();
+      const email = String(body.email ?? existing.email).trim().toLowerCase();
+      const phone = String(body.phone ?? existing.phone ?? '').trim().slice(0, 40);
+      const address = String(body.address ?? existing.address ?? '').trim().slice(0, 160);
+      const photoUrl = typeof body.photo_url === 'string' && body.photo_url.length < 400000 ? body.photo_url : existing.photo_url;
+      const goal = session.role === 'coach' ? String(body.goal ?? existing.goal).trim().slice(0, 80) : existing.goal;
+      const level = session.role === 'coach' ? String(body.level ?? existing.level).trim().slice(0, 40) : existing.level;
+
+      if (name.length < 2) return json({ error: 'Nombre demasiado corto' }, 400);
+      if (!email || !email.includes('@')) return json({ error: 'Correo inválido' }, 400);
+
+      const dup = await db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').bind(email, targetId).first();
+      if (dup) return json({ error: 'Ese correo ya está en uso por otra cuenta' }, 409);
+
+      const now = new Date().toISOString();
+      await db
+        .prepare(
+          `UPDATE users
+           SET name = ?, email = ?, phone = ?, address = ?, photo_url = ?, goal = ?, level = ?, updated_at = ?
+           WHERE id = ?`
+        )
+        .bind(name, email, phone, address, photoUrl, goal, level, now, targetId)
+        .run();
+
+      const updated = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
+      return json(publicUser(updated));
+    }
+
+    // 8. Crear alumno (solo Coach)
+    if (path === '/api/clients' && method === 'POST') {
+      if (session.role !== 'coach') {
+        return json({ error: 'Solo el entrenador puede crear alumnos' }, 403);
+      }
+      const body = await readJson(request);
+      if (!body) return json({ error: 'Solicitud inválida' }, 400);
+
+      const name = String(body.name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const rawUser = String(body.username || email.split('@')[0] || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      const password = String(body.password || 'profit123');
+      const goal = String(body.goal || 'Tonificar y salud').trim();
+      const level = String(body.level || 'Intermedio').trim();
+
+      if (name.length < 2 || !email.includes('@')) {
+        return json({ error: 'Nombre y correo son obligatorios' }, 400);
+      }
+
+      const dup = await db.prepare('SELECT id FROM users WHERE email = ? OR username = ?').bind(email, rawUser).first();
+      if (dup) return json({ error: 'Ya existe un usuario con ese correo o usuario' }, 409);
+
+      const id = uid('u');
+      const now = new Date().toISOString();
+      const { hash, salt } = await hashPassword(password);
+
+      await db
+        .prepare(
+          `INSERT INTO users (id, username, email, name, role, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'student', ?, ?, ?, ?, ?, ?, 0, '', ?, ?)`
+        )
+        .bind(id, rawUser, email, name, hash, salt, String(body.phone || ''), String(body.address || ''), goal, level, now, now)
+        .run();
+
+      const created = await db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+      return json(publicUser(created), 201);
+    }
+
+    // 9. Asignar rutina (solo Coach)
+    if (path === '/api/assignments' && method === 'POST') {
+      if (session.role !== 'coach') {
+        return json({ error: 'Solo el entrenador puede asignar rutinas' }, 403);
+      }
+      const body = await readJson(request);
+      if (!body || !body.student_id || !body.routine_id) {
+        return json({ error: 'Alumno y rutina son obligatorios' }, 400);
+      }
+      const id = uid('asg');
+      const now = new Date().toISOString();
+      await db
+        .prepare(
+          `INSERT INTO assignments (id, student_id, routine_id, date, coach_note, status, progress_json, created_at)
+           VALUES (?, ?, ?, ?, ?, 'pending', '{}', ?)`
+        )
+        .bind(id, body.student_id, body.routine_id, String(body.date || now.slice(0, 10)), String(body.coach_note || ''), now)
+        .run();
+
+      const row = await db.prepare('SELECT * FROM assignments WHERE id = ?').bind(id).first();
+      return json(parseAssignment(row), 201);
+    }
+
+    // 10. Completar rutina
+    const compMatch = path.match(/^\/api\/assignments\/([^/]+)\/complete$/);
+    if (compMatch && method === 'POST') {
+      const asgId = decodeURIComponent(compMatch[1]);
+      const row = await db.prepare('SELECT * FROM assignments WHERE id = ?').bind(asgId).first();
+      if (!row) return json({ error: 'Asignación no encontrada' }, 404);
+      if (session.role !== 'coach' && row.student_id !== session.user_id) {
+        return json({ error: 'No autorizado' }, 403);
+      }
+
+      const body = await readJson(request) || {};
+      const now = new Date().toISOString();
+      await db
+        .prepare("UPDATE assignments SET status = 'completed', progress_json = ?, completed_at = ? WHERE id = ?")
+        .bind(JSON.stringify(body.progress || {}), now, asgId)
+        .run();
+
+      const student = await db.prepare('SELECT name FROM users WHERE id = ?').bind(row.student_id).first();
+      await db
+        .prepare('UPDATE users SET streak_days = streak_days + 1, updated_at = ? WHERE id = ?')
+        .bind(now, row.student_id)
+        .run();
+
+      await db
+        .prepare(
+          'INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+        )
+        .bind(
+          uid('ntf'),
+          row.student_id,
+          'workout_completed',
+          `${student?.name || 'Alumno'} completó su rutina`,
+          String(body.note || 'Sesión finalizada correctamente.'),
+          now
+        )
+        .run();
+
+      const updated = await db.prepare('SELECT * FROM assignments WHERE id = ?').bind(asgId).first();
+      return json(parseAssignment(updated));
+    }
+
+    // 11. Marcar notificaciones leídas (solo Coach)
+    if (path === '/api/notifications/read' && method === 'POST') {
+      if (session.role !== 'coach') return json({ ok: true });
+      await db.prepare('UPDATE notifications SET read = 1').run();
+      return json({ ok: true });
+    }
+
+    return json({ error: 'Ruta API no encontrada' }, 404);
+  } catch (err) {
+    return json({ error: 'Error interno del servidor' }, 500);
+  }
+}

@@ -150,8 +150,14 @@
               </div>
             </div>
 
-            <h2 class="fs-4 fw-medium mb-1" style="color:#f5f5f2;">Iniciar sesión</h2>
-            <p class="text-muted-c mb-4" style="font-size: 13px;">Accede a tu cuenta</p>
+            <h2 class="fs-4 fw-medium mb-1" id="authCardTitle" style="color:#f5f5f2;">Iniciar sesión</h2>
+            <p class="text-muted-c mb-3" id="authCardSub" style="font-size: 13px;">Accede a tu cuenta</p>
+
+            <div class="ios-segmented mb-3 w-100" id="authModeSeg" data-pos="0">
+              <span class="ios-seg-thumb"></span>
+              <button type="button" class="ios-seg-btn active" data-auth-mode="login">Entrar</button>
+              <button type="button" class="ios-seg-btn" data-auth-mode="register">Crear cuenta</button>
+            </div>
 
             <form id="loginForm" class="d-flex flex-column gap-3">
               <div>
@@ -164,6 +170,23 @@
               </div>
               <div id="loginError" class="d-none p-2 px-3 rounded" style="background: var(--danger-soft); color: #fecaca; font-size: 12px; border: 1px solid rgba(248,113,113,0.35);"></div>
               <button type="submit" class="btn-glass-accent w-100 mt-1" style="height: 44px; border-radius: 12px;">Entrar</button>
+            </form>
+
+            <form id="registerForm" class="d-none flex-column gap-2">
+              <div>
+                <label for="regName" class="section-label">Nombre completo</label>
+                <input type="text" id="regName" class="form-control form-control-glass w-100" placeholder="Ej. María Gómez" autocomplete="name" required />
+              </div>
+              <div>
+                <label for="regEmail" class="section-label">Correo</label>
+                <input type="email" id="regEmail" class="form-control form-control-glass w-100" placeholder="maria@correo.com" autocomplete="email" required />
+              </div>
+              <div>
+                <label for="regPassword" class="section-label">Contraseña (mín. 6 caracteres)</label>
+                <input type="password" id="regPassword" class="form-control form-control-glass w-100" placeholder="••••••••" minlength="6" autocomplete="new-password" required />
+              </div>
+              <div id="regError" class="d-none p-2 px-3 rounded" style="background: var(--danger-soft); color: #fecaca; font-size: 12px; border: 1px solid rgba(248,113,113,0.35);"></div>
+              <button type="submit" class="btn-glass-accent w-100 mt-2" style="height: 44px; border-radius: 12px;">Crear mi cuenta</button>
             </form>
           </div>
         </div>
@@ -182,6 +205,44 @@
     document.getElementById('backToWelcomeBtn')?.addEventListener('click', () => {
       scene?.classList.remove('is-login');
       history.replaceState(null, '', '#/inicio');
+    });
+
+    const authSeg = document.getElementById('authModeSeg');
+    authSeg?.querySelectorAll('[data-auth-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.authMode;
+        const isReg = mode === 'register';
+        authSeg.dataset.pos = isReg ? '1' : '0';
+        authSeg.querySelectorAll('.ios-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('loginForm')?.classList.toggle('d-none', isReg);
+        document.getElementById('loginForm')?.classList.toggle('d-flex', !isReg);
+        document.getElementById('registerForm')?.classList.toggle('d-none', !isReg);
+        document.getElementById('registerForm')?.classList.toggle('d-flex', isReg);
+        document.getElementById('authCardTitle').textContent = isReg ? 'Crear cuenta' : 'Iniciar sesión';
+        document.getElementById('authCardSub').textContent = isReg ? 'Regístrate para guardar tu progreso' : 'Accede a tu cuenta';
+      });
+    });
+
+    document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('regError');
+      errBox.classList.add('d-none');
+      try {
+        const user = await window.ProfitAPI.register({
+          name: document.getElementById('regName').value,
+          email: document.getElementById('regEmail').value,
+          password: document.getElementById('regPassword').value
+        });
+        state.user = user;
+        state.tab = 'today';
+        window.location.hash = '#/mi-rutina';
+        await loadSessionData();
+        renderAppShell();
+        showToast('Cuenta creada', 'Bienvenido a PROFIT', 'positive');
+      } catch (err) {
+        errBox.textContent = err.message || 'No se pudo crear la cuenta';
+        errBox.classList.remove('d-none');
+      }
     });
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -2925,6 +2986,33 @@
       };
       reader.readAsDataURL(file);
     });
+
+    const pwBtn = document.getElementById('changePasswordBtn');
+    if (pwBtn && pwBtn.dataset.bound !== '1') {
+      pwBtn.dataset.bound = '1';
+      pwBtn.addEventListener('click', async () => {
+        const curEl = document.getElementById('pwCurrent');
+        const newEl = document.getElementById('pwNew');
+        const msgEl = document.getElementById('pwFeedback');
+        if (!curEl || !newEl || !msgEl) return;
+        msgEl.classList.remove('d-none');
+        if (newEl.value.length < 6) {
+          msgEl.style.color = 'var(--danger)';
+          msgEl.textContent = 'La nueva contraseña debe tener al menos 6 caracteres.';
+          return;
+        }
+        try {
+          await window.ProfitAPI.changePassword(curEl.value, newEl.value);
+          curEl.value = '';
+          newEl.value = '';
+          msgEl.style.color = 'var(--positive)';
+          msgEl.textContent = 'Contraseña actualizada con seguridad.';
+        } catch (err) {
+          msgEl.style.color = 'var(--danger)';
+          msgEl.textContent = err.message || 'No se pudo cambiar la contraseña.';
+        }
+      });
+    }
 
     document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();

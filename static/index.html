@@ -158,6 +158,21 @@
               <div id="editLevelMount"></div>
             </div>
           </div>
+          <div class="pt-2 mt-1 border-top" style="border-color:var(--glass-border)!important;" id="changePasswordSection">
+            <div class="section-label mb-2">Cambiar contraseña</div>
+            <div class="row g-2 align-items-end">
+              <div class="col-6">
+                <input type="password" id="pwCurrent" class="form-control form-control-glass" placeholder="Actual" autocomplete="current-password" />
+              </div>
+              <div class="col-6">
+                <input type="password" id="pwNew" class="form-control form-control-glass" placeholder="Nueva (mín. 6)" autocomplete="new-password" />
+              </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-between mt-2 gap-2">
+              <span id="pwFeedback" class="d-none" style="font-size:12px;"></span>
+              <button type="button" class="btn-glass-secondary px-3 ms-auto" style="height:32px;font-size:12px;" id="changePasswordBtn">Actualizar contraseña</button>
+            </div>
+          </div>
         </div>
         <div class="modal-footer justify-content-between">
           <button type="button" class="btn-glass-secondary" data-bs-dismiss="modal" data-open-onboarding="1">
@@ -206,7 +221,7 @@
   <script src="js/onboarding.js?v=35"></script>
   <script src="js/gymwp-features.js?v=54"></script>
   <script type="module" src="js/viewer3d.js?v=58"></script>
-  <script src="js/api.js?v=50"></script>
-  <script src="js/app.js?v=67"></script>
+  <script src="js/api.js?v=51"></script>
+  <script src="js/app.js?v=68"></script>
 </body>
 </html>

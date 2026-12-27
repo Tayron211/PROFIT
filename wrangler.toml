@@ -1,0 +1,8 @@
+name = "profit"
+compatibility_date = "2026-12-27"
+pages_build_output_dir = "static"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "profit-db"
+database_id = "2b58e98a-572c-4ea3-9d11-aeadf4e5166d"

@@ -173,7 +173,13 @@ window.ProfitAPI = (function () {
         setToken('');
         return null;
       }
-      return res.json();
+      const data = await res.json();
+      const seed = window.PROFIT_SEED ? window.PROFIT_SEED() : {};
+      return {
+        ...data,
+        exercises: data.exercises && data.exercises.length ? data.exercises : (seed.exercises || []),
+        routines: data.routines && data.routines.length ? data.routines : (seed.routines || [])
+      };
     }
 
     const session = getLocalSession();
@@ -437,11 +443,85 @@ window.ProfitAPI = (function () {
     return u;
   }
 
+  async function register({ name, email, username, password, goal, level }) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanUser = String(username || cleanEmail.split('@')[0] || '').trim().toLowerCase();
+    if (useRustBackend) {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email: cleanEmail, username: cleanUser, password, goal, level })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo crear la cuenta');
+      setToken(data.token);
+      return data.user;
+    }
+
+    const db = loadLocal();
+    if (db.users.some((u) => u.email.toLowerCase() === cleanEmail || (u.username && u.username.toLowerCase() === cleanUser))) {
+      throw new Error('Ese correo o usuario ya está registrado');
+    }
+    const user = {
+      id: uid('u'),
+      username: cleanUser,
+      email: cleanEmail,
+      name: String(name || '').trim(),
+      role: 'student',
+      phone: '',
+      address: '',
+      goal: goal || 'Tonificar y salud',
+      level: level || 'Principiante',
+      streak_days: 0,
+      photo_url: ''
+    };
+    db.users.push(user);
+    db.local_credentials = db.local_credentials || {};
+    db.local_credentials[cleanEmail] = password;
+    db.local_credentials[cleanUser] = password;
+    saveLocal(db);
+    const token = uid('tok');
+    setLocalSession({ token, user_id: user.id, role: 'student' });
+    setToken(token);
+    return user;
+  }
+
+  async function changePassword(currentPassword, newPassword) {
+    if (useRustBackend) {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo cambiar la contraseña');
+      return data;
+    }
+    const session = getLocalSession();
+    if (!session) throw new Error('Sesión requerida');
+    const db = loadLocal();
+    const u = db.users.find((x) => x.id === session.user_id);
+    if (!u) throw new Error('Usuario no encontrado');
+    const emailKey = u.email.toLowerCase();
+    const userKey = (u.username || '').toLowerCase();
+    const currentStored = db.local_credentials?.[emailKey] || db.local_credentials?.[userKey];
+    if (currentStored && currentStored !== currentPassword) {
+      throw new Error('La contraseña actual no es correcta');
+    }
+    db.local_credentials = db.local_credentials || {};
+    db.local_credentials[emailKey] = newPassword;
+    if (userKey) db.local_credentials[userKey] = newPassword;
+    saveLocal(db);
+    return { ok: true };
+  }
+
   return {
     init,
     isRustConnected,
     onWorkoutCompleted,
     login,
+    register,
+    changePassword,
     logout,
     bootstrap,
     createClient,
