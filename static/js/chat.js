@@ -42,15 +42,8 @@ window.ProfitChat = (function () {
     if (!Array.isArray(serverMsgs)) return [];
     const prev = loadAll();
     const prevIds = new Set(prev.map((m) => m.id));
-    const prevFingerprints = new Set(
-      prev.map((m) => `${m.from_id}|${m.to_id}|${String(m.text || '').trim()}`)
-    );
     const newlyReceived = serverMsgs.filter(
-      (m) =>
-        !prevIds.has(m.id) &&
-        !prevFingerprints.has(`${m.from_id}|${m.to_id}|${String(m.text || '').trim()}`) &&
-        m.to_id === currentUserId &&
-        !m.read
+      (m) => !prevIds.has(m.id) && m.to_id === currentUserId && !m.read
     );
     saveAll(serverMsgs);
     return newlyReceived;

@@ -394,7 +394,7 @@ export async function onRequest(context) {
       if (!currentRow) return json({ error: 'Sesión inválida' }, 401);
 
       const msgsRes = await db
-        .prepare('SELECT * FROM messages WHERE sender_id = ? OR recipient_id = ? ORDER BY created_at ASC LIMIT 200')
+        .prepare('SELECT * FROM (SELECT * FROM messages WHERE sender_id = ? OR recipient_id = ? ORDER BY created_at DESC LIMIT 200) ORDER BY created_at ASC')
         .bind(session.user_id, session.user_id)
         .all();
       const mappedMsgs = (msgsRes.results || []).map((m) => ({
@@ -736,7 +736,7 @@ export async function onRequest(context) {
     // 12. Mensajería bidireccional Coach ↔ Alumno en D1
     if (path === '/api/messages' && method === 'GET') {
       const msgsRes = await db
-        .prepare('SELECT * FROM messages WHERE sender_id = ? OR recipient_id = ? ORDER BY created_at ASC LIMIT 200')
+        .prepare('SELECT * FROM (SELECT * FROM messages WHERE sender_id = ? OR recipient_id = ? ORDER BY created_at DESC LIMIT 200) ORDER BY created_at ASC')
         .bind(session.user_id, session.user_id)
         .all();
       const mapped = (msgsRes.results || []).map((m) => ({
