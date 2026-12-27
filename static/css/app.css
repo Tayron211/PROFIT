@@ -2447,20 +2447,23 @@ button.quiet-chip-accent:hover {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(16, 18, 20, 0.66) 100%);
-  backdrop-filter: blur(32px) saturate(185%);
-  -webkit-backdrop-filter: blur(32px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 28px rgba(0, 0, 0, 0.30);
+  justify-content: center;
+  gap: 10px;
+  min-width: 280px;
+  padding: 13px 22px;
+  border-radius: 16px;
+  background: rgba(20, 22, 28, 0.70);
+  backdrop-filter: blur(36px) saturate(185%);
+  -webkit-backdrop-filter: blur(36px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none;
   color: var(--text-primary);
-  font-size: 12px;
-  line-height: 1.2;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
   opacity: 0;
-  transform: translateY(-10px) scale(0.94);
-  transition: opacity 260ms var(--ease), transform 300ms cubic-bezier(0.34, 1.38, 0.64, 1);
+  transform: translateY(-14px) scale(0.98);
+  transition: opacity 320ms var(--ease), transform 360ms var(--ease);
 }
 
 .toast-glass.is-visible {
@@ -2470,15 +2473,17 @@ button.quiet-chip-accent:hover {
 
 .toast-glass.is-leaving {
   opacity: 0;
-  transform: translateY(-10px) scale(0.95);
-  transition: opacity 220ms var(--ease), transform 220ms var(--ease);
+  transform: translateY(-12px) scale(0.97);
+  transition: opacity 300ms var(--ease), transform 320ms var(--ease);
 }
 
 [data-theme="light"] .toast-glass {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(246, 247, 244, 0.76) 100%);
-  border-color: rgba(16, 18, 15, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 10px 28px rgba(16, 18, 15, 0.12);
-  color: #111310;
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(36px) saturate(185%);
+  -webkit-backdrop-filter: blur(36px) saturate(185%);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: none;
+  color: #0f172a;
 }
 
 /* ── 3D Exercise Viewer (.GLB / .FBX) ── */
