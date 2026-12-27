@@ -1,12 +1,10 @@
 {
-  "version": "3.1.0",
+  "version": "3.1.1",
   "apkVersion": "3.1.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Notificaciones push en segundo plano (APK v3.1)",
+  "title": "Sincronización de punto naranja en Mensajes",
   "highlights": [
-    "Nuevo servicio nativo en segundo plano: las notificaciones push de rutinas, alertas y mensajes ahora llegan incluso con la app cerrada.",
-    "Los títulos de las notificaciones muestran el nombre natural real de tu rutina (sin códigos internos).",
-    "Incluye respuesta directa estilo WhatsApp y actualización OTA in-app."
+    "El punto naranja en el perfil del alumno ahora refleja exactamente los mensajes sin leer y se actualiza en vivo junto al contador de Mensajes."
   ]
 }

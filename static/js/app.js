@@ -417,6 +417,7 @@
           if (state.tab === 'messages' || state.tab === 'today' || state.tab === 'alerts' || state.tab === 'panel') {
             renderView();
           }
+          syncUnreadBadgesInPlace();
         }
       } catch (_) {}
     }, 8000);
@@ -522,7 +523,39 @@
 
   function totalTopDot() {
     if (!state.user) return false;
-    return unreadCount() + unreadChatCount() > 0;
+    return state.user.role === 'coach'
+      ? unreadCount() + unreadChatCount() > 0
+      : unreadChatCount() > 0;
+  }
+
+  function syncUnreadBadgesInPlace() {
+    const btn = document.getElementById('mobileProfileBtn');
+    if (btn) {
+      let dot = btn.querySelector('.status-dot.dot-accent');
+      if (totalTopDot() && !dot) {
+        dot = document.createElement('span');
+        dot.className = 'status-dot dot-accent';
+        dot.style.cssText = 'position:absolute;top:2px;right:4px;';
+        btn.prepend(dot);
+      } else if (!totalTopDot() && dot) {
+        dot.remove();
+      }
+    }
+    const msgItem = document.querySelector('#profilePopover [data-tab="messages"]');
+    if (msgItem) {
+      const c = unreadChatCount();
+      let pill = msgItem.querySelector('.count-pill');
+      if (c > 0) {
+        if (!pill) {
+          pill = document.createElement('span');
+          pill.className = 'count-pill';
+          msgItem.appendChild(pill);
+        }
+        pill.textContent = String(c);
+      } else if (pill) {
+        pill.remove();
+      }
+    }
   }
 
   function profileMenuItems() {
