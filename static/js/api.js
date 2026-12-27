@@ -111,7 +111,8 @@ window.ProfitAPI = (function () {
   async function init() {
     try {
       const res = await fetch('/api/health', { cache: 'no-store' });
-      useRustBackend = res.ok;
+      const ct = res.headers.get('content-type') || '';
+      useRustBackend = res.ok && ct.includes('application/json');
     } catch (_) {
       useRustBackend = false;
     }
