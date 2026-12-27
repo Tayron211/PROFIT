@@ -3933,6 +3933,35 @@ html.is-splash-active #welcomeMount {
   }
 }
 
+/* Desktop (>=992px): keep inline mini-player cleanly inside the left wing so it never collides with centered nav pills */
+@media (min-width: 992px) {
+  .topbar-brand-slot {
+    max-width: min(310px, calc(50% - 175px));
+  }
+  .topbar-brand-player {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .topbar-mp-open {
+    max-width: none;
+    flex: 0 0 auto;
+  }
+  .topbar-mp-title {
+    display: none;
+  }
+  .topbar-mp-controls {
+    position: static;
+    transform: none;
+    flex: 0 0 auto;
+    margin-left: 2px;
+  }
+  .topbar-mp-ctrl.is-close {
+    margin-left: auto;
+  }
+}
+
 /* Keep long song names cleanly inside queue cards */
 .music-queue-item {
   overflow: hidden;
