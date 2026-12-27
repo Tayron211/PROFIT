@@ -470,8 +470,24 @@ export async function onRequest(context) {
       return json(publicUser(created), 201);
     }
 
-    // 9. Asignar rutina (solo Coach)
-    if (path === '/api/assignments' && method === 'POST') {
+    // 8b. Eliminar alumno (solo Coach)
+    const delClientMatch = path.match(/^\/api\/clients\/([^/]+)$/);
+    if (delClientMatch && method === 'DELETE') {
+      if (session.role !== 'coach') {
+        return json({ error: 'Solo el entrenador puede eliminar alumnos' }, 403);
+      }
+      const targetId = decodeURIComponent(delClientMatch[1]);
+      if (targetId === session.user_id) {
+        return json({ error: 'No puedes eliminar tu propia cuenta de entrenador' }, 400);
+      }
+      await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(targetId).run();
+      await db.prepare('DELETE FROM assignments WHERE student_id = ?').bind(targetId).run();
+      await db.prepare('DELETE FROM users WHERE id = ?').bind(targetId).run();
+      return json({ ok: true });
+    }
+
+    // 9. Asignar rutina (solo Coach) — soporta /api/assign y /api/assignments
+    if ((path === '/api/assign' || path === '/api/assignments') && method === 'POST') {
       if (session.role !== 'coach') {
         return json({ error: 'Solo el entrenador puede asignar rutinas' }, 403);
       }
@@ -479,31 +495,38 @@ export async function onRequest(context) {
       if (!body || !body.student_id || !body.routine_id) {
         return json({ error: 'Alumno y rutina son obligatorios' }, 400);
       }
+      const student = await db.prepare('SELECT id, name FROM users WHERE id = ?').bind(body.student_id).first();
+      if (!student) return json({ error: 'Alumno no encontrado' }, 404);
       const id = uid('asg');
       const now = new Date().toISOString();
+      const dateStr = String(body.assigned_date || body.date || now.slice(0, 10));
       await db
         .prepare(
           `INSERT INTO assignments (id, student_id, routine_id, date, coach_note, status, progress_json, created_at)
            VALUES (?, ?, ?, ?, ?, 'pending', '{}', ?)`
         )
-        .bind(id, body.student_id, body.routine_id, String(body.date || now.slice(0, 10)), String(body.coach_note || ''), now)
+        .bind(id, body.student_id, body.routine_id, dateStr, String(body.coach_note || ''), now)
         .run();
 
       const row = await db.prepare('SELECT * FROM assignments WHERE id = ?').bind(id).first();
-      return json(parseAssignment(row), 201);
+      const out = parseAssignment(row);
+      out.assigned_date = out.date;
+      out.student_name = student.name;
+      out.progress_pct = 0;
+      return json(out, 201);
     }
 
-    // 10. Completar rutina
+    // 10. Completar rutina — soporta /api/complete y /api/assignments/:id/complete
     const compMatch = path.match(/^\/api\/assignments\/([^/]+)\/complete$/);
-    if (compMatch && method === 'POST') {
-      const asgId = decodeURIComponent(compMatch[1]);
+    if ((path === '/api/complete' || compMatch) && method === 'POST') {
+      const body = (await readJson(request)) || {};
+      const asgId = compMatch ? decodeURIComponent(compMatch[1]) : String(body.assignment_id || '');
       const row = await db.prepare('SELECT * FROM assignments WHERE id = ?').bind(asgId).first();
       if (!row) return json({ error: 'Asignación no encontrada' }, 404);
       if (session.role !== 'coach' && row.student_id !== session.user_id) {
         return json({ error: 'No autorizado' }, 403);
       }
 
-      const body = await readJson(request) || {};
       const now = new Date().toISOString();
       await db
         .prepare("UPDATE assignments SET status = 'completed', progress_json = ?, completed_at = ? WHERE id = ?")
@@ -516,26 +539,44 @@ export async function onRequest(context) {
         .bind(now, row.student_id)
         .run();
 
+      const notifId = uid('ntf');
+      const notifBody = String(body.student_note || body.note || 'Sesión finalizada correctamente.');
       await db
         .prepare(
           'INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
         )
         .bind(
-          uid('ntf'),
+          notifId,
           row.student_id,
           'workout_completed',
           `${student?.name || 'Alumno'} completó su rutina`,
-          String(body.note || 'Sesión finalizada correctamente.'),
+          notifBody,
           now
         )
         .run();
 
-      const updated = await db.prepare('SELECT * FROM assignments WHERE id = ?').bind(asgId).first();
-      return json(parseAssignment(updated));
+      return json({
+        id: notifId,
+        assignment_id: asgId,
+        student_id: row.student_id,
+        student_name: student?.name || 'Alumno',
+        duration_min: Number(body.duration_min || 45),
+        total_volume_kg: Number(body.total_volume_kg || 0),
+        perceived_effort: Number(body.perceived_effort || 7),
+        student_note: notifBody,
+        completed_at: now,
+        read: false
+      });
     }
 
     // 11. Marcar notificaciones leídas (solo Coach)
-    if (path === '/api/notifications/read' && method === 'POST') {
+    const readOneMatch = path.match(/^\/api\/notifications\/([^/]+)\/read$/);
+    if (readOneMatch && method === 'POST') {
+      if (session.role !== 'coach') return json({ ok: true });
+      await db.prepare('UPDATE notifications SET read = 1 WHERE id = ?').bind(decodeURIComponent(readOneMatch[1])).run();
+      return json({ ok: true });
+    }
+    if ((path === '/api/notifications/read' || path === '/api/notifications/read-all') && method === 'POST') {
       if (session.role !== 'coach') return json({ ok: true });
       await db.prepare('UPDATE notifications SET read = 1').run();
       return json({ ok: true });
