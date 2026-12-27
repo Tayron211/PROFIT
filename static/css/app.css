@@ -2693,12 +2693,13 @@ button.quiet-chip-accent:hover {
 .splash-wordmark {
   display: flex;
   align-items: center;
-  gap: 0.08em;
+  gap: 0.04em;
   margin-top: 18px;
-  font-family: var(--font-display);
-  font-size: clamp(46px, 9vw, 68px);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: clamp(36px, 7.5vw, 56px);
   line-height: 1;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   animation: splashTrackingLock 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.55s both;
 }
 .splash-wordmark span {

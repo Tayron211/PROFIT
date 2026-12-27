@@ -119,7 +119,7 @@
                   <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="#f4f5f7"/>
                 </svg>
               </span>
-              <span class="brand-wordmark" style="color:#f5f5f2;">PROFIT</span>
+              <span class="brand-wordmark" style="color:#f5f5f2;">PROFI<span style="color:var(--accent);">T</span></span>
             </div>
           </header>
 
@@ -146,7 +146,7 @@
                     <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
                   </svg>
                 </span>
-                <span class="brand-wordmark" style="font-size:14px;">PROFIT</span>
+                <span class="brand-wordmark" style="font-size:14px;">PROFI<span style="color:var(--accent);">T</span></span>
               </div>
             </div>
 
@@ -496,7 +496,7 @@
               <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
             </svg>
           </span>
-          <span class="brand-wordmark" style="font-size:15px;">PROFIT</span>
+          <span class="brand-wordmark" style="font-size:15px;">PROFI<span style="color:var(--accent);">T</span></span>
         </div>
 
         <div class="profile-menu-wrap" id="mobileProfileMenu">
