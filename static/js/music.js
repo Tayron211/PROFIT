@@ -24,6 +24,7 @@ window.ProfitMusic = (function () {
     loop: false,
     shuffle: false,
     volume: 0.85,
+    searchQuery: '',
     spotifyUrl: localStorage.getItem(SPOTIFY_KEY) || 'https://open.spotify.com/playlist/37i9dQZF1DX76Wlfdnj7AP',
     ytUrl: localStorage.getItem(YT_KEY) || 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
     spotifyUser: null,
@@ -253,7 +254,35 @@ window.ProfitMusic = (function () {
   function notify() {
     updateMiniPill();
     syncHostLayout();
-    if (typeof uiCallback === 'function') uiCallback();
+    if (window.__profitOnMusicTab && typeof uiCallback === 'function') uiCallback();
+  }
+
+  function updateQueueDomOnly() {
+    if (!window.__profitOnMusicTab) return;
+    const listEl = document.getElementById('musicQueueList');
+    const countEl = document.getElementById('musicQueueCount');
+    if (listEl) {
+      const prevScroll = listEl.scrollTop;
+      listEl.innerHTML = buildQueueItemsHtml();
+      listEl.scrollTop = prevScroll;
+      bindQueueItemClicks(listEl);
+    }
+    if (countEl) {
+      const q = (state.searchQuery || '').trim().toLowerCase();
+      const total = state.tracks.length;
+      const shown = q
+        ? state.tracks.filter((t) => `${t.name} ${t.artist || ''}`.toLowerCase().includes(q)).length
+        : total;
+      countEl.textContent = q ? `${shown} / ${total} ${total === 1 ? 'pista' : 'pistas'}` : `${total} ${total === 1 ? 'pista' : 'pistas'}`;
+    }
+    const artTile = document.getElementById('musicArtTile');
+    const curTrack = state.tracks[state.index] || null;
+    if (artTile && curTrack && curTrack.cover) {
+      const existingImg = artTile.querySelector('img');
+      if (!existingImg || existingImg.getAttribute('src') !== curTrack.cover) {
+        artTile.innerHTML = `<img src="${curTrack.cover}" alt="${curTrack.name.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+      }
+    }
   }
 
   audio.addEventListener('play', () => {
@@ -438,7 +467,7 @@ window.ProfitMusic = (function () {
     if (wasEmpty) loadTrack(0, false);
     else notify();
 
-    // Extract ID3v2 metadata & cover art in the background without blocking UI
+    // Extract ID3v2 metadata & cover art in the background without blocking UI or flickering the whole page
     let updated = false;
     for (let i = 0; i < added.length; i++) {
       const { f, track } = added[i];
@@ -449,9 +478,10 @@ window.ProfitMusic = (function () {
         if (meta.artist) { track.artist = meta.artist; updated = true; }
         if (meta.cover) { track.cover = meta.cover; updated = true; }
       } catch (_) {}
-      if (updated && (i === 0 || (i + 1) % 6 === 0 || i === added.length - 1)) {
+      if (updated && (i === 0 || (i + 1) % 8 === 0 || i === added.length - 1)) {
         if (i === 0) updateMediaSession();
-        notify();
+        updateMiniPill();
+        updateQueueDomOnly();
         updated = false;
       }
     }
@@ -547,7 +577,7 @@ window.ProfitMusic = (function () {
 
     handleEl.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target.closest('button')) return;
+      if (e.target.closest('[data-no-drag]')) return;
       if (typeof canDragFn === 'function' && !canDragFn()) return;
       const rect = el.getBoundingClientRect();
       dragging = true;
@@ -564,7 +594,7 @@ window.ProfitMusic = (function () {
       if (!dragging) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
       if (!moved) return;
       const rect = el.getBoundingClientRect();
       const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
@@ -582,6 +612,8 @@ window.ProfitMusic = (function () {
       dragging = false;
       el.classList.remove('is-dragging');
       if (moved) {
+        el.dataset.justDragged = '1';
+        setTimeout(() => { delete el.dataset.justDragged; }, 120);
         const rect = el.getBoundingClientRect();
         try {
           localStorage.setItem(MINI_POS_KEY, JSON.stringify({ left: Math.round(rect.left), top: Math.round(rect.top) }));
@@ -608,7 +640,7 @@ window.ProfitMusic = (function () {
           <span class="pmh-dot" id="pmhDot"></span>
           <span class="pmh-label text-truncate" id="pmhLabel">Música</span>
         </div>
-        <div class="pmh-actions">
+        <div class="pmh-actions" data-no-drag>
           <div class="pmh-yt-ctrls" id="pmhYtCtrls" hidden>
             <button type="button" class="pmh-btn" id="pmhYtPrev" aria-label="Anterior" title="Anterior">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
@@ -842,7 +874,14 @@ window.ProfitMusic = (function () {
       document.body.appendChild(pill);
     }
     pill.innerHTML = `
-      <button type="button" class="mini-music-open" id="miniMusicOpenBtn" title="Abrir reproductor">
+      <span class="pmh-grip" title="Arrastra para mover" aria-hidden="true" style="cursor:grab;margin-right:-2px;">
+        <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor">
+          <circle cx="3" cy="2.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/>
+          <circle cx="3" cy="6" r="1.1"/><circle cx="8" cy="6" r="1.1"/>
+          <circle cx="3" cy="9.5" r="1.1"/><circle cx="8" cy="9.5" r="1.1"/>
+        </svg>
+      </span>
+      <button type="button" class="mini-music-open" id="miniMusicOpenBtn" title="Arrastra para mover o toca para abrir">
         ${
           t.cover
             ? `<img src="${t.cover}" alt="" style="width:26px;height:26px;border-radius:7px;object-fit:cover;flex-shrink:0;" />`
@@ -850,7 +889,7 @@ window.ProfitMusic = (function () {
         }
         <span class="text-truncate fw-medium" style="max-width:130px;font-size:12.5px;">${t.name.replace(/</g, '&lt;')}</span>
       </button>
-      <div class="d-flex align-items-center gap-1 flex-shrink-0">
+      <div class="d-flex align-items-center gap-1 flex-shrink-0" data-no-drag>
         <button type="button" class="mini-music-ctrl" id="miniMusicPrevBtn" aria-label="Anterior">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
         </button>
@@ -867,7 +906,8 @@ window.ProfitMusic = (function () {
         </button>
       </div>
     `;
-    pill.querySelector('#miniMusicOpenBtn')?.addEventListener('click', () => {
+    pill.querySelector('#miniMusicOpenBtn')?.addEventListener('click', (e) => {
+      if (pill.dataset.justDragged === '1') { e.preventDefault(); return; }
       state.source = 'local';
       localStorage.setItem(SOURCE_KEY, 'local');
       if (typeof onOpenMusicTab === 'function') onOpenMusicTab();
@@ -883,6 +923,45 @@ window.ProfitMusic = (function () {
     });
     attachMiniDrag(pill, pill, () => true);
     applyClampedMiniPos(pill);
+  }
+
+  function buildQueueItemsHtml() {
+    if (!state.tracks.length) {
+      return '<div class="text-muted-c text-center py-5">Pulsa <strong>Música</strong> para cargar tu carpeta de canciones.</div>';
+    }
+    const q = (state.searchQuery || '').trim().toLowerCase();
+    const matches = state.tracks
+      .map((t, idx) => ({ t, idx }))
+      .filter(({ t }) => !q || `${t.name} ${t.artist || ''}`.toLowerCase().includes(q));
+    if (!matches.length) {
+      return '<div class="text-muted-c text-center py-5">No se encontraron canciones para esa búsqueda.</div>';
+    }
+    return matches
+      .map(
+        ({ t, idx }) => `
+      <button type="button" class="glass-subcard music-queue-item p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);flex-shrink:0;${idx === state.index ? 'background:var(--accent-soft);border:1px solid var(--accent-border)!important;' : ''}" data-music-idx="${idx}">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          ${
+            t.cover
+              ? `<img src="${t.cover}" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex-shrink:0;" />`
+              : `<span class="font-mono-num text-muted-c d-inline-flex align-items-center justify-content-center" style="font-size:11px;width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${idx + 1}</span>`
+          }
+          <div class="min-w-0">
+            <div class="fw-medium text-truncate" style="font-size:13.5px;">${t.name.replace(/</g, '&lt;')}</div>
+            <div class="text-muted-c text-truncate" style="font-size:11.5px;">${(t.artist || '').replace(/</g, '&lt;')}</div>
+          </div>
+        </div>
+        <span class="quiet-chip flex-shrink-0 ${idx === state.index ? 'quiet-chip-accent' : ''}" style="font-size:11px;">${idx === state.index && state.playing ? 'Sonando' : 'Reproducir'}</span>
+      </button>
+    `
+      )
+      .join('');
+  }
+
+  function bindQueueItemClicks(root) {
+    (root || document).querySelectorAll('[data-music-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => loadTrack(Number(btn.dataset.musicIdx), true));
+    });
   }
 
   function renderView() {
@@ -911,7 +990,7 @@ window.ProfitMusic = (function () {
           <div class="row g-3">
             <div class="col-lg-5">
               <div class="glass-card p-4 h-100 d-flex flex-column align-items-center text-center justify-content-between gap-3">
-                <div class="music-art-tile ${state.playing ? 'is-playing' : ''}" style="overflow:hidden;">
+                <div class="music-art-tile ${state.playing ? 'is-playing' : ''}" id="musicArtTile" style="overflow:hidden;">
                   ${
                     curTrack && curTrack.cover
                       ? `<img src="${curTrack.cover}" alt="${curTrack.name.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;display:block;" />`
@@ -965,34 +1044,20 @@ window.ProfitMusic = (function () {
             </div>
 
             <div class="col-lg-7">
-              <div class="glass-card p-3 p-md-4 h-100">
-                <div class="d-flex align-items-center justify-content-between mb-3">
+              <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between mb-2">
                   <h2 class="fs-6 fw-medium m-0">Cola de reproducción</h2>
-                  <span class="font-mono-num text-muted-c" style="font-size:12px;">${state.tracks.length} ${state.tracks.length === 1 ? 'pista' : 'pistas'}</span>
+                  <span class="font-mono-num text-muted-c" id="musicQueueCount" style="font-size:12px;">${state.tracks.length} ${state.tracks.length === 1 ? 'pista' : 'pistas'}</span>
                 </div>
-                <div class="d-flex flex-column gap-2" style="max-height:310px;overflow-y:auto;">
-                  ${
-                    state.tracks
-                      .map(
-                        (t, idx) => `
-                      <button type="button" class="glass-subcard p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);${idx === state.index ? 'background:var(--accent-soft);border:1px solid var(--accent-border)!important;' : ''}" data-music-idx="${idx}">
-                        <div class="d-flex align-items-center gap-2 min-w-0">
-                          ${
-                            t.cover
-                              ? `<img src="${t.cover}" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex-shrink:0;" />`
-                              : `<span class="font-mono-num text-muted-c d-inline-flex align-items-center justify-content-center" style="font-size:11px;width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${idx + 1}</span>`
-                          }
-                          <div class="min-w-0">
-                            <div class="fw-medium text-truncate" style="font-size:13.5px;">${t.name.replace(/</g, '&lt;')}</div>
-                            <div class="text-muted-c text-truncate" style="font-size:11.5px;">${(t.artist || '').replace(/</g, '&lt;')}</div>
-                          </div>
-                        </div>
-                        <span class="quiet-chip ${idx === state.index ? 'quiet-chip-accent' : ''}" style="font-size:11px;">${idx === state.index && state.playing ? 'Sonando' : 'Reproducir'}</span>
-                      </button>
-                    `
-                      )
-                      .join('') || '<div class="text-muted-c text-center py-5">Pulsa <strong>Música</strong> para cargar tu carpeta de canciones.</div>'
-                  }
+                <div class="position-relative mb-3">
+                  <i data-lucide="search" style="width:14px;height:14px;position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none;"></i>
+                  <input type="search" id="musicSearchInput" class="form-control form-control-glass" style="padding-left:34px;padding-right:34px;height:36px;font-size:13px;" placeholder="Buscar canción o artista..." value="${(state.searchQuery || '').replace(/"/g, '&quot;')}" autocomplete="off" />
+                  <button type="button" id="musicSearchClear" class="btn border-0 p-0 ${state.searchQuery ? '' : 'd-none'}" aria-label="Limpiar búsqueda" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);background:transparent;">
+                    <i data-lucide="x" style="width:14px;height:14px;"></i>
+                  </button>
+                </div>
+                <div class="music-queue-list" id="musicQueueList">
+                  ${buildQueueItemsHtml()}
                 </div>
               </div>
             </div>
@@ -1116,9 +1181,24 @@ window.ProfitMusic = (function () {
       addLocalFiles(e.target.files);
       e.target.value = '';
     });
-    document.querySelectorAll('[data-music-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => loadTrack(Number(btn.dataset.musicIdx), true));
-    });
+    bindQueueItemClicks(document.getElementById('musicQueueList'));
+    const searchInp = document.getElementById('musicSearchInput');
+    const searchClr = document.getElementById('musicSearchClear');
+    if (searchInp) {
+      searchInp.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value || '';
+        if (searchClr) searchClr.classList.toggle('d-none', !state.searchQuery);
+        updateQueueDomOnly();
+      });
+    }
+    if (searchClr) {
+      searchClr.addEventListener('click', () => {
+        state.searchQuery = '';
+        if (searchInp) { searchInp.value = ''; searchInp.focus(); }
+        searchClr.classList.add('d-none');
+        updateQueueDomOnly();
+      });
+    }
     document.getElementById('spotifyLoginBtn')?.addEventListener('click', loginSpotify);
     document.getElementById('spotifyLogoutBtn')?.addEventListener('click', logoutSpotify);
     document.querySelectorAll('[data-sp-pl]').forEach((btn) => {

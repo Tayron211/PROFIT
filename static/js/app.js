@@ -376,7 +376,6 @@
           if (state.tab === 'messages' || state.tab === 'today' || state.tab === 'alerts' || state.tab === 'panel') {
             renderView();
           }
-          renderAppShell();
         }
       } catch (_) {}
     }, 8000);

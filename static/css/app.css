@@ -2658,6 +2658,20 @@ button.quiet-chip-accent:hover {
   accent-color: var(--accent);
   cursor: pointer;
 }
+.music-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.music-queue-item {
+  flex: 0 0 auto;
+}
 @media (min-width: 992px) {
   .mini-music-pill { bottom: 24px; }
 }
