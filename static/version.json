@@ -1,10 +1,11 @@
 {
-  "version": "3.9.4",
-  "apkVersion": "3.9.4",
+  "version": "3.9.5",
+  "apkVersion": "3.9.5",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.9.4 · Ajuste exacto del chat con teclado Android",
+  "title": "PROFIT APK v3.9.5 · Teclado Android (IME Insets) reparado",
   "highlights": [
-    "La altura del chat de alumnos ahora se calcula en píxeles reales con visualViewport para quedar siempre sobre la barra y subir exactamente encima del teclado."
+    "Se agregó WindowInsets.Type.ime() en MainActivity.java para que Android 11–16 ajuste correctamente el WebView encima del teclado.",
+    "El campo de texto del chat sube limpiamente sobre el teclado en toda la app."
   ]
 }
