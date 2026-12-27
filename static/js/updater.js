@@ -171,6 +171,27 @@ window.ProfitUpdater = (function () {
     });
   }
 
+  function isAndroidApk() {
+    return Boolean(window.ProfitAndroid) || (navigator.userAgent && navigator.userAgent.includes('PROFIT-Android-APK/'));
+  }
+
+  async function silentWebRefresh(version) {
+    try {
+      localStorage.setItem(VER_KEY, version);
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update()));
+      }
+    } catch (_) {}
+    const url = new URL(window.location.href);
+    url.searchParams.set('ota', String(Date.now()));
+    window.location.replace(url.toString());
+  }
+
   async function checkForUpdate(forceShow = false) {
     const remote = await fetchRemoteVersion();
     if (!remote) return;
@@ -180,6 +201,14 @@ window.ProfitUpdater = (function () {
       localStorage.setItem(VER_KEY, remote.version);
       return;
     }
+    // Web / Escritorio: actualización silenciosa automática SIN ventana modal
+    if (!isAndroidApk() && !forceShow) {
+      if (remote.version !== current) {
+        await silentWebRefresh(remote.version);
+      }
+      return;
+    }
+    // Android APK: sí muestra ventana OTA con log de novedades
     if (forceShow || apkNeeds || (remote.version !== current && sessionStorage.getItem(DISMISS_KEY) !== remote.version)) {
       showUpdateModal(remote);
     }

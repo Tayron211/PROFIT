@@ -1,10 +1,11 @@
 {
-  "version": "3.0.2",
+  "version": "3.0.3",
   "apkVersion": "3.0.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Espaciado superior más nítido en móvil",
+  "title": "Actualizaciones OTA solo en Android APK",
   "highlights": [
-    "Los títulos de cada sección ahora quedan más abajo y 100% nítidos sin tocar el degradado superior."
+    "En escritorio/web las actualizaciones ahora se aplican solas en segundo plano sin mostrar ventana.",
+    "La ventana OTA con log de novedades queda exclusiva para la APK de Android."
   ]
 }
