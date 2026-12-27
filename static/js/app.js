@@ -2746,6 +2746,15 @@
         sub: `${r.home ? 'Sin máquinas' : 'Gimnasio'} · ${r.duration_min} min`
       }))
     });
+    window.ProfitUI.renderSelect(document.getElementById('customRtLevelMount'), {
+      id: 'customRtLevel',
+      value: 'Intermedio',
+      options: [
+        { value: 'Principiante', label: 'Principiante' },
+        { value: 'Intermedio', label: 'Intermedio' },
+        { value: 'Avanzado', label: 'Avanzado' }
+      ]
+    });
     window.ProfitUI.renderDatePicker(document.getElementById('assignDateMount'), {
       id: 'assignDate',
       value: new Date().toISOString().slice(0, 10)

@@ -1,8 +1,8 @@
 {
-  "version": "2.3.2",
+  "version": "2.3.3",
   "date": "2026-12-27",
-  "title": "Fix selector Personalizado / Plantilla",
+  "title": "Selector de nivel Liquid Glass",
   "highlights": [
-    "Se corrigió la altura del interruptor Personalizado | Plantilla en el modal de asignar plan."
+    "El selector de Nivel en el plan personalizado ahora usa el diseño Liquid Glass acorde a toda la plataforma."
   ]
 }
