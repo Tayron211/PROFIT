@@ -1,9 +1,8 @@
 {
-  "version": "2.2.4",
+  "version": "2.2.5",
   "date": "2026-12-27",
-  "title": "Mini-reproductor solo cuando activas música",
+  "title": "Splash screen más limpio",
   "highlights": [
-    "Los mini-reproductores de Local, Spotify y YouTube ahora solo aparecen después de que inicias o cargas música activamente.",
-    "Entrar a la pestaña Música o tener canciones guardadas ya no abre el reproductor flotante sin tu acción."
+    "Se eliminaron los anillos circulares del splash screen en la apertura."
   ]
 }
