@@ -404,10 +404,28 @@ body::before {
 [data-theme="light"] .login-card-flat-glass .section-label { color: #475569; }
 [data-theme="light"] .login-card-flat-glass .text-muted-c { color: #64748b; }
 [data-theme="light"] .login-card-flat-glass .welcome-back-btn { color: #475569; }
+.login-card-flat-glass .form-control-glass {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f4f5f7;
+}
+.login-card-flat-glass .form-control-glass::placeholder { color: rgba(244, 245, 247, 0.52); }
+.login-card-flat-glass .form-control-glass:focus {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(232, 106, 58, 0.65);
+}
+
 [data-theme="light"] .login-card-flat-glass .form-control-glass {
   background: rgba(15, 23, 42, 0.045);
-  border-color: rgba(15, 23, 42, 0.14);
+  border-color: rgba(15, 23, 42, 0.16);
   color: #0f172a;
+}
+[data-theme="light"] .login-card-flat-glass .form-control-glass::placeholder {
+  color: #64748b;
+}
+[data-theme="light"] .login-card-flat-glass .form-control-glass:focus {
+  background: #ffffff;
+  border-color: var(--accent);
 }
 [data-theme="light"] .login-card-flat-glass .ios-segmented {
   background: rgba(15, 23, 42, 0.06);
@@ -415,16 +433,23 @@ body::before {
 }
 [data-theme="light"] .login-card-flat-glass .ios-seg-btn { color: #475569; }
 [data-theme="light"] .login-card-flat-glass .ios-seg-btn.active { color: #ffffff; }
-.login-card-flat-glass .form-control-glass {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #f5f5f2;
+
+/* Password visibility eye toggle */
+.pw-toggle-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  padding: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-.login-card-flat-glass .form-control-glass::placeholder { color: rgba(245, 245, 242, 0.42); }
-.login-card-flat-glass .form-control-glass:focus {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(232, 106, 58, 0.55);
-}
+.pw-toggle-btn:hover { color: var(--text-primary); }
 
 @keyframes loginCardIn {
   from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.97); }

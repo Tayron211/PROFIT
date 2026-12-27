@@ -166,7 +166,10 @@
               </div>
               <div>
                 <label for="loginPassword" class="section-label">Contraseña</label>
-                <input type="password" id="loginPassword" class="form-control form-control-glass w-100" placeholder="••••••••" autocomplete="current-password" required />
+                <div class="position-relative">
+                  <input type="password" id="loginPassword" class="form-control form-control-glass w-100 pe-5" placeholder="••••••••" autocomplete="current-password" required />
+                  <button type="button" class="pw-toggle-btn" data-toggle-pw="loginPassword" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
+                </div>
               </div>
               <div id="loginError" class="d-none p-2 px-3 rounded" style="background: var(--danger-soft); color: #fecaca; font-size: 12px; border: 1px solid rgba(248,113,113,0.35);"></div>
               <button type="submit" class="btn-glass-accent w-100 mt-1" style="height: 44px; border-radius: 12px;">Entrar</button>
@@ -183,7 +186,10 @@
               </div>
               <div>
                 <label for="regPassword" class="section-label">Contraseña (mín. 6 caracteres)</label>
-                <input type="password" id="regPassword" class="form-control form-control-glass w-100" placeholder="••••••••" minlength="6" autocomplete="new-password" required />
+                <div class="position-relative">
+                  <input type="password" id="regPassword" class="form-control form-control-glass w-100 pe-5" placeholder="••••••••" minlength="6" autocomplete="new-password" required />
+                  <button type="button" class="pw-toggle-btn" data-toggle-pw="regPassword" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
+                </div>
               </div>
               <div id="regError" class="d-none p-2 px-3 rounded" style="background: var(--danger-soft); color: #fecaca; font-size: 12px; border: 1px solid rgba(248,113,113,0.35);"></div>
               <button type="submit" class="btn-glass-accent w-100 mt-2" style="height: 44px; border-radius: 12px;">Crear mi cuenta</button>
@@ -205,6 +211,17 @@
     document.getElementById('backToWelcomeBtn')?.addEventListener('click', () => {
       scene?.classList.remove('is-login');
       history.replaceState(null, '', '#/inicio');
+    });
+
+    document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.dataset.togglePw);
+        if (!inp) return;
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" style="width:16px;height:16px;"></i>`;
+        if (window.lucide) window.lucide.createIcons();
+      });
     });
 
     const authSeg = document.getElementById('authModeSeg');
