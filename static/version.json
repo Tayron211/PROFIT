@@ -1,11 +1,10 @@
 {
-  "version": "3.9.3",
-  "apkVersion": "3.9.3",
+  "version": "3.9.4",
+  "apkVersion": "3.9.4",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.9.3 · Chat del alumno sobre la barra y teclado",
+  "title": "PROFIT APK v3.9.4 · Ajuste exacto del chat con teclado Android",
   "highlights": [
-    "La ventana de chat de los alumnos queda siempre por encima de la barra de navegación inferior.",
-    "Al tocar el campo de texto para escribir, la barra inferior se oculta suavemente y el chat sube junto con el teclado mostrando el último mensaje."
+    "La altura del chat de alumnos ahora se calcula en píxeles reales con visualViewport para quedar siempre sobre la barra y subir exactamente encima del teclado."
   ]
 }

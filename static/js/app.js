@@ -3250,21 +3250,33 @@
 
     const kbInput = document.getElementById('chatTextInput');
     if (kbInput) {
+      const chatCard = kbInput.closest('.glass-card');
+      const fitToKeyboard = () => {
+        if (!chatCard || !document.body.classList.contains('is-kb-open')) return;
+        const vv = window.visualViewport;
+        const vh = vv ? vv.height : window.innerHeight;
+        const top = chatCard.getBoundingClientRect().top;
+        const nextH = Math.max(190, Math.round(vh - top - 10));
+        chatCard.style.height = `${nextH}px`;
+        const tb = document.getElementById('chatThreadBox');
+        if (tb) tb.scrollTop = tb.scrollHeight;
+      };
       kbInput.addEventListener('focus', () => {
         document.body.classList.add('is-kb-open');
-        setTimeout(() => {
-          const tb = document.getElementById('chatThreadBox');
-          if (tb) tb.scrollTop = tb.scrollHeight;
-          kbInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 220);
+        setTimeout(fitToKeyboard, 120);
+        setTimeout(fitToKeyboard, 320);
       });
       kbInput.addEventListener('blur', () => {
         setTimeout(() => {
           if (document.activeElement?.id !== 'chatTextInput') {
             document.body.classList.remove('is-kb-open');
+            if (chatCard) chatCard.style.height = '';
           }
         }, 120);
       });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitToKeyboard);
+      }
     }
 
     document.querySelectorAll('[data-chat-peer]').forEach((btn) => {

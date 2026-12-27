@@ -3662,20 +3662,17 @@ html.is-apk-v2-insets .app-main {
 }
 @media (max-width: 991.98px) {
   .chat-shell-student .col-md-8 > .glass-card {
-    height: calc(100dvh - 235px);
-    min-height: 320px;
+    height: calc(100dvh - 268px);
+    min-height: 280px;
   }
   /* Hide bottom nav while soft keyboard is open so chat input sits right above the keyboard */
   body.is-kb-open .mobile-bottom-nav {
     opacity: 0 !important;
-    transform: translateX(-50%) translateY(120%) !important;
+    transform: translateX(-50%) translateY(140%) !important;
     pointer-events: none !important;
   }
   body.is-kb-open .app-main {
-    padding-bottom: 12px !important;
-  }
-  body.is-kb-open .chat-shell-student .col-md-8 > .glass-card {
-    height: calc(100dvh - 155px);
+    padding-bottom: 8px !important;
   }
 }
 
