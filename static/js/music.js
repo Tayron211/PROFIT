@@ -1304,9 +1304,30 @@ window.ProfitMusic = (function () {
       observeSlot(slot);
     } else if (state.embed.userActivated) {
       observeSlot(null);
-      hostEl.removeAttribute('style');
-      hostEl.className = `pmh-host is-mini is-${state.embed.type}${state.embed.minimized ? ' is-minimized' : ''}`;
-      applyClampedMiniPos(hostEl);
+      const tbSlot = document.getElementById('topbarBrandSlot');
+      if (state.embed.type === 'spotify' && tbSlot) {
+        const tbRect = tbSlot.getBoundingClientRect();
+        const isDesktop = window.innerWidth >= 992;
+        const maxVisualW = isDesktop
+          ? Math.max(200, Math.min(300, tbRect.width - 28))
+          : Math.max(170, Math.min(250, tbRect.width - 28));
+        const scale = Math.min(0.68, Math.max(0.54, (tbRect.height || 46) / 80));
+        const visualH = 80 * scale;
+        const rawW = Math.round(maxVisualW / scale);
+        hostEl.className = 'pmh-host is-docked-topbar is-spotify';
+        hostEl.style.top = `${Math.round(tbRect.top + (tbRect.height - visualH) / 2)}px`;
+        hostEl.style.left = `${Math.round(tbRect.left)}px`;
+        hostEl.style.width = `${rawW}px`;
+        hostEl.style.height = '80px';
+        hostEl.style.transform = `scale(${scale.toFixed(3)})`;
+        hostEl.style.transformOrigin = 'top left';
+        hostEl.style.right = 'auto';
+        hostEl.style.bottom = 'auto';
+      } else {
+        hostEl.removeAttribute('style');
+        hostEl.className = `pmh-host is-mini is-${state.embed.type}${state.embed.minimized ? ' is-minimized' : ''}`;
+        applyClampedMiniPos(hostEl);
+      }
     } else {
       observeSlot(null);
       hostEl.className = 'pmh-host is-hidden';
@@ -1384,6 +1405,24 @@ window.ProfitMusic = (function () {
     } else {
       const label = state.embed.type === 'spotify' ? 'Spotify' : 'YouTube Music';
       const isYt = state.embed.type === 'youtube';
+      const isSp = state.embed.type === 'spotify';
+      const onMusicTab = Boolean(window.__profitOnMusicTab && state.source === state.embed.type);
+      if (isSp && !onMusicTab) {
+        // When Spotify iframe is docked inside the topbar, keep only the close button visible
+        inlineEl.innerHTML = `
+          <div style="flex:1 1 auto;"></div>
+          <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener Spotify" title="Cerrar Spotify">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        `;
+        inlineEl.querySelector('#tbMpCloseBtn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeEmbed();
+          updateMiniPill();
+        });
+        slot.classList.add('has-music-playing');
+        return;
+      }
       inlineEl.innerHTML = `
         <button type="button" class="topbar-mp-open" id="tbMpOpenBtn" title="Abrir ${label}">
           <span class="topbar-mp-thumb"><span class="status-dot ${isYt && !state.embed.ytPlaying ? '' : 'dot-accent'}" style="${isYt && !state.embed.ytPlaying ? 'background:var(--text-muted);' : ''}"></span></span>

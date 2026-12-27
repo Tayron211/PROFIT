@@ -4027,6 +4027,33 @@ html.is-splash-active #welcomeMount {
   animation: musicViewIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
+
+/* Docked compact Spotify player right inside the topbar (player only, zero extra chrome) */
+.pmh-host.is-docked-topbar {
+  position: fixed !important;
+  z-index: 1045 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: hidden !important;
+  transition: opacity 260ms ease !important;
+}
+.pmh-host.is-docked-topbar .pmh-head {
+  display: none !important;
+}
+.pmh-host.is-docked-topbar .pmh-body,
+.pmh-host.is-docked-topbar iframe {
+  width: 100% !important;
+  height: 80px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  display: block !important;
+}
 @keyframes musicViewIn {
   from {
     opacity: 0;
