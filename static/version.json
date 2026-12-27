@@ -1,10 +1,11 @@
 {
-  "version": "3.1.7",
+  "version": "3.1.8",
   "apkVersion": "3.1.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Animaciones fluidas en todas las barras de progreso",
+  "title": "Fix logo del splash screen y barra superior APK",
   "highlights": [
-    "Todas las barras de progreso ahora se llenan con transición elástica suave y brillo sutil al completar actividades."
+    "Se corrigió el recorte del logo PROFIT en el splash screen de Android (eliminado clip-path en SVG).",
+    "La barra superior del logo y usuario se subió ligeramente en el APK."
   ]
 }
