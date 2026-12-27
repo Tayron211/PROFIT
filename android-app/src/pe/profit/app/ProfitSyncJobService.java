@@ -28,20 +28,35 @@ import java.util.Set;
 
 public class ProfitSyncJobService extends JobService {
     public static final int JOB_ID = 7701;
+    public static final int JOB_ID_FALLBACK = 7702;
 
     public static void schedule(Context ctx) {
+        scheduleNextQuick(ctx, 20_000L);
+        schedulePeriodicFallback(ctx);
+    }
+
+    public static void scheduleNextQuick(Context ctx, long delayMs) {
         try {
             JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js == null) return;
             ComponentName cn = new ComponentName(ctx, ProfitSyncJobService.class);
             JobInfo.Builder b = new JobInfo.Builder(JOB_ID, cn)
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPersisted(true);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                b.setPeriodic(15 * 60 * 1000L);
-            } else {
-                b.setPeriodic(15 * 60 * 1000L);
-            }
+                    .setMinimumLatency(Math.max(10_000L, delayMs))
+                    .setOverrideDeadline(Math.max(30_000L, delayMs + 25_000L));
+            js.schedule(b.build());
+        } catch (Exception ignored) {}
+    }
+
+    private static void schedulePeriodicFallback(Context ctx) {
+        try {
+            JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js == null) return;
+            ComponentName cn = new ComponentName(ctx, ProfitSyncJobService.class);
+            JobInfo.Builder b = new JobInfo.Builder(JOB_ID_FALLBACK, cn)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPersisted(true)
+                    .setPeriodic(15 * 60 * 1000L);
             js.schedule(b.build());
         } catch (Exception ignored) {}
     }
@@ -52,6 +67,8 @@ public class ProfitSyncJobService extends JobService {
             try {
                 checkUpdates(this);
             } finally {
+                // Re-chain a quick background check (20-45s) with zero permanent notification
+                scheduleNextQuick(this, 20_000L);
                 jobFinished(params, false);
             }
         }).start();
