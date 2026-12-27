@@ -377,18 +377,44 @@ body::before {
   width: 100%;
   max-width: 410px;
   padding: 36px 32px;
-  border-radius: 22px;
-  background: rgba(16, 18, 20, 0.56);
-  backdrop-filter: blur(28px) saturate(155%);
-  -webkit-backdrop-filter: blur(28px) saturate(155%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: rgba(18, 20, 26, 0.72);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: none;
-  color: #f5f5f2;
+  color: var(--text-primary);
   animation: loginCardIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.login-card-flat-glass .section-label { color: rgba(245, 245, 242, 0.68); }
-.login-card-flat-glass .text-muted-c { color: rgba(245, 245, 242, 0.58); }
+.login-card-flat-glass .section-label { color: rgba(245, 245, 242, 0.76); }
+.login-card-flat-glass .text-muted-c { color: rgba(245, 245, 242, 0.64); }
+.login-card-flat-glass .ios-segmented {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+.login-card-flat-glass .ios-seg-btn { color: rgba(244, 245, 247, 0.76); }
+.login-card-flat-glass .ios-seg-btn.active { color: #ffffff; }
+
+[data-theme="light"] .login-card-flat-glass {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(15, 23, 42, 0.10);
+  color: #0f172a;
+}
+[data-theme="light"] .login-card-flat-glass .section-label { color: #475569; }
+[data-theme="light"] .login-card-flat-glass .text-muted-c { color: #64748b; }
+[data-theme="light"] .login-card-flat-glass .welcome-back-btn { color: #475569; }
+[data-theme="light"] .login-card-flat-glass .form-control-glass {
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+[data-theme="light"] .login-card-flat-glass .ios-segmented {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.10);
+}
+[data-theme="light"] .login-card-flat-glass .ios-seg-btn { color: #475569; }
+[data-theme="light"] .login-card-flat-glass .ios-seg-btn.active { color: #ffffff; }
 .login-card-flat-glass .form-control-glass {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.14);

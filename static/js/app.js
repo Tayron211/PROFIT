@@ -143,14 +143,14 @@
                 <span class="brand-mark" style="width:30px;height:24px;" aria-hidden="true">
                   <svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/>
-                    <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="#f4f5f7"/>
+                    <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
                   </svg>
                 </span>
-                <span class="brand-wordmark" style="color:#f5f5f2;font-size:14px;">PROFIT</span>
+                <span class="brand-wordmark" style="font-size:14px;">PROFIT</span>
               </div>
             </div>
 
-            <h2 class="fs-4 fw-medium mb-1" id="authCardTitle" style="color:#f5f5f2;">Iniciar sesión</h2>
+            <h2 class="fs-4 fw-medium mb-1" id="authCardTitle">Iniciar sesión</h2>
             <p class="text-muted-c mb-3" id="authCardSub" style="font-size: 13px;">Accede a tu cuenta</p>
 
             <div class="ios-segmented mb-3 w-100" id="authModeSeg" data-pos="0">
@@ -413,11 +413,17 @@
 
   const THEME_KEY = 'profit_theme_v1';
 
-  function applyTheme(theme) {
+  function getSystemTheme() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+
+  function applyTheme(theme, persist = true) {
     const t = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', t);
-    localStorage.setItem(THEME_KEY, t);
+    if (persist) localStorage.setItem(THEME_KEY, t);
     state.theme = t;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f4f5f8' : '#090a0d');
   }
 
   function primaryMobileItems() {
@@ -3322,7 +3328,18 @@
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
     loadCardioState();
-    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    applyTheme(savedTheme || getSystemTheme(), Boolean(savedTheme));
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+        if (!localStorage.getItem(THEME_KEY)) {
+          applyTheme(e.matches ? 'light' : 'dark', false);
+          document.querySelectorAll('.ios-switch[data-toggle-theme]').forEach((sw) => {
+            sw.classList.toggle('on', !e.matches);
+          });
+        }
+      });
+    }
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && state.cardioRunning) {
