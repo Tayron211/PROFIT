@@ -28,7 +28,14 @@ window.ProfitMusic = (function () {
     ytUrl: localStorage.getItem(YT_KEY) || 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
     spotifyUser: null,
     spotifyPlaylists: [],
-    ytPlaylists: []
+    ytPlaylists: [],
+    embed: {
+      active: false,
+      type: null, // 'spotify' | 'youtube' | null
+      src: '',
+      minimized: false,
+      ytPlaying: false
+    }
   };
 
   function getGoogleYtToken() {
@@ -245,6 +252,7 @@ window.ProfitMusic = (function () {
 
   function notify() {
     updateMiniPill();
+    syncHostLayout();
     if (typeof uiCallback === 'function') uiCallback();
   }
 
@@ -288,6 +296,7 @@ window.ProfitMusic = (function () {
   }
 
   function play() {
+    if (state.embed.active) closeEmbed();
     if (state.index < 0 && state.tracks.length) {
       loadTrack(0, true);
       return;
@@ -445,11 +454,260 @@ window.ProfitMusic = (function () {
   function toYouTubeEmbed(rawUrl) {
     const u = String(rawUrl || '').trim();
     if (!u) return '';
+    const origin = encodeURIComponent(window.location.origin);
     const pl = u.match(/[?&]list=([a-zA-Z0-9_-]+)/i);
-    if (pl) return `https://www.youtube-nocookie.com/embed/videoseries?list=${pl[1]}`;
+    if (pl) return `https://www.youtube-nocookie.com/embed/videoseries?list=${pl[1]}&enablejsapi=1&playsinline=1&origin=${origin}`;
     const vid = u.match(/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/i);
-    if (vid) return `https://www.youtube-nocookie.com/embed/${vid[1]}`;
+    if (vid) return `https://www.youtube-nocookie.com/embed/${vid[1]}?enablejsapi=1&playsinline=1&origin=${origin}`;
     return '';
+  }
+
+  let hostEl = null;
+  let hostIframe = null;
+  let hostBound = false;
+  let slotObserver = null;
+  let layoutRaf = 0;
+
+  function sendYtCommand(func) {
+    if (!hostIframe || state.embed.type !== 'youtube' || !hostIframe.contentWindow) return;
+    try {
+      hostIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+      if (func === 'playVideo') state.embed.ytPlaying = true;
+      else if (func === 'pauseVideo') state.embed.ytPlaying = false;
+      updateHostHeaderState();
+    } catch (_) {}
+  }
+
+  window.addEventListener('message', (e) => {
+    if (!e.data || state.embed.type !== 'youtube') return;
+    try {
+      const msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      if (msg && msg.event === 'onStateChange' && typeof msg.info === 'number') {
+        state.embed.ytPlaying = msg.info === 1 || msg.info === 3;
+        updateHostHeaderState();
+      } else if (msg && msg.event === 'infoDelivery' && msg.info && typeof msg.info.playerState === 'number') {
+        state.embed.ytPlaying = msg.info.playerState === 1 || msg.info.playerState === 3;
+        updateHostHeaderState();
+      }
+    } catch (_) {}
+  });
+
+  function ensureHost() {
+    if (hostEl && document.body.contains(hostEl)) return hostEl;
+    hostEl = document.createElement('div');
+    hostEl.id = 'persistentMediaHost';
+    hostEl.className = 'pmh-host is-hidden';
+    hostEl.innerHTML = `
+      <div class="pmh-header">
+        <button type="button" class="pmh-brand" id="pmhOpenBtn" title="Abrir Música">
+          <span class="pmh-dot" id="pmhDot"></span>
+          <span class="pmh-label text-truncate" id="pmhLabel">Música</span>
+        </button>
+        <div class="pmh-actions">
+          <div class="pmh-yt-ctrls" id="pmhYtCtrls" hidden>
+            <button type="button" class="pmh-btn" id="pmhYtPrev" aria-label="Anterior" title="Anterior">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+            </button>
+            <button type="button" class="pmh-btn is-play" id="pmhYtToggle" aria-label="Reproducir o pausar" title="Reproducir / Pausar">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" id="pmhYtIcon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </button>
+            <button type="button" class="pmh-btn" id="pmhYtNext" aria-label="Siguiente" title="Siguiente">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            </button>
+          </div>
+          <button type="button" class="pmh-btn" id="pmhMinBtn" aria-label="Minimizar" title="Minimizar">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="pmhMinIcon"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button type="button" class="pmh-btn" id="pmhExpandBtn" aria-label="Abrir reproductor" title="Abrir en Música">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+          <button type="button" class="pmh-btn" id="pmhCloseBtn" aria-label="Cerrar reproductor" title="Detener y cerrar">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="pmh-body" id="pmhBody"></div>
+    `;
+    document.body.appendChild(hostEl);
+
+    hostEl.querySelector('#pmhOpenBtn')?.addEventListener('click', () => {
+      if (state.embed.type) {
+        state.source = state.embed.type;
+        localStorage.setItem(SOURCE_KEY, state.embed.type);
+      }
+      state.embed.minimized = false;
+      if (typeof onOpenMusicTab === 'function') onOpenMusicTab();
+    });
+    hostEl.querySelector('#pmhExpandBtn')?.addEventListener('click', () => {
+      if (state.embed.type) {
+        state.source = state.embed.type;
+        localStorage.setItem(SOURCE_KEY, state.embed.type);
+      }
+      state.embed.minimized = false;
+      if (typeof onOpenMusicTab === 'function') onOpenMusicTab();
+    });
+    hostEl.querySelector('#pmhMinBtn')?.addEventListener('click', () => {
+      state.embed.minimized = !state.embed.minimized;
+      syncHostLayout();
+    });
+    hostEl.querySelector('#pmhCloseBtn')?.addEventListener('click', closeEmbed);
+    hostEl.querySelector('#pmhYtPrev')?.addEventListener('click', () => sendYtCommand('previousVideo'));
+    hostEl.querySelector('#pmhYtNext')?.addEventListener('click', () => sendYtCommand('nextVideo'));
+    hostEl.querySelector('#pmhYtToggle')?.addEventListener('click', () => {
+      sendYtCommand(state.embed.ytPlaying ? 'pauseVideo' : 'playVideo');
+    });
+
+    if (!hostBound) {
+      hostBound = true;
+      window.addEventListener('scroll', scheduleHostSync, { passive: true });
+      window.addEventListener('resize', scheduleHostSync, { passive: true });
+    }
+    return hostEl;
+  }
+
+  function updateHostHeaderState() {
+    if (!hostEl) return;
+    const isYt = state.embed.type === 'youtube';
+    const dot = hostEl.querySelector('#pmhDot');
+    const label = hostEl.querySelector('#pmhLabel');
+    const ytCtrls = hostEl.querySelector('#pmhYtCtrls');
+    const ytIcon = hostEl.querySelector('#pmhYtIcon');
+    const minIcon = hostEl.querySelector('#pmhMinIcon');
+    const minBtn = hostEl.querySelector('#pmhMinBtn');
+
+    if (dot) dot.className = `pmh-dot ${isYt ? 'is-yt' : 'is-sp'}`;
+    if (label) label.textContent = isYt ? 'YouTube' : 'Spotify';
+    if (ytCtrls) ytCtrls.hidden = !isYt;
+    if (ytIcon) {
+      ytIcon.innerHTML = state.embed.ytPlaying
+        ? '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'
+        : '<polygon points="6 4 20 12 6 20 6 4"/>';
+    }
+    if (minIcon) {
+      minIcon.innerHTML = state.embed.minimized
+        ? '<polyline points="18 15 12 9 6 15"/>'
+        : '<line x1="5" y1="12" x2="19" y2="12"/>';
+    }
+    if (minBtn) minBtn.title = state.embed.minimized ? 'Mostrar reproductor' : 'Minimizar';
+  }
+
+  function mountEmbedIframe(type, src) {
+    const el = ensureHost();
+    const body = el.querySelector('#pmhBody');
+    if (!body) return;
+    if (state.embed.type === type && state.embed.src === src && hostIframe && body.contains(hostIframe)) {
+      state.embed.active = true;
+      updateHostHeaderState();
+      return;
+    }
+    body.innerHTML = '';
+    const ifr = document.createElement('iframe');
+    ifr.src = src;
+    ifr.width = '100%';
+    ifr.height = '100%';
+    ifr.style.border = '0';
+    ifr.style.display = 'block';
+    ifr.style.borderRadius = '12px';
+    ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture';
+    ifr.allowFullscreen = true;
+    if (type === 'youtube') {
+      ifr.addEventListener('load', () => {
+        try {
+          ifr.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+        } catch (_) {}
+      });
+    }
+    body.appendChild(ifr);
+    hostIframe = ifr;
+    state.embed.active = true;
+    state.embed.type = type;
+    state.embed.src = src;
+    state.embed.ytPlaying = false;
+    updateHostHeaderState();
+  }
+
+  function activateEmbed(type, rawUrl, pauseLocal = false) {
+    const src = type === 'spotify' ? toSpotifyEmbed(rawUrl) : toYouTubeEmbed(rawUrl);
+    if (!src) return;
+    if (pauseLocal && state.playing) pause();
+    mountEmbedIframe(type, src);
+    syncHostLayout();
+  }
+
+  function closeEmbed() {
+    state.embed.active = false;
+    state.embed.type = null;
+    state.embed.src = '';
+    state.embed.minimized = false;
+    state.embed.ytPlaying = false;
+    if (hostEl) {
+      const body = hostEl.querySelector('#pmhBody');
+      if (body) body.innerHTML = '';
+      hostIframe = null;
+      hostEl.className = 'pmh-host is-hidden';
+      hostEl.removeAttribute('style');
+    }
+  }
+
+  function scheduleHostSync() {
+    if (layoutRaf) return;
+    layoutRaf = requestAnimationFrame(() => {
+      layoutRaf = 0;
+      syncHostLayout();
+    });
+  }
+
+  function observeSlot(slot) {
+    if (slotObserver) {
+      slotObserver.disconnect();
+      slotObserver = null;
+    }
+    if (slot && window.ResizeObserver) {
+      slotObserver = new ResizeObserver(() => scheduleHostSync());
+      slotObserver.observe(slot);
+    }
+  }
+
+  function syncHostLayout() {
+    const onMusicTab = Boolean(window.__profitOnMusicTab);
+    const slot = onMusicTab ? document.getElementById('musicEmbedSlot') : null;
+
+    // Auto-mount embed when user visits Spotify/YouTube tab with a valid URL
+    if (onMusicTab && (state.source === 'spotify' || state.source === 'youtube') && slot) {
+      const desiredUrl = state.source === 'spotify' ? state.spotifyUrl : state.ytUrl;
+      const desiredSrc = state.source === 'spotify' ? toSpotifyEmbed(desiredUrl) : toYouTubeEmbed(desiredUrl);
+      if (desiredSrc && (!state.embed.active || state.embed.type !== state.source || state.embed.src !== desiredSrc)) {
+        // Don't interrupt an already-playing embed just by glancing at another source unless user clicks Cargar/playlist
+        if (!state.embed.active) {
+          mountEmbedIframe(state.source, desiredSrc);
+        }
+      }
+    }
+
+    if (!state.embed.active || !hostEl || !hostIframe) {
+      if (hostEl) {
+        hostEl.className = 'pmh-host is-hidden';
+        hostEl.removeAttribute('style');
+      }
+      return;
+    }
+
+    updateHostHeaderState();
+
+    const shouldDock = Boolean(onMusicTab && slot && state.source === state.embed.type);
+    if (shouldDock) {
+      const rect = slot.getBoundingClientRect();
+      hostEl.className = 'pmh-host is-docked';
+      hostEl.style.top = `${Math.round(rect.top)}px`;
+      hostEl.style.left = `${Math.round(rect.left)}px`;
+      hostEl.style.width = `${Math.round(rect.width)}px`;
+      hostEl.style.height = `${Math.round(rect.height)}px`;
+      observeSlot(slot);
+    } else {
+      observeSlot(null);
+      hostEl.removeAttribute('style');
+      hostEl.className = `pmh-host is-mini is-${state.embed.type}${state.embed.minimized ? ' is-minimized' : ''}`;
+    }
   }
 
   function setSource(src) {
@@ -460,7 +718,11 @@ window.ProfitMusic = (function () {
 
   function updateMiniPill() {
     let pill = document.getElementById('miniMusicPill');
-    const shouldShow = state.tracks.length > 0 && (state.playing || state.index >= 0) && !window.__profitOnMusicTab;
+    const shouldShow =
+      state.tracks.length > 0 &&
+      (state.playing || state.index >= 0) &&
+      !window.__profitOnMusicTab &&
+      !(state.embed.active && !state.playing);
     if (!shouldShow) {
       if (pill) pill.remove();
       return;
@@ -482,17 +744,36 @@ window.ProfitMusic = (function () {
         <span class="text-truncate fw-medium" style="max-width:130px;font-size:12.5px;">${t.name.replace(/</g, '&lt;')}</span>
       </button>
       <div class="d-flex align-items-center gap-1 flex-shrink-0">
-        <button type="button" class="mini-music-ctrl" id="miniMusicPrevBtn" aria-label="Anterior">‹</button>
-        <button type="button" class="mini-music-ctrl is-play" id="miniMusicToggleBtn" aria-label="${state.playing ? 'Pausar' : 'Reproducir'}">${state.playing ? '❚❚' : '▶'}</button>
-        <button type="button" class="mini-music-ctrl" id="miniMusicNextBtn" aria-label="Siguiente">›</button>
+        <button type="button" class="mini-music-ctrl" id="miniMusicPrevBtn" aria-label="Anterior">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+        </button>
+        <button type="button" class="mini-music-ctrl is-play" id="miniMusicToggleBtn" aria-label="${state.playing ? 'Pausar' : 'Reproducir'}">
+          ${state.playing
+            ? '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}
+        </button>
+        <button type="button" class="mini-music-ctrl" id="miniMusicNextBtn" aria-label="Siguiente">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+        <button type="button" class="mini-music-ctrl" id="miniMusicCloseBtn" aria-label="Cerrar" title="Detener y cerrar">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
     `;
     pill.querySelector('#miniMusicOpenBtn')?.addEventListener('click', () => {
+      state.source = 'local';
+      localStorage.setItem(SOURCE_KEY, 'local');
       if (typeof onOpenMusicTab === 'function') onOpenMusicTab();
     });
     pill.querySelector('#miniMusicPrevBtn')?.addEventListener('click', (e) => { e.stopPropagation(); prev(); });
     pill.querySelector('#miniMusicToggleBtn')?.addEventListener('click', (e) => { e.stopPropagation(); togglePlay(); });
     pill.querySelector('#miniMusicNextBtn')?.addEventListener('click', (e) => { e.stopPropagation(); next(); });
+    pill.querySelector('#miniMusicCloseBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pause();
+      state.index = -1;
+      updateMiniPill();
+    });
   }
 
   function renderView() {
@@ -645,10 +926,10 @@ window.ProfitMusic = (function () {
             </div>
             ${
               spEmbed
-                ? `<iframe src="${spEmbed}" width="100%" height="380" style="border-radius:14px;border:0;" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`
+                ? `<div id="musicEmbedSlot" class="music-embed-slot"></div>`
                 : '<div class="text-muted-c text-center py-5">Pega un enlace válido de open.spotify.com</div>'
             }
-            <div class="text-muted-c mt-3" style="font-size:12px;">Conecta tu cuenta para elegir cualquiera de tus playlists.</div>
+            <div class="text-muted-c mt-3" style="font-size:12px;">Sigue sonando en segundo plano aunque cambies de apartado.</div>
           </div>
         `
               : `
@@ -687,10 +968,10 @@ window.ProfitMusic = (function () {
             </div>
             ${
               ytEmbed
-                ? `<iframe src="${ytEmbed}" width="100%" height="380" style="border-radius:14px;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
+                ? `<div id="musicEmbedSlot" class="music-embed-slot"></div>`
                 : '<div class="text-muted-c text-center py-5">Pega un enlace válido de YouTube o music.youtube.com</div>'
             }
-            <div class="text-muted-c mt-3" style="font-size:12px;">Conecta tu cuenta de Google para acceder a tus playlists de YouTube Music.</div>
+            <div class="text-muted-c mt-3" style="font-size:12px;">Sigue sonando en segundo plano aunque cambies de apartado.</div>
           </div>
         `
         }
@@ -737,6 +1018,7 @@ window.ProfitMusic = (function () {
         if (!val) return;
         state.spotifyUrl = val;
         localStorage.setItem(SPOTIFY_KEY, val);
+        activateEmbed('spotify', val, true);
         notify();
       });
     });
@@ -744,6 +1026,7 @@ window.ProfitMusic = (function () {
       const val = document.getElementById('spotifyUrlInput')?.value?.trim() || '';
       state.spotifyUrl = val;
       localStorage.setItem(SPOTIFY_KEY, val);
+      activateEmbed('spotify', val, true);
       notify();
     });
     document.getElementById('ytLoginBtn')?.addEventListener('click', loginGoogleYouTube);
@@ -755,6 +1038,7 @@ window.ProfitMusic = (function () {
         const val = `https://www.youtube.com/playlist?list=${id}`;
         state.ytUrl = val;
         localStorage.setItem(YT_KEY, val);
+        activateEmbed('youtube', val, true);
         notify();
       });
     });
@@ -762,13 +1046,17 @@ window.ProfitMusic = (function () {
       const val = document.getElementById('ytUrlInput')?.value?.trim() || '';
       state.ytUrl = val;
       localStorage.setItem(YT_KEY, val);
+      activateEmbed('youtube', val, true);
       notify();
     });
+
+    // Ensure persistent media host aligns cleanly after render
+    scheduleHostSync();
   }
 
   function setOpenTabHandler(fn) {
     onOpenMusicTab = fn;
   }
 
-  return { renderView, bindView, updateMiniPill, setOpenTabHandler, handleOAuthCallback, play, pause, togglePlay };
+  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, play, pause, togglePlay };
 })();

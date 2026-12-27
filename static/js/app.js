@@ -966,6 +966,7 @@
       });
       if (state.tab === 'music') window.ProfitMusic.bindView(() => renderView());
       window.ProfitMusic.updateMiniPill();
+      if (window.ProfitMusic.syncHostLayout) window.ProfitMusic.syncHostLayout();
     }
 
     if (window.lucide) window.lucide.createIcons();
