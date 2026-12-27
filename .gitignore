@@ -1,5 +1,8 @@
 # Referencias y binarios pesados
 *.apk
+!static/downloads/PROFIT.apk
+android-app/build/
+*.keystore
 target/
 src-tauri/target/
 node_modules/
