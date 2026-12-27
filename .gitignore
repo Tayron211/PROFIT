@@ -1,0 +1,14 @@
+# Referencias y binarios pesados
+*.apk
+target/
+src-tauri/target/
+node_modules/
+.wrangler/
+.env
+.env.*
+
+# Logs y temporales de sistema
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

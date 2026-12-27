@@ -1,0 +1,454 @@
+// Adaptador API con autenticación real (Bearer token + RBAC estricto).
+// Con Rust activo usa /api/auth/* y SSE autenticado; sin Rust emula RBAC con localStorage + BroadcastChannel.
+
+window.ProfitAPI = (function () {
+  const STORAGE_KEY = 'profit_gym_rbac_v7';
+  const TOKEN_KEY = 'profit_session_token_v6';
+  const LOCAL_SESSIONS_KEY = 'profit_local_sessions_v6';
+  const channel = 'BroadcastChannel' in window ? new BroadcastChannel('profit_live_v2') : null;
+
+  let useRustBackend = false;
+  let listeners = [];
+
+  function notifyListeners(event) {
+    listeners.forEach((fn) => fn(event));
+  }
+
+  if (channel) {
+    channel.onmessage = (e) => {
+      if (e.data && e.data.type === 'workout_completed') {
+        notifyListeners(e.data.payload);
+      }
+    };
+  }
+
+  function getToken() {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  }
+
+  function setToken(token) {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  }
+
+  function authHeaders() {
+    const t = getToken();
+    return t ? { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+  }
+
+  function loadLocal() {
+    const freshSeed = window.PROFIT_SEED();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const hasOldPhotos = (parsed.exercises || []).some(
+          (e) => !e.model3d || (e.frames && e.frames[0] && e.frames[0].includes('assets/exercises/'))
+        );
+        const missingMachines = !(parsed.exercises || []).some((e) => e.machine);
+        const hasOldCopy = (parsed.routines || []).some((r) => (r.benefits || []).some((b) => b.includes('3D')));
+        if (hasOldPhotos || missingMachines || hasOldCopy) {
+          parsed.exercises = freshSeed.exercises;
+          parsed.routines = freshSeed.routines;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        }
+        return parsed;
+      }
+      // Si existía v6 (usuarios/notas), conservar usuarios pero reemplazar catálogo por el 3D unificado
+      const prevRaw = localStorage.getItem('profit_gym_rbac_v6');
+      if (prevRaw) {
+        const prev = JSON.parse(prevRaw);
+        const merged = {
+          ...freshSeed,
+          users: prev.users && prev.users.length ? prev.users : freshSeed.users,
+          notifications: prev.notifications || freshSeed.notifications,
+          exercises: freshSeed.exercises,
+          routines: freshSeed.routines
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        return merged;
+      }
+    } catch (_) {}
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(freshSeed));
+    return freshSeed;
+  }
+
+  function saveLocal(db) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  }
+
+  function getLocalSession() {
+    const token = getToken();
+    if (!token) return null;
+    try {
+      const map = JSON.parse(localStorage.getItem(LOCAL_SESSIONS_KEY) || '{}');
+      return map[token] || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setLocalSession(session) {
+    try {
+      const map = JSON.parse(localStorage.getItem(LOCAL_SESSIONS_KEY) || '{}');
+      map[session.token] = session;
+      localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function removeLocalSession(token) {
+    try {
+      const map = JSON.parse(localStorage.getItem(LOCAL_SESSIONS_KEY) || '{}');
+      delete map[token];
+      localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function uid(prefix) {
+    return `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  async function init() {
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      useRustBackend = res.ok;
+    } catch (_) {
+      useRustBackend = false;
+    }
+    return useRustBackend;
+  }
+
+  function isRustConnected() {
+    return useRustBackend;
+  }
+
+  function onWorkoutCompleted(fn) {
+    listeners.push(fn);
+  }
+
+  async function login(email, password) {
+    const normalized = String(email || '').trim().toLowerCase();
+    if (useRustBackend) {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalized, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Credenciales inválidas');
+      setToken(data.token);
+      return data.user;
+    }
+
+    const db = loadLocal();
+    const expected = db.local_credentials?.[normalized];
+    const user = db.users.find(
+      (u) => u.email.toLowerCase() === normalized || (u.username && u.username.toLowerCase() === normalized)
+    );
+    if (!user || !expected || expected !== password) {
+      throw new Error('Usuario o contraseña incorrectos');
+    }
+    const token = uid('tok');
+    setLocalSession({ token, user_id: user.id, role: user.role });
+    setToken(token);
+    return user;
+  }
+
+  async function logout() {
+    const token = getToken();
+    if (useRustBackend && token) {
+      await fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() }).catch(() => {});
+    } else if (token) {
+      removeLocalSession(token);
+    }
+    setToken('');
+  }
+
+  async function bootstrap() {
+    if (!getToken()) return null;
+    if (useRustBackend) {
+      const res = await fetch('/api/bootstrap', { headers: authHeaders() });
+      if (res.status === 401) {
+        setToken('');
+        return null;
+      }
+      return res.json();
+    }
+
+    const session = getLocalSession();
+    if (!session) {
+      setToken('');
+      return null;
+    }
+
+    const db = loadLocal();
+    const currentUser = db.users.find((u) => u.id === session.user_id);
+    if (!currentUser) {
+      setToken('');
+      return null;
+    }
+
+    // RBAC estricto en cliente local: el alumno SOLO recibe su propio perfil y sus propias rutinas
+    if (currentUser.role === 'coach') {
+      return {
+        user: currentUser,
+        users: db.users,
+        exercises: db.exercises,
+        routines: db.routines,
+        assignments: db.assignments,
+        notifications: db.notifications
+      };
+    }
+
+    return {
+      user: currentUser,
+      users: [currentUser],
+      exercises: db.exercises,
+      routines: db.routines,
+      assignments: db.assignments.filter((a) => a.student_id === currentUser.id),
+      notifications: []
+    };
+  }
+
+  function assertCoachLocal() {
+    const s = getLocalSession();
+    if (!s || s.role !== 'coach') {
+      throw new Error('Acceso denegado: solo el Coach (administrador) tiene privilegios.');
+    }
+    return s;
+  }
+
+  async function createClient(payload) {
+    if (useRustBackend) {
+      const res = await fetch('/api/clients', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No autorizado');
+      return data;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    const email = payload.email.trim().toLowerCase();
+    const initials =
+      payload.name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0] || '')
+        .join('')
+        .toUpperCase() || 'AL';
+    const user = {
+      id: uid('stu'),
+      name: payload.name,
+      email,
+      role: 'student',
+      goal: payload.goal,
+      level: payload.level,
+      streak_days: 0,
+      weekly_completed: 0,
+      weekly_target: 4,
+      avatar_initials: initials,
+      status: 'active'
+    };
+    db.users.push(user);
+    db.local_credentials[email] = payload.password || 'Alumno2026!';
+    if (user.username) db.local_credentials[user.username] = payload.password || 'Alumno2026!';
+    saveLocal(db);
+    return user;
+  }
+
+  async function deleteClient(id) {
+    if (useRustBackend) {
+      const res = await fetch(`/api/clients/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders()
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No autorizado');
+      return data;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    const target = db.users.find((u) => u.id === id && u.role === 'student');
+    if (!target) throw new Error('Alumno no encontrado');
+    db.users = db.users.filter((u) => u.id !== id);
+    db.assignments = db.assignments.filter((a) => a.student_id !== id);
+    delete db.local_credentials[target.email.toLowerCase()];
+    if (target.username) delete db.local_credentials[target.username.toLowerCase()];
+    saveLocal(db);
+    return { ok: true };
+  }
+
+  async function assignRoutine(payload) {
+    if (useRustBackend) {
+      const res = await fetch('/api/assign', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No autorizado');
+      return data;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    const student = db.users.find((u) => u.id === payload.student_id);
+    const routine = db.routines.find((r) => r.id === payload.routine_id);
+    const assignment = {
+      id: uid('asg'),
+      student_id: student.id,
+      student_name: student.name,
+      routine_id: routine.id,
+      routine_title: routine.title,
+      assigned_date: payload.assigned_date,
+      coach_note: payload.coach_note,
+      status: 'pending',
+      progress_pct: 0,
+      completed_at: null
+    };
+    db.assignments.unshift(assignment);
+    saveLocal(db);
+    return assignment;
+  }
+
+  async function completeWorkout(payload) {
+    if (useRustBackend) {
+      const res = await fetch('/api/complete', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No autorizado');
+      return data;
+    }
+    const session = getLocalSession();
+    if (!session) throw new Error('Sesión requerida');
+    const db = loadLocal();
+    const asg = db.assignments.find((a) => a.id === payload.assignment_id);
+    if (!asg) throw new Error('Asignación no encontrada');
+    if (session.role === 'student' && asg.student_id !== session.user_id) {
+      throw new Error('No tienes permiso para finalizar la rutina de otro alumno');
+    }
+    const hhmm = new Date().toTimeString().slice(0, 5);
+    asg.status = 'completed';
+    asg.progress_pct = 100;
+    asg.completed_at = hhmm;
+
+    const student = db.users.find((u) => u.id === asg.student_id);
+    if (student) {
+      student.streak_days += 1;
+      student.weekly_completed += 1;
+    }
+
+    const setsCompleted = payload.logs.reduce((acc, l) => acc + l.sets_done, 0);
+    const setsTotal = payload.logs.reduce((acc, l) => acc + l.sets_total, 0);
+    const totalVolume = payload.logs.reduce((acc, l) => acc + l.weight_kg * l.sets_done * 10, 0);
+
+    const notif = {
+      id: uid('ntf'),
+      assignment_id: payload.assignment_id,
+      student_id: asg.student_id,
+      student_name: asg.student_name,
+      routine_title: asg.routine_title,
+      summary: `Completó ${setsCompleted}/${setsTotal} series · ${payload.duration_min} min · ${Math.round(totalVolume).toLocaleString('es-ES')} kg movilizados`,
+      duration_min: payload.duration_min,
+      total_volume_kg: Math.round(totalVolume),
+      sets_completed: setsCompleted,
+      perceived_effort: payload.perceived_effort,
+      student_note: payload.student_note,
+      created_at: `Hoy, ${hhmm}`,
+      read: false
+    };
+    db.notifications.unshift(notif);
+    saveLocal(db);
+    if (channel) {
+      channel.postMessage({ type: 'workout_completed', payload: notif });
+    }
+    notifyListeners(notif);
+    return notif;
+  }
+
+  async function markRead(id) {
+    if (useRustBackend) {
+      await fetch(`/api/notifications/${id}/read`, { method: 'POST', headers: authHeaders() });
+      return;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    const n = db.notifications.find((item) => item.id === id);
+    if (n) n.read = true;
+    saveLocal(db);
+  }
+
+  async function markAllRead() {
+    if (useRustBackend) {
+      await fetch('/api/notifications/read-all', { method: 'POST', headers: authHeaders() });
+      return;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    db.notifications.forEach((n) => (n.read = true));
+    saveLocal(db);
+  }
+
+  async function updateUser(id, payload) {
+    if (useRustBackend) {
+      const res = await fetch(`/api/users/${id}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No autorizado');
+      return data;
+    }
+    const session = getLocalSession();
+    if (!session) throw new Error('Sesión requerida');
+    if (session.role !== 'coach' && session.user_id !== id) {
+      throw new Error('No tienes permiso para editar este perfil');
+    }
+    const db = loadLocal();
+    const u = db.users.find((item) => item.id === id);
+    if (!u) throw new Error('Usuario no encontrado');
+    if (payload.name && payload.name.trim()) u.name = payload.name.trim();
+    if (payload.email && payload.email.trim()) {
+      const oldEmail = u.email.toLowerCase();
+      const newEmail = payload.email.trim().toLowerCase();
+      if (newEmail !== oldEmail && db.local_credentials[oldEmail]) {
+        db.local_credentials[newEmail] = db.local_credentials[oldEmail];
+        delete db.local_credentials[oldEmail];
+      }
+      u.email = newEmail;
+    }
+    if (payload.phone !== undefined) u.phone = String(payload.phone).trim();
+    if (payload.address !== undefined) u.address = String(payload.address).trim();
+    if (payload.photo_url !== undefined) u.photo_url = payload.photo_url;
+    if (payload.goal !== undefined && payload.goal.trim()) u.goal = payload.goal.trim();
+    if (payload.level !== undefined && payload.level.trim()) u.level = payload.level.trim();
+    // Actualizar nombre en asignaciones si cambió
+    db.assignments.forEach((a) => {
+      if (a.student_id === u.id) a.student_name = u.name;
+    });
+    saveLocal(db);
+    return u;
+  }
+
+  return {
+    init,
+    isRustConnected,
+    onWorkoutCompleted,
+    login,
+    logout,
+    bootstrap,
+    createClient,
+    updateUser,
+    deleteClient,
+    assignRoutine,
+    completeWorkout,
+    markRead,
+    markAllRead
+  };
+})();

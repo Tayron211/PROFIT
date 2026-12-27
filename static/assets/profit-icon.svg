@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="PROFIT">
+  <rect width="192" height="192" rx="42" fill="#0f1014"/>
+  <rect x="4" y="4" width="184" height="184" rx="38" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>
+  <!-- Upper ascending Coral Ember peak ridge -->
+  <path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="#e86a3a"/>
+  <!-- Lower crisp kinetic pulse / wing -->
+  <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="#f4f5f7"/>
+</svg>

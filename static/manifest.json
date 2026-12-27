@@ -1,0 +1,18 @@
+{
+  "name": "PROFIT · Entrenamiento personal",
+  "short_name": "PROFIT",
+  "description": "Sistema de entrenamiento personal con rutinas diarias, mapa muscular y alertas al coach.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090a0d",
+  "theme_color": "#090a0d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/profit-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#c9cdd1"/>
+      <stop offset="100%" stop-color="#9ca2a8"/>
+    </radialGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8b9198"/>
+      <stop offset="100%" stop-color="#767c83"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <ellipse cx="200" cy="340" rx="150" ry="22" fill="#000" opacity="0.14"/>
+  <rect y="330" width="400" height="70" fill="url(#floor)" opacity="0.5"/>
+  
+      <rect x="255" y="55" width="12" height="275" rx="3" fill="#2d3238"/>
+      <rect x="285" y="55" width="12" height="275" rx="3" fill="#2d3238"/>
+      <rect x="256" y="180" width="38" height="135" rx="2" fill="#1e2226"/>
+      <rect x="215" y="122" width="45" height="10" rx="3" fill="#2d3238"/>
+      <line x1="218" y1="127" x2="178" y2="120" stroke="#e2e6ea" stroke-width="3"/>
+      <!-- Standing mannequin face pull -->
+      <circle cx="144" cy="108" r="18" fill="#d4d8dc"/>
+      <path d="M126 134 L162 134 L160 220 L128 220 Z" fill="#d9552b"/>
+      <line x1="148" y1="144" x2="180" y2="142" stroke="#d9552b" stroke-width="14" stroke-linecap="round"/>
+      <line x1="180" y1="142" x2="178" y2="120" stroke="#d4d8dc" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="178" cy="120" r="8" fill="#b8f24d"/>
+      <line x1="138" y1="220" x2="132" y2="322" stroke="#d4d8dc" stroke-width="14" stroke-linecap="round"/>
+      <line x1="154" y1="220" x2="162" y2="322" stroke="#d4d8dc" stroke-width="14" stroke-linecap="round"/>
+    
+</svg>
