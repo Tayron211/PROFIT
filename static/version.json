@@ -1,8 +1,8 @@
 {
-  "version": "2.3.3",
+  "version": "2.3.4",
   "date": "2026-12-27",
-  "title": "Selector de nivel Liquid Glass",
+  "title": "Contraste de errores en login (modo claro)",
   "highlights": [
-    "El selector de Nivel en el plan personalizado ahora usa el diseño Liquid Glass acorde a toda la plataforma."
+    "Los avisos de error en Iniciar sesión y Crear cuenta ahora tienen alto contraste y total legibilidad en modo claro y oscuro."
   ]
 }

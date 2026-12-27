@@ -171,7 +171,7 @@
                   <button type="button" class="pw-toggle-btn" data-toggle-pw="loginPassword" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
                 </div>
               </div>
-              <div id="loginError" class="d-none p-2 px-3 rounded" style="background: var(--danger-soft); color: #fecaca; font-size: 12px; border: 1px solid rgba(248,113,113,0.35);"></div>
+              <div id="loginError" class="d-none p-2 px-3 rounded auth-error-box"></div>
               <button type="submit" class="btn-glass-accent w-100 mt-1" style="height: 44px; border-radius: 12px;">Entrar</button>
             </form>
 
@@ -191,7 +191,7 @@
                   <button type="button" class="pw-toggle-btn" data-toggle-pw="regPassword" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
                 </div>
               </div>
-              <div id="regError" class="d-none p-2 px-3 rounded" style="background: var(--danger-soft); color: #fecaca; font-size: 12px; border: 1px solid rgba(248,113,113,0.35);"></div>
+              <div id="regError" class="d-none p-2 px-3 rounded auth-error-box"></div>
               <button type="submit" class="btn-glass-accent w-100 mt-2" style="height: 44px; border-radius: 12px;">Crear mi cuenta</button>
             </form>
           </div>
