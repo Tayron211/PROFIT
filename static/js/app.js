@@ -280,9 +280,95 @@
   function renderWelcome() { renderAuthScene(false); }
   function renderLogin() { renderAuthScene(true); }
 
+  let liveSyncTimer = null;
+
+  function firePushNotice(title, body) {
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body, icon: 'assets/profit-icon.svg', tag: `profit-${Date.now()}` });
+      }
+    } catch (_) {}
+    try {
+      const a = new Audio('assets/audio/rest_over.wav');
+      a.volume = 0.45;
+      a.play().catch(() => {});
+    } catch (_) {}
+  }
+
+  function requestPushOnce() {
+    try {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function stopLiveSync() {
+    if (liveSyncTimer) {
+      clearInterval(liveSyncTimer);
+      liveSyncTimer = null;
+    }
+  }
+
+  function startLiveSync() {
+    stopLiveSync();
+    if (!window.ProfitAPI || !window.ProfitAPI.isRustConnected() || !state.user) return;
+    liveSyncTimer = setInterval(async () => {
+      if (!state.user) {
+        stopLiveSync();
+        return;
+      }
+      try {
+        const fresh = await window.ProfitAPI.bootstrap();
+        if (!fresh || !fresh.user) return;
+        const prevAsgIds = new Set((state.db.assignments || []).map((a) => a.id));
+        const prevNotifIds = new Set((state.db.notifications || []).map((n) => n.id));
+        const newMsgs = window.ProfitChat && fresh.messages
+          ? window.ProfitChat.syncFromServer(fresh.messages, fresh.user.id)
+          : [];
+
+        const newAsgs = (fresh.assignments || []).filter((a) => !prevAsgIds.has(a.id));
+        const newNotifs = (fresh.notifications || []).filter((n) => !prevNotifIds.has(n.id) && !n.read);
+
+        state.db.users = fresh.users || state.db.users;
+        state.db.assignments = fresh.assignments || state.db.assignments;
+        state.db.notifications = fresh.notifications || state.db.notifications;
+
+        let shouldRerender = false;
+        if (fresh.user.role === 'student' && newAsgs.length > 0) {
+          shouldRerender = true;
+          const msg = newAsgs[0].coach_note || 'Tu entrenador te asignó una nueva rutina.';
+          showToast('Nueva rutina asignada', msg, 'positive');
+          firePushNotice('PROFIT · Nueva rutina asignada', msg);
+        }
+        if (fresh.user.role === 'coach' && newNotifs.length > 0) {
+          shouldRerender = true;
+          const n = newNotifs[0];
+          showToast(n.title || 'Progreso actualizado', n.body || '', 'positive');
+          firePushNotice(`PROFIT · ${n.title || 'Alerta'}`, n.body || '');
+        }
+        if (newMsgs.length > 0) {
+          shouldRerender = true;
+          const m = newMsgs[newMsgs.length - 1];
+          const sender = (fresh.users || []).find((u) => u.id === m.from_id);
+          const sName = sender ? sender.name : 'Mensaje nuevo';
+          showToast(sName, m.text, 'accent');
+          firePushNotice(`PROFIT · ${sName}`, m.text);
+        }
+        if (shouldRerender) {
+          if (state.tab === 'messages' || state.tab === 'today' || state.tab === 'alerts' || state.tab === 'panel') {
+            renderView();
+          }
+          renderAppShell();
+        }
+      } catch (_) {}
+    }, 8000);
+  }
+
   async function loadSessionData() {
     const data = await window.ProfitAPI.bootstrap();
     if (!data) {
+      stopLiveSync();
       state.user = null;
       return;
     }
@@ -294,6 +380,11 @@
       assignments: data.assignments || [],
       notifications: data.notifications || []
     };
+    if (window.ProfitChat && Array.isArray(data.messages)) {
+      window.ProfitChat.syncFromServer(data.messages, data.user.id);
+    }
+    requestPushOnce();
+    startLiveSync();
   }
 
   // Sidebar escritorio & Navbar inferior: SOLO entrenamiento y ejercicios (cero mezcla con administración)
@@ -570,6 +661,7 @@
   async function handleLogout() {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
+    stopLiveSync();
     window.ProfitSequence.stopAll();
     await window.ProfitAPI.logout();
     state.user = null;

@@ -366,27 +366,50 @@ export async function onRequest(context) {
       const currentRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(session.user_id).first();
       if (!currentRow) return json({ error: 'Sesión inválida' }, 401);
 
+      const msgsRes = await db
+        .prepare('SELECT * FROM messages WHERE sender_id = ? OR recipient_id = ? ORDER BY created_at ASC LIMIT 200')
+        .bind(session.user_id, session.user_id)
+        .all();
+      const mappedMsgs = (msgsRes.results || []).map((m) => ({
+        id: m.id,
+        from_id: m.sender_id,
+        to_id: m.recipient_id,
+        text: m.body,
+        read: Boolean(m.read),
+        created_at: (m.created_at || '').slice(11, 16) || m.created_at,
+        created_iso: m.created_at
+      }));
+
       if (session.role === 'coach') {
         const usersRes = await db.prepare('SELECT * FROM users ORDER BY created_at DESC').all();
         const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
-        const notifRes = await db.prepare('SELECT * FROM notifications ORDER BY created_at DESC LIMIT 50').all();
+        const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' ORDER BY created_at DESC LIMIT 50").all();
         return json({
           user: publicUser(currentRow),
           users: (usersRes.results || []).map(publicUser),
           assignments: (asgRes.results || []).map(parseAssignment),
-          notifications: notifRes.results || []
+          notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
+          messages: mappedMsgs
         });
       }
 
+      const coachRes = await db.prepare("SELECT * FROM users WHERE role = 'coach' ORDER BY created_at ASC LIMIT 1").first();
       const asgRes = await db
         .prepare('SELECT * FROM assignments WHERE student_id = ? ORDER BY created_at DESC')
         .bind(session.user_id)
         .all();
+      const notifRes = await db
+        .prepare("SELECT * FROM notifications WHERE user_id = ? AND type = 'routine_assigned' ORDER BY created_at DESC LIMIT 20")
+        .bind(session.user_id)
+        .all();
+      const visibleUsers = [publicUser(currentRow)];
+      if (coachRes && coachRes.id !== currentRow.id) visibleUsers.push(publicUser(coachRes));
       return json({
         user: publicUser(currentRow),
-        users: [publicUser(currentRow)],
+        users: visibleUsers,
         assignments: (asgRes.results || []).map(parseAssignment),
-        notifications: []
+        notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
+        messages: mappedMsgs
       });
     }
 
@@ -508,6 +531,21 @@ export async function onRequest(context) {
         .bind(id, body.student_id, body.routine_id, dateStr, String(body.coach_note || ''), now)
         .run();
 
+      // Notificación para el alumno en D1
+      await db
+        .prepare(
+          'INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+        )
+        .bind(
+          uid('ntf'),
+          body.student_id,
+          'routine_assigned',
+          'Nueva rutina asignada',
+          String(body.coach_note || 'Tu entrenador te asignó una rutina para hoy.'),
+          now
+        )
+        .run();
+
       const row = await db.prepare('SELECT * FROM assignments WHERE id = ?').bind(id).first();
       const out = parseAssignment(row);
       out.assigned_date = out.date;
@@ -577,8 +615,66 @@ export async function onRequest(context) {
       return json({ ok: true });
     }
     if ((path === '/api/notifications/read' || path === '/api/notifications/read-all') && method === 'POST') {
-      if (session.role !== 'coach') return json({ ok: true });
-      await db.prepare('UPDATE notifications SET read = 1').run();
+      if (session.role !== 'coach') {
+        await db.prepare('UPDATE notifications SET read = 1 WHERE user_id = ?').bind(session.user_id).run();
+        return json({ ok: true });
+      }
+      await db.prepare("UPDATE notifications SET read = 1 WHERE type = 'workout_completed'").run();
+      return json({ ok: true });
+    }
+
+    // 12. Mensajería bidireccional Coach ↔ Alumno en D1
+    if (path === '/api/messages' && method === 'GET') {
+      const msgsRes = await db
+        .prepare('SELECT * FROM messages WHERE sender_id = ? OR recipient_id = ? ORDER BY created_at ASC LIMIT 200')
+        .bind(session.user_id, session.user_id)
+        .all();
+      const mapped = (msgsRes.results || []).map((m) => ({
+        id: m.id,
+        from_id: m.sender_id,
+        to_id: m.recipient_id,
+        text: m.body,
+        read: Boolean(m.read),
+        created_at: (m.created_at || '').slice(11, 16) || m.created_at,
+        created_iso: m.created_at
+      }));
+      return json(mapped);
+    }
+
+    if (path === '/api/messages' && method === 'POST') {
+      const body = await readJson(request);
+      if (!body || !body.to_id || !String(body.text || '').trim()) {
+        return json({ error: 'Destinatario y mensaje son obligatorios' }, 400);
+      }
+      const id = uid('msg');
+      const now = new Date().toISOString();
+      const text = String(body.text).trim().slice(0, 1200);
+      await db
+        .prepare('INSERT INTO messages (id, sender_id, recipient_id, body, read, created_at) VALUES (?, ?, ?, ?, 0, ?)')
+        .bind(id, session.user_id, String(body.to_id), text, now)
+        .run();
+      return json(
+        {
+          id,
+          from_id: session.user_id,
+          to_id: String(body.to_id),
+          text,
+          read: false,
+          created_at: now.slice(11, 16),
+          created_iso: now
+        },
+        201
+      );
+    }
+
+    if (path === '/api/messages/read' && method === 'POST') {
+      const body = (await readJson(request)) || {};
+      if (body.peer_id) {
+        await db
+          .prepare('UPDATE messages SET read = 1 WHERE recipient_id = ? AND sender_id = ?')
+          .bind(session.user_id, String(body.peer_id))
+          .run();
+      }
       return json({ ok: true });
     }
 

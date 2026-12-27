@@ -1,45 +1,29 @@
-// Mensajería bidireccional Coach ↔ Alumno en tiempo real (localStorage + BroadcastChannel + Notificaciones)
+// Mensajería bidireccional Coach ↔ Alumno en tiempo real (Cloudflare D1 + localStorage fallback + BroadcastChannel)
 
 window.ProfitChat = (function () {
   const MSG_KEY = 'profit_chat_messages_v1';
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('profit_chat_live') : null;
   let listeners = [];
-
-  function seedMessages() {
-    return [
-      {
-        id: 'msg-1',
-        from_id: 'coach-tsalinas',
-        from_name: 'Tayron Salinas',
-        to_id: 'stu-jperez',
-        text: 'Hola Juan, hoy te asigné tren superior. Cuida la bajada en 2 segundos.',
-        created_at: '09:15',
-        read: false
-      },
-      {
-        id: 'msg-2',
-        from_id: 'stu-jperez',
-        from_name: 'Juan Pérez',
-        to_id: 'coach-tsalinas',
-        text: 'Perfecto coach, arranco en 20 minutos.',
-        created_at: '09:20',
-        read: false
-      }
-    ];
-  }
+  let memoryList = null;
 
   function loadAll() {
+    if (memoryList !== null) return memoryList;
     try {
       const raw = localStorage.getItem(MSG_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        memoryList = JSON.parse(raw);
+        return memoryList;
+      }
     } catch (_) {}
-    const seeded = seedMessages();
-    localStorage.setItem(MSG_KEY, JSON.stringify(seeded));
-    return seeded;
+    memoryList = [];
+    return memoryList;
   }
 
   function saveAll(list) {
-    localStorage.setItem(MSG_KEY, JSON.stringify(list));
+    memoryList = list;
+    try {
+      localStorage.setItem(MSG_KEY, JSON.stringify(list));
+    } catch (_) {}
   }
 
   function onMessage(fn) {
@@ -52,6 +36,14 @@ window.ProfitChat = (function () {
         listeners.forEach((fn) => fn(e.data.payload));
       }
     };
+  }
+
+  function syncFromServer(serverMsgs, currentUserId) {
+    if (!Array.isArray(serverMsgs)) return [];
+    const prevIds = new Set(loadAll().map((m) => m.id));
+    const newlyReceived = serverMsgs.filter((m) => !prevIds.has(m.id) && m.to_id === currentUserId && !m.read);
+    saveAll(serverMsgs);
+    return newlyReceived;
   }
 
   function getThread(userA, userB) {
@@ -77,12 +69,22 @@ window.ProfitChat = (function () {
         changed = true;
       }
     });
-    if (changed) saveAll(list);
+    if (changed) {
+      saveAll(list);
+      const token = localStorage.getItem('profit_session_token_v6');
+      if (window.ProfitAPI && window.ProfitAPI.isRustConnected() && token) {
+        fetch('/api/messages/read', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ peer_id: peerId })
+        }).catch(() => {});
+      }
+    }
   }
 
   function sendMessage({ from_id, from_name, to_id, text }) {
     const clean = String(text || '').trim();
-    if (!clean) return null;
+    if (!clean || !to_id) return null;
     const msg = {
       id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       from_id,
@@ -95,6 +97,27 @@ window.ProfitChat = (function () {
     const list = loadAll();
     list.push(msg);
     saveAll(list);
+
+    const token = localStorage.getItem('profit_session_token_v6');
+    if (window.ProfitAPI && window.ProfitAPI.isRustConnected() && token) {
+      fetch('/api/messages', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to_id, text: clean })
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((saved) => {
+          if (saved && saved.id) {
+            const idx = list.findIndex((x) => x.id === msg.id);
+            if (idx >= 0) {
+              list[idx] = { ...saved, from_name };
+              saveAll(list);
+            }
+          }
+        })
+        .catch(() => {});
+    }
+
     if (channel) {
       channel.postMessage({ type: 'new_message', payload: msg });
     }
@@ -102,5 +125,5 @@ window.ProfitChat = (function () {
     return msg;
   }
 
-  return { onMessage, getThread, unreadForUser, unreadFrom, markThreadRead, sendMessage };
+  return { onMessage, syncFromServer, getThread, unreadForUser, unreadFrom, markThreadRead, sendMessage };
 })();
