@@ -2055,10 +2055,19 @@
 
   // ---- Mensajería bidireccional Coach ↔ Alumno (#/mensajes) ----
   function formatChatText(raw) {
-    const safe = escapeHtml(raw || '');
-    return safe.replace(/\[\[ex:([^|\]]+)\|([^\]]+)\]\]/g, (_, id, name) => {
+    let safe = escapeHtml(raw || '');
+    let hasRoutineChip = false;
+    safe = safe.replace(/\[\[ex:([^|\]]+)\|([^\]]+)\]\]/g, (_, id, name) => {
       return `<button type="button" class="chat-ex-tag" data-open-ex="${id}">@${name}</button>`;
     });
+    safe = safe.replace(/\[\[routine:([^|\]]+)\|([^\]]+)\]\]/g, (_, _id, title) => {
+      hasRoutineChip = true;
+      return `<button type="button" class="chat-routine-link mt-2 d-flex align-items-center justify-content-between gap-2 w-100" data-jump-routine="1"><span>Ir a mi rutina · ${title}</span><span>→</span></button>`;
+    });
+    if (!hasRoutineChip && /^Nueva rutina asignada:/i.test(raw || '')) {
+      safe += `<button type="button" class="chat-routine-link mt-2 d-flex align-items-center justify-content-between gap-2 w-100" data-jump-routine="1"><span>Ir a Mi rutina</span><span>→</span></button>`;
+    }
+    return safe;
   }
 
   function renderMessagesView() {
@@ -2949,6 +2958,12 @@
   function bindViewEvents() {
     document.getElementById('openAssignModalBtn')?.addEventListener('click', () => openAssignModal());
     document.getElementById('openClientModalBtn')?.addEventListener('click', () => openClientModal());
+
+    document.querySelectorAll('[data-jump-routine]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigateTo(state.user.role === 'coach' ? 'routines' : 'today');
+      });
+    });
 
     document.querySelectorAll('[data-inline-tab]').forEach((btn) => {
       btn.addEventListener('click', () => navigateTo(btn.dataset.inlineTab));

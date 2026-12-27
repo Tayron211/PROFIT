@@ -634,8 +634,8 @@ export async function onRequest(context) {
       // Notificación + mensaje automático en el chat para el alumno
       const noteText = String(body.coach_note || '').trim();
       const autoMsgText = noteText
-        ? `Nueva rutina asignada: ${rtTitle} — ${noteText}`
-        : `Nueva rutina asignada: ${rtTitle}. Ya está lista en Mi rutina.`;
+        ? `Nueva rutina asignada: ${rtTitle} — ${noteText} [[routine:${routineId}|${rtTitle}]]`
+        : `Nueva rutina asignada: ${rtTitle}. Ya está lista para entrenar. [[routine:${routineId}|${rtTitle}]]`;
 
       await db
         .prepare(

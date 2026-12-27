@@ -1,11 +1,11 @@
 {
-  "version": "3.0.3",
+  "version": "3.0.4",
   "apkVersion": "3.0.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Actualizaciones OTA solo en Android APK",
+  "title": "Acceso directo a tu nueva rutina desde el chat",
   "highlights": [
-    "En escritorio/web las actualizaciones ahora se aplican solas en segundo plano sin mostrar ventana.",
-    "La ventana OTA con log de novedades queda exclusiva para la APK de Android."
+    "Cada nueva asignación en el chat incluye un botón directo para abrir tu rutina en un toque.",
+    "Los avisos de rutinas nuevas también aparecen en tus mensajes y notificaciones."
   ]
 }
