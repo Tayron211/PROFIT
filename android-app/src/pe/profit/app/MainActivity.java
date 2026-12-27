@@ -19,8 +19,11 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.media.AudioAttributes;
+import android.media.MediaMetadata;
 import android.media.MediaMetadataRetriever;
 import android.media.MediaPlayer;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -73,7 +76,7 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.8.1";
+    private static final String APP_VERSION_NAME = "3.9.0";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -85,6 +88,9 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private MediaPlayer nativePlayer;
+    private MediaSession mediaSession;
+    private Bitmap nativeCoverBitmap;
+    private long nativeDurationMs = 0L;
     private float nativeVolume = 1.0f;
     private String nativeTitle = "";
     private String nativeArtist = "";
@@ -116,7 +122,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.8.1");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.9.0");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -475,10 +481,92 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
+    private void ensureMediaSession() {
+        if (mediaSession != null) return;
+        try {
+            mediaSession = new MediaSession(this, "PROFIT_MEDIA_SESSION");
+            mediaSession.setCallback(new MediaSession.Callback() {
+                @Override
+                public void onPlay() {
+                    if (nativePlayer != null) resumeNativeAudio();
+                    else runMusicJs("window.ProfitMusic && window.ProfitMusic.play();");
+                }
+
+                @Override
+                public void onPause() {
+                    if (nativePlayer != null) pauseNativeAudio();
+                    else runMusicJs("window.ProfitMusic && window.ProfitMusic.pause();");
+                }
+
+                @Override
+                public void onSkipToNext() {
+                    runMusicJs("window.ProfitMusic && window.ProfitMusic.next();");
+                }
+
+                @Override
+                public void onSkipToPrevious() {
+                    runMusicJs("window.ProfitMusic && window.ProfitMusic.prev();");
+                }
+
+                @Override
+                public void onSeekTo(long pos) {
+                    try {
+                        if (nativePlayer != null) {
+                            nativePlayer.seekTo((int) Math.max(0L, pos));
+                            syncMediaSessionState(nativePlayer.isPlaying());
+                        }
+                    } catch (Exception ignored) {}
+                }
+            });
+            mediaSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        } catch (Exception ignored) {}
+    }
+
+    private void syncMediaSessionState(boolean playing) {
+        if (mediaSession == null) return;
+        try {
+            long pos = 0L;
+            if (nativePlayer != null) {
+                try { pos = Math.max(0L, nativePlayer.getCurrentPosition()); } catch (Exception ignored) {}
+            }
+            long actions = PlaybackState.ACTION_PLAY
+                    | PlaybackState.ACTION_PAUSE
+                    | PlaybackState.ACTION_PLAY_PAUSE
+                    | PlaybackState.ACTION_SKIP_TO_NEXT
+                    | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                    | PlaybackState.ACTION_SEEK_TO;
+            PlaybackState ps = new PlaybackState.Builder()
+                    .setActions(actions)
+                    .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, pos, playing ? 1.0f : 0.0f)
+                    .build();
+            mediaSession.setPlaybackState(ps);
+            mediaSession.setActive(true);
+        } catch (Exception ignored) {}
+    }
+
     private void updateNativeMusicNotification(String title, String artist, boolean playing) {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
+            ensureMediaSession();
+
+            String safeTitle = (title != null && !title.isEmpty()) ? title : "PROFIT Música";
+            String safeArtist = (artist != null && !artist.isEmpty()) ? artist : "Reproduciendo en segundo plano";
+
+            if (mediaSession != null) {
+                MediaMetadata.Builder mb = new MediaMetadata.Builder()
+                        .putString(MediaMetadata.METADATA_KEY_TITLE, safeTitle)
+                        .putString(MediaMetadata.METADATA_KEY_ARTIST, safeArtist)
+                        .putString(MediaMetadata.METADATA_KEY_ALBUM, "PROFIT");
+                if (nativeDurationMs > 0L) {
+                    mb.putLong(MediaMetadata.METADATA_KEY_DURATION, nativeDurationMs);
+                }
+                if (nativeCoverBitmap != null && !nativeCoverBitmap.isRecycled()) {
+                    mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, nativeCoverBitmap);
+                }
+                mediaSession.setMetadata(mb.build());
+                syncMediaSessionState(playing);
+            }
 
             Intent openIntent = new Intent(this, MainActivity.class);
             openIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -491,25 +579,42 @@ public class MainActivity extends Activity {
             PendingIntent togglePi = PendingIntent.getBroadcast(this, 902, new Intent(this, MusicActionReceiver.class).setAction(MusicActionReceiver.ACTION_TOGGLE), immFlags);
             PendingIntent nextPi = PendingIntent.getBroadcast(this, 903, new Intent(this, MusicActionReceiver.class).setAction(MusicActionReceiver.ACTION_NEXT), immFlags);
 
+            Notification.MediaStyle style = new Notification.MediaStyle()
+                    .setShowActionsInCompactView(0, 1, 2);
+            if (mediaSession != null) {
+                style.setMediaSession(mediaSession.getSessionToken());
+            }
+
             Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     ? new Notification.Builder(this, MEDIA_CHANNEL_ID)
                     : new Notification.Builder(this);
             b.setSmallIcon(R.mipmap.ic_launcher)
-                    .setContentTitle(title != null && !title.isEmpty() ? title : "PROFIT Música")
-                    .setContentText(artist != null && !artist.isEmpty() ? artist : "Reproduciendo en segundo plano")
+                    .setContentTitle(safeTitle)
+                    .setContentText(safeArtist)
                     .setContentIntent(openPi)
                     .setOngoing(playing)
                     .setOnlyAlertOnce(true)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setCategory(Notification.CATEGORY_TRANSPORT)
                     .addAction(android.R.drawable.ic_media_previous, "Anterior", prevPi)
                     .addAction(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "Pausar" : "Play", togglePi)
                     .addAction(android.R.drawable.ic_media_next, "Siguiente", nextPi)
-                    .setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2));
+                    .setStyle(style);
+            if (nativeCoverBitmap != null && !nativeCoverBitmap.isRecycled()) {
+                b.setLargeIcon(nativeCoverBitmap);
+            }
             nm.notify(MEDIA_NOTIF_ID, b.build());
         } catch (Exception ignored) {}
     }
 
     private void clearNativeMusicNotification() {
         try {
+            if (mediaSession != null) {
+                mediaSession.setPlaybackState(new PlaybackState.Builder()
+                        .setState(PlaybackState.STATE_STOPPED, 0L, 0.0f)
+                        .build());
+                mediaSession.setActive(false);
+            }
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.cancel(MEDIA_NOTIF_ID);
         } catch (Exception ignored) {}
@@ -737,7 +842,8 @@ public class MainActivity extends Activity {
             mp.setOnPreparedListener(player -> {
                 try {
                     player.start();
-                    double dur = Math.max(0, player.getDuration()) / 1000.0;
+                    nativeDurationMs = Math.max(0L, player.getDuration());
+                    double dur = nativeDurationMs / 1000.0;
                     updateNativeMusicNotification(nativeTitle, nativeArtist, true);
                     runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeProgress(0," + dur + ",true);");
                     startProgressTicker();
@@ -755,11 +861,21 @@ public class MainActivity extends Activity {
             nativePlayer = mp;
             mp.prepareAsync();
 
-            // Load embedded cover art on worker thread and push as data URI so it always displays
+            // Load embedded cover art on worker thread, update MediaSession + lock screen, and push to UI
             final Uri artUri = docUri;
+            nativeCoverBitmap = null;
             new Thread(() -> {
-                String dataUrl = extractCoverDataUrl(artUri);
-                if (dataUrl != null && !dataUrl.isEmpty()) {
+                byte[] art = extractCoverBytes(artUri, 320);
+                if (art != null && art.length > 0) {
+                    try {
+                        nativeCoverBitmap = BitmapFactory.decodeByteArray(art, 0, art.length);
+                        runOnUiThread(() -> {
+                            boolean isPlaying = false;
+                            try { isPlaying = nativePlayer != null && nativePlayer.isPlaying(); } catch (Exception ignored) {}
+                            updateNativeMusicNotification(nativeTitle, nativeArtist, isPlaying);
+                        });
+                    } catch (Exception ignored) {}
+                    String dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(art, Base64.NO_WRAP);
                     String safe = JSONObject.quote(dataUrl);
                     runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeCover(" + safe + ");");
                 }
@@ -1270,6 +1386,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         stopNativeAudio();
+        if (mediaSession != null) {
+            try { mediaSession.release(); } catch (Exception ignored) {}
+            mediaSession = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;

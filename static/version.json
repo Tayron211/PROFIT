@@ -1,12 +1,11 @@
 {
-  "version": "3.8.1",
-  "apkVersion": "3.8.1",
+  "version": "3.9.0",
+  "apkVersion": "3.9.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.8.1 · Mensajes más rápidos, chat lateral y repetir 1/lista",
+  "title": "PROFIT APK v3.9 · MediaSession nativo (pantalla de bloqueo e islas)",
   "highlights": [
-    "Envío y recepción de mensajes más rápidos (cada 3s con la app abierta y cada 12–27s en segundo plano) y toasts visibles por 4.6s.",
-    "Chat del Coach en vista dividida lateral con badge de mensajes nuevos y chat del alumno a altura completa.",
-    "Botón Repetir de 3 estados (1 canción / toda la lista) y Shuffle sin parpadeo."
+    "Reproductor integrado con Android MediaSession: aparece en el centro de notificaciones, pantalla de bloqueo, HyperIsland / Dynamic Island / Now Bar y controles Bluetooth.",
+    "Incluye portada del álbum, duración real, barra de progreso interactiva (seek), Anterior, Play/Pausa y Siguiente."
   ]
 }
