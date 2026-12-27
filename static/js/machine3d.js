@@ -479,11 +479,31 @@ export async function buildMachineScene(id) {
   };
 }
 
-// Generador de miniaturas 3D REALES (sin caricaturas SVG) con el mismo estudio gris de OpenGym3D
+// Generador de miniaturas 3D REALES (WebP compacto + caché persistente en localStorage)
+const MACHINE_THUMB_STORE = 'profit_mthumb_v1_';
 const thumbCache = {};
 let thumbRenderer = null;
 let thumbQueue = [];
 let thumbBusy = false;
+
+function readStoredMachineThumb(id) {
+  if (thumbCache[id]) return thumbCache[id];
+  try {
+    const raw = localStorage.getItem(MACHINE_THUMB_STORE + id);
+    if (raw) {
+      thumbCache[id] = raw;
+      return raw;
+    }
+  } catch (_) {}
+  return '';
+}
+
+function writeStoredMachineThumb(id, dataUrl) {
+  thumbCache[id] = dataUrl;
+  try {
+    localStorage.setItem(MACHINE_THUMB_STORE + id, dataUrl);
+  } catch (_) {}
+}
 
 async function processThumbQueue() {
   if (thumbBusy || !thumbQueue.length) return;
@@ -491,7 +511,7 @@ async function processThumbQueue() {
 
   if (!thumbRenderer) {
     thumbRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    thumbRenderer.setSize(640, 640);
+    thumbRenderer.setSize(480, 480);
     thumbRenderer.outputColorSpace = THREE.SRGBColorSpace;
     thumbRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     thumbRenderer.toneMappingExposure = 1.05;
@@ -513,21 +533,23 @@ async function processThumbQueue() {
 
   while (thumbQueue.length) {
     const machineId = thumbQueue.shift();
-    if (!thumbCache[machineId]) {
+    if (!readStoredMachineThumb(machineId)) {
       try {
         const built = await buildMachineScene(machineId);
         built.update(0.35);
         scene.add(built.group);
         thumbRenderer.render(scene, camera);
-        thumbCache[machineId] = thumbRenderer.domElement.toDataURL('image/png');
+        const dataUrl = thumbRenderer.domElement.toDataURL('image/webp', 0.86);
+        writeStoredMachineThumb(machineId, dataUrl);
         scene.remove(built.group);
       } catch (err) {
         console.warn('No se pudo renderizar miniatura 3D:', machineId, err);
       }
     }
-    if (thumbCache[machineId]) {
+    const ready = readStoredMachineThumb(machineId);
+    if (ready) {
       document.querySelectorAll(`img[data-machine-thumb="${machineId}"]`).forEach((img) => {
-        img.src = thumbCache[machineId];
+        img.src = ready;
       });
     }
   }
@@ -537,14 +559,15 @@ async function processThumbQueue() {
 
 window.ProfitMachineThumbs = {
   get(machineId) {
-    return thumbCache[machineId] || '';
+    return readStoredMachineThumb(machineId);
   },
   hydrate() {
     document.querySelectorAll('img[data-machine-thumb]').forEach((img) => {
       const id = img.dataset.machineThumb;
       if (!id) return;
-      if (thumbCache[id]) {
-        img.src = thumbCache[id];
+      const ready = readStoredMachineThumb(id);
+      if (ready) {
+        img.src = ready;
       } else if (!thumbQueue.includes(id)) {
         thumbQueue.push(id);
       }

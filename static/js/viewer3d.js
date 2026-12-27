@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildMachineScene } from './machine3d.js?v=26';
+import { buildMachineScene } from './machine3d.js?v=27';
 
 let renderer = null;
 let scene = null;
@@ -368,10 +368,30 @@ const GLB_SEAM_FIX = new Set([
   'assets/3d/snatch.glb',
   'assets/3d/squat_video.glb'
 ]);
+const GLB_THUMB_STORE = 'profit_gthumb_v2_';
 const glbThumbCache = {};
 const glbThumbQueue = [];
 let glbThumbBusy = false;
 let glbThumbRenderer = null;
+
+function readStoredGlbThumb(path) {
+  if (glbThumbCache[path]) return glbThumbCache[path];
+  try {
+    const raw = localStorage.getItem(GLB_THUMB_STORE + path);
+    if (raw) {
+      glbThumbCache[path] = raw;
+      return raw;
+    }
+  } catch (_) {}
+  return '';
+}
+
+function writeStoredGlbThumb(path, dataUrl) {
+  glbThumbCache[path] = dataUrl;
+  try {
+    localStorage.setItem(GLB_THUMB_STORE + path, dataUrl);
+  } catch (_) {}
+}
 
 async function processGlbThumbQueue() {
   if (glbThumbBusy || !glbThumbQueue.length) return;
@@ -379,7 +399,7 @@ async function processGlbThumbQueue() {
 
   if (!glbThumbRenderer) {
     glbThumbRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    glbThumbRenderer.setSize(640, 640);
+    glbThumbRenderer.setSize(480, 480);
     glbThumbRenderer.outputColorSpace = THREE.SRGBColorSpace;
     glbThumbRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     glbThumbRenderer.toneMappingExposure = 1.05;
@@ -433,15 +453,16 @@ async function processGlbThumbQueue() {
         }
 
         glbThumbRenderer.render(tScene, tCam);
-        glbThumbCache[modelPath] = glbThumbRenderer.domElement.toDataURL('image/png');
+        writeStoredGlbThumb(modelPath, glbThumbRenderer.domElement.toDataURL('image/webp', 0.86));
         tScene.remove(root);
       } catch (err) {
         console.warn('No se pudo renderizar miniatura GLB:', modelPath, err);
       }
     }
-    if (glbThumbCache[modelPath]) {
+    const ready = readStoredGlbThumb(modelPath);
+    if (ready) {
       document.querySelectorAll(`img[data-glb-thumb="${modelPath}"]`).forEach((img) => {
-        img.src = glbThumbCache[modelPath];
+        img.src = ready;
       });
     }
   }
@@ -454,14 +475,15 @@ window.ProfitGlbThumbs = {
     return Boolean(modelPath && GLB_SEAM_FIX.has(modelPath));
   },
   get(modelPath) {
-    return glbThumbCache[modelPath] || '';
+    return readStoredGlbThumb(modelPath);
   },
   hydrate() {
     document.querySelectorAll('img[data-glb-thumb]').forEach((img) => {
       const path = img.dataset.glbThumb;
       if (!path) return;
-      if (glbThumbCache[path]) {
-        img.src = glbThumbCache[path];
+      const ready = readStoredGlbThumb(path);
+      if (ready) {
+        img.src = ready;
       } else if (!glbThumbQueue.includes(path)) {
         glbThumbQueue.push(path);
       }
