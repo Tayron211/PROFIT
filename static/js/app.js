@@ -930,8 +930,9 @@
     }
     saveCardioState();
     syncMiniCardioPill();
+  }
 
-    function applyPersonalPlan(res) {
+  function applyPersonalPlan(res) {
       if (!res || !res.plan) return;
       if (res.envFilter) state.envFilter = res.envFilter;
       const rtId = `rt-personal-${state.user.id}`;
@@ -985,23 +986,22 @@
 
       showToast('Plan creado', `${newRt.title} · ${newRt.exercises.length} ejercicios`);
     }
-    window.__profitApplyPlan = applyPersonalPlan;
+  window.__profitApplyPlan = applyPersonalPlan;
 
-    // Aplicar metas y filtro guardados del cuestionario inicial; abrirlo si es la primera vez
-    if (window.ProfitOnboarding && state.user) {
-      const ob = window.ProfitOnboarding.load(state.user.id);
-      if (ob && ob.macros && window.GymMane && window.GymMane.GOALS) {
-        Object.assign(window.GymMane.GOALS, ob.macros);
-      }
-      if (!window.ProfitOnboarding.isDone(state.user.id) && !state.onboardingPrompted) {
-        state.onboardingPrompted = true;
-        setTimeout(() => {
-          window.ProfitOnboarding.open(state.user, (res) => {
-            if (res && res.plan) applyPersonalPlan(res);
-            renderView();
-          }, state.db.exercises);
-        }, 280);
-      }
+  // Aplicar metas y filtro guardados del cuestionario inicial; abrirlo si es la primera vez
+  if (window.ProfitOnboarding && state.user) {
+    const ob = window.ProfitOnboarding.load(state.user.id);
+    if (ob && ob.macros && window.GymMane && window.GymMane.GOALS) {
+      Object.assign(window.GymMane.GOALS, ob.macros);
+    }
+    if (!window.ProfitOnboarding.isDone(state.user.id) && !state.onboardingPrompted) {
+      state.onboardingPrompted = true;
+      setTimeout(() => {
+        window.ProfitOnboarding.open(state.user, (res) => {
+          if (res && res.plan) applyPersonalPlan(res);
+          renderView();
+        }, state.db.exercises);
+      }, 280);
     }
   }
 
