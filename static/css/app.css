@@ -3071,13 +3071,15 @@ html.is-apk-v2-insets .app-main {
   width: 180px;
   height: 180px;
   border-radius: 50%;
-  border: 2px solid rgba(232, 106, 58, 0.65);
+  border: 2px solid rgba(232, 106, 58, 0.55);
   opacity: 0;
   pointer-events: none;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
 }
 .splash-ring-1 { animation: splashShockwave 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both; }
-.splash-ring-2 { animation: splashShockwave 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.50s both; border-width: 1.5px; border-color: rgba(232, 106, 58, 0.42); }
-.splash-ring-3 { animation: splashShockwave 1.65s cubic-bezier(0.16, 1, 0.3, 1) 0.78s both; border-width: 1px; border-color: currentColor; }
+.splash-ring-2 { animation: splashShockwave 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.50s both; border-color: rgba(232, 106, 58, 0.35); }
+.splash-ring-3 { animation: splashShockwave 1.65s cubic-bezier(0.16, 1, 0.3, 1) 0.78s both; border-color: rgba(232, 106, 58, 0.20); }
 
 .splash-sparks {
   position: absolute;

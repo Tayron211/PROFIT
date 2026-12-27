@@ -1,8 +1,8 @@
 {
-  "version": "2.2.2",
+  "version": "2.2.3",
   "date": "2026-12-27",
-  "title": "Transición elástica en el selector de música",
+  "title": "Suavizado de anillos en pantalla de apertura",
   "highlights": [
-    "El selector Local | Spotify | YouTube ahora se desliza con animación elástica fluida."
+    "Anillos del splash screen suavizados para evitar bordes pixelados en modo claro."
   ]
 }
