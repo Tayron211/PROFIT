@@ -9,6 +9,9 @@ window.ProfitMusic = (function () {
   const SPOTIFY_TOKEN_KEY = 'profit_spotify_token_v1';
   const SPOTIFY_VERIFIER_KEY = 'profit_spotify_pkce_v1';
   const SPOTIFY_SCOPES = 'user-read-private playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state user-read-currently-playing';
+  const GOOGLE_CLIENT_ID = '1014428999060-fm37fvl37tq80ltf264afs9l5r34k5eb.apps.googleusercontent.com';
+  const GOOGLE_YT_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
+  const GOOGLE_TOKEN_KEY = 'profit_google_yt_token_v1';
 
   const audio = new Audio();
   audio.preload = 'metadata';
@@ -24,8 +27,75 @@ window.ProfitMusic = (function () {
     spotifyUrl: localStorage.getItem(SPOTIFY_KEY) || 'https://open.spotify.com/playlist/37i9dQZF1DX76Wlfdnj7AP',
     ytUrl: localStorage.getItem(YT_KEY) || 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
     spotifyUser: null,
-    spotifyPlaylists: []
+    spotifyPlaylists: [],
+    ytPlaylists: []
   };
+
+  function getGoogleYtToken() {
+    try {
+      const raw = localStorage.getItem(GOOGLE_TOKEN_KEY);
+      if (!raw) return '';
+      const parsed = JSON.parse(raw);
+      if (!parsed.access_token || Date.now() > (parsed.expires_at || 0)) {
+        localStorage.removeItem(GOOGLE_TOKEN_KEY);
+        return '';
+      }
+      return parsed.access_token;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function loadYouTubePlaylists() {
+    const token = getGoogleYtToken();
+    if (!token) return;
+    try {
+      const res = await fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=20', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.status === 401) {
+        localStorage.removeItem(GOOGLE_TOKEN_KEY);
+        state.ytPlaylists = [];
+        notify();
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        state.ytPlaylists = data.items || [];
+        notify();
+      }
+    } catch (_) {}
+  }
+
+  function loginGoogleYouTube() {
+    if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+      alert('Cargando acceso de Google, intenta de nuevo en un segundo.');
+      return;
+    }
+    const client = window.google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: GOOGLE_YT_SCOPE,
+      callback: (resp) => {
+        if (resp && resp.access_token) {
+          localStorage.setItem(
+            GOOGLE_TOKEN_KEY,
+            JSON.stringify({
+              access_token: resp.access_token,
+              expires_at: Date.now() + ((Number(resp.expires_in) || 3500) * 1000) - 30000
+            })
+          );
+          loadYouTubePlaylists();
+        }
+      }
+    });
+    client.requestAccessToken();
+  }
+
+  function logoutGoogleYouTube() {
+    localStorage.removeItem(GOOGLE_TOKEN_KEY);
+    state.ytPlaylists = [];
+    notify();
+  }
 
   function getSpotifyToken() {
     try {
@@ -96,6 +166,7 @@ window.ProfitMusic = (function () {
   }
 
   async function handleOAuthCallback() {
+    if (getGoogleYtToken()) loadYouTubePlaylists();
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
     if (!code) {
@@ -454,6 +525,34 @@ window.ProfitMusic = (function () {
         `
               : `
           <div class="glass-card p-3 p-md-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
+              ${
+                getGoogleYtToken()
+                  ? `
+                <div class="d-flex align-items-center gap-2">
+                  <span class="status-dot dot-positive"></span>
+                  <span class="fw-medium" style="font-size:13.5px;">Conectado con Google · ${state.ytPlaylists.length} playlists</span>
+                </div>
+                <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" id="ytLogoutBtn">Desconectar</button>
+              `
+                  : `
+                <div class="text-secondary-c" style="font-size:13px;">Conecta tu cuenta de Google para ver y cargar tus playlists de YouTube</div>
+                <button type="button" class="btn-glass-accent px-3" style="height:34px;font-size:12.5px;" id="ytLoginBtn">Iniciar sesión con Google</button>
+              `
+              }
+            </div>
+            ${
+              state.ytPlaylists.length
+                ? `
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                ${state.ytPlaylists
+                  .slice(0, 10)
+                  .map((pl) => `<button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-yt-pl="${pl.id}">${((pl.snippet && pl.snippet.title) || 'Playlist').replace(/</g, '&lt;')}</button>`)
+                  .join('')}
+              </div>
+            `
+                : ''
+            }
             <div class="d-flex flex-wrap gap-2 mb-3">
               <input type="url" id="ytUrlInput" class="form-control form-control-glass flex-grow-1" placeholder="Pega un enlace de YouTube o YouTube Music (video o playlist)..." value="${state.ytUrl.replace(/"/g, '&quot;')}" />
               <button type="button" class="btn-glass-accent px-3" id="ytLoadBtn">Cargar</button>
@@ -463,7 +562,7 @@ window.ProfitMusic = (function () {
                 ? `<iframe src="${ytEmbed}" width="100%" height="380" style="border-radius:14px;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
                 : '<div class="text-muted-c text-center py-5">Pega un enlace válido de YouTube o music.youtube.com</div>'
             }
-            <div class="text-muted-c mt-3" style="font-size:12px;">Reproductor integrado sin costo. YouTube Music no ofrece API pública oficial de streaming; con un enlace de video o playlist reproduces directo aquí.</div>
+            <div class="text-muted-c mt-3" style="font-size:12px;">Tus playlists de YouTube se cargan con permiso de solo lectura y se reproducen en el player oficial integrado sin costo.</div>
           </div>
         `
         }
@@ -518,6 +617,18 @@ window.ProfitMusic = (function () {
       state.spotifyUrl = val;
       localStorage.setItem(SPOTIFY_KEY, val);
       notify();
+    });
+    document.getElementById('ytLoginBtn')?.addEventListener('click', loginGoogleYouTube);
+    document.getElementById('ytLogoutBtn')?.addEventListener('click', logoutGoogleYouTube);
+    document.querySelectorAll('[data-yt-pl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.ytPl || '';
+        if (!id) return;
+        const val = `https://www.youtube.com/playlist?list=${id}`;
+        state.ytUrl = val;
+        localStorage.setItem(YT_KEY, val);
+        notify();
+      });
     });
     document.getElementById('ytLoadBtn')?.addEventListener('click', () => {
       const val = document.getElementById('ytUrlInput')?.value?.trim() || '';
