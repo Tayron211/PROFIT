@@ -312,10 +312,97 @@ window.ProfitMusic = (function () {
     }
   });
 
+  const LAST_IDX_KEY = 'profit_music_last_idx_v1';
+  const IDB_NAME = 'profit_local_music_v1';
+  const IDB_STORE = 'tracks';
+  let dbPromise = null;
+
+  function openMusicDB() {
+    if (!window.indexedDB) return Promise.resolve(null);
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return dbPromise;
+  }
+
+  async function idbPutTrack(rec) {
+    try {
+      const db = await openMusicDB();
+      if (!db) return;
+      await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(rec);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (_) {}
+  }
+
+  async function idbClearTracks() {
+    try {
+      const db = await openMusicDB();
+      if (!db) return;
+      await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (_) {}
+  }
+
+  async function idbLoadAllTracks() {
+    try {
+      const db = await openMusicDB();
+      if (!db) return [];
+      return await new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).getAll();
+        req.onsuccess = () => {
+          const rows = Array.isArray(req.result) ? req.result : [];
+          rows.sort((a, b) => (a.order || 0) - (b.order || 0));
+          resolve(rows);
+        };
+        req.onerror = () => resolve([]);
+      });
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function clearLocalLibrary() {
+    pause();
+    audio.removeAttribute('src');
+    state.tracks.forEach((t) => {
+      try { if (t.url) URL.revokeObjectURL(t.url); } catch (_) {}
+      try { if (t.cover) URL.revokeObjectURL(t.cover); } catch (_) {}
+    });
+    state.tracks = [];
+    state.index = -1;
+    state.searchQuery = '';
+    try { localStorage.removeItem(LAST_IDX_KEY); } catch (_) {}
+    await idbClearTracks();
+    notify();
+  }
+
   function loadTrack(idx, autoPlay = true) {
     if (!state.tracks.length) return;
     const safeIdx = ((idx % state.tracks.length) + state.tracks.length) % state.tracks.length;
     state.index = safeIdx;
+    try { localStorage.setItem(LAST_IDX_KEY, String(safeIdx)); } catch (_) {}
     const t = state.tracks[safeIdx];
     audio.src = t.url;
     audio.load();
@@ -433,6 +520,7 @@ window.ProfitMusic = (function () {
           if (p < dataEnd) {
             const imgBytes = new Uint8Array(arrayBuffer, p, dataEnd - p);
             const blob = new Blob([imgBytes], { type: mime || 'image/jpeg' });
+            meta.coverBlob = blob;
             meta.cover = URL.createObjectURL(blob);
           }
         }
@@ -451,11 +539,17 @@ window.ProfitMusic = (function () {
       .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true, sensitivity: 'base' }));
     if (!files.length) return 0;
     const wasEmpty = state.tracks.length === 0;
+    const baseOrder = state.tracks.reduce((m, t) => Math.max(m, t.order || 0), 0);
     const added = [];
-    for (const f of files) {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
       const cleanName = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
       const folderPart = f.webkitRelativePath ? f.webkitRelativePath.split('/')[0] : '';
+      const id = `${Date.now()}_${baseOrder + i + 1}_${Math.random().toString(36).slice(2, 7)}`;
+      const order = baseOrder + i + 1;
       const track = {
+        id,
+        order,
         name: cleanName,
         artist: folderPart || 'Archivo local',
         cover: '',
@@ -463,6 +557,8 @@ window.ProfitMusic = (function () {
       };
       state.tracks.push(track);
       added.push({ f, track });
+      // Save raw file immediately so music persists across reloads
+      idbPutTrack({ id, order, name: track.name, artist: track.artist, blob: f, coverBlob: null });
     }
     if (wasEmpty) loadTrack(0, false);
     else notify();
@@ -474,9 +570,20 @@ window.ProfitMusic = (function () {
       try {
         const slice = await f.slice(0, 2 * 1024 * 1024).arrayBuffer();
         const meta = parseId3v2(slice);
-        if (meta.title) { track.name = meta.title; updated = true; }
-        if (meta.artist) { track.artist = meta.artist; updated = true; }
-        if (meta.cover) { track.cover = meta.cover; updated = true; }
+        let changedThis = false;
+        if (meta.title) { track.name = meta.title; updated = true; changedThis = true; }
+        if (meta.artist) { track.artist = meta.artist; updated = true; changedThis = true; }
+        if (meta.cover) { track.cover = meta.cover; updated = true; changedThis = true; }
+        if (changedThis) {
+          idbPutTrack({
+            id: track.id,
+            order: track.order,
+            name: track.name,
+            artist: track.artist,
+            blob: f,
+            coverBlob: meta.coverBlob || null
+          });
+        }
       } catch (_) {}
       if (updated && (i === 0 || (i + 1) % 8 === 0 || i === added.length - 1)) {
         if (i === 0) updateMediaSession();
@@ -487,6 +594,37 @@ window.ProfitMusic = (function () {
     }
     return files.length;
   }
+
+  async function restorePersistedTracks() {
+    if (state.tracks.length > 0) return;
+    const rows = await idbLoadAllTracks();
+    if (!rows.length || state.tracks.length > 0) return;
+    for (const r of rows) {
+      if (!r || !r.blob) continue;
+      state.tracks.push({
+        id: r.id,
+        order: r.order || 0,
+        name: r.name || 'Pista',
+        artist: r.artist || 'Archivo local',
+        cover: r.coverBlob ? URL.createObjectURL(r.coverBlob) : '',
+        url: URL.createObjectURL(r.blob)
+      });
+    }
+    if (!state.tracks.length) return;
+    let savedIdx = 0;
+    try {
+      const rawIdx = Number(localStorage.getItem(LAST_IDX_KEY));
+      if (Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < state.tracks.length) savedIdx = rawIdx;
+    } catch (_) {}
+    state.index = savedIdx;
+    audio.src = state.tracks[savedIdx].url;
+    audio.load();
+    updateMediaSession();
+    updateMiniPill();
+    if (window.__profitOnMusicTab) notify();
+  }
+
+  restorePersistedTracks();
 
   function toSpotifyEmbed(rawUrl) {
     const u = String(rawUrl || '').trim();
@@ -1047,7 +1185,10 @@ window.ProfitMusic = (function () {
               <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                   <h2 class="fs-6 fw-medium m-0">Cola de reproducción</h2>
-                  <span class="font-mono-num text-muted-c" id="musicQueueCount" style="font-size:12px;">${state.tracks.length} ${state.tracks.length === 1 ? 'pista' : 'pistas'}</span>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="font-mono-num text-muted-c" id="musicQueueCount" style="font-size:12px;">${state.tracks.length} ${state.tracks.length === 1 ? 'pista' : 'pistas'}</span>
+                    ${state.tracks.length ? `<button type="button" class="btn border-0 p-1 text-muted-c" id="musicClearBtn" title="Vaciar lista guardada" aria-label="Vaciar lista" style="background:transparent;line-height:0;"><i data-lucide="trash-2" style="width:14px;height:14px;"></i></button>` : ''}
+                  </div>
                 </div>
                 <div class="position-relative mb-3">
                   <i data-lucide="search" style="width:14px;height:14px;position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none;"></i>
@@ -1180,6 +1321,9 @@ window.ProfitMusic = (function () {
     document.getElementById('musicFolderInput')?.addEventListener('change', (e) => {
       addLocalFiles(e.target.files);
       e.target.value = '';
+    });
+    document.getElementById('musicClearBtn')?.addEventListener('click', () => {
+      if (confirm('¿Vaciar tu lista de música local guardada?')) clearLocalLibrary();
     });
     bindQueueItemClicks(document.getElementById('musicQueueList'));
     const searchInp = document.getElementById('musicSearchInput');
