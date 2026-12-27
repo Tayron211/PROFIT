@@ -1,8 +1,10 @@
 {
-  "version": "2.1.7",
+  "version": "2.1.8",
   "date": "2026-12-27",
-  "title": "Fix barra de navegación en escritorio",
+  "title": "Playlists de YouTube Music y Me gusta",
   "highlights": [
-    "Se corrigió la posición vertical de la barra de navegación en pantallas grandes."
+    "Ahora carga automáticamente tu lista de 'Me gusta' (YouTube Music) junto a tus playlists.",
+    "Al elegir una playlist se muestran las canciones reales y reproduce directo sin error de 'video no disponible'.",
+    "Botón Cargar alineado junto al campo de enlace."
   ]
 }

@@ -30,6 +30,9 @@ window.ProfitMusic = (function () {
     spotifyUser: null,
     spotifyPlaylists: [],
     ytPlaylists: [],
+    ytItems: [],
+    ytActivePlaylist: '',
+    ytMsg: '',
     embed: {
       active: false,
       type: null, // 'spotify' | 'youtube' | null
@@ -58,21 +61,87 @@ window.ProfitMusic = (function () {
     const token = getGoogleYtToken();
     if (!token) return;
     try {
-      const res = await fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=20', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.status === 401) {
+      const [plRes, chRes] = await Promise.all([
+        fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=25', {
+          headers: { Authorization: `Bearer ${token}` }
+        }),
+        fetch('https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true', {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+      ]);
+      if (plRes.status === 401 || chRes.status === 401) {
         localStorage.removeItem(GOOGLE_TOKEN_KEY);
         state.ytPlaylists = [];
+        state.ytItems = [];
         notify();
         return;
       }
-      if (res.ok) {
-        const data = await res.json();
-        state.ytPlaylists = data.items || [];
-        notify();
+      const list = [];
+      if (chRes.ok) {
+        const chData = await chRes.json();
+        const likesId = chData?.items?.[0]?.contentDetails?.relatedPlaylists?.likes;
+        if (likesId) {
+          list.push({ id: likesId, snippet: { title: 'Me gusta' } });
+        }
       }
+      if (plRes.ok) {
+        const data = await plRes.json();
+        (data.items || []).forEach((p) => {
+          if (p && p.id && !list.some((x) => x.id === p.id)) list.push(p);
+        });
+      }
+      state.ytPlaylists = list;
+      notify();
     } catch (_) {}
+  }
+
+  async function loadYouTubePlaylistItems(playlistId) {
+    const token = getGoogleYtToken();
+    if (!token || !playlistId) return false;
+    state.ytActivePlaylist = playlistId;
+    state.ytMsg = '';
+    try {
+      const res = await fetch(
+        `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=50`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!res.ok) {
+        state.ytItems = [];
+        state.ytMsg = 'No se pudo cargar esta playlist (puede ser privada o vacía).';
+        notify();
+        return false;
+      }
+      const data = await res.json();
+      const items = (data.items || [])
+        .filter((it) => it?.snippet?.resourceId?.videoId && it.snippet.title !== 'Private video' && it.snippet.title !== 'Deleted video')
+        .map((it) => ({
+          videoId: it.snippet.resourceId.videoId,
+          title: it.snippet.title || 'Video',
+          author: it.snippet.videoOwnerChannelTitle || it.snippet.channelTitle || '',
+          thumb: it.snippet.thumbnails?.default?.url || ''
+        }));
+      state.ytItems = items;
+      if (!items.length) {
+        state.ytMsg = 'Esta playlist está vacía o no tiene videos disponibles.';
+        notify();
+        return false;
+      }
+      const firstId = items[0].videoId;
+      const restIds = items.slice(1, 25).map((x) => x.videoId).join(',');
+      const origin = encodeURIComponent(window.location.origin);
+      const url = `https://www.youtube.com/watch?v=${firstId}`;
+      const embedUrl = `https://www.youtube.com/embed/${firstId}?${restIds ? `playlist=${restIds}&` : ''}enablejsapi=1&playsinline=1&origin=${origin}`;
+      state.ytUrl = url;
+      localStorage.setItem(YT_KEY, url);
+      mountEmbedIframe('youtube', embedUrl);
+      if (state.playing) pause();
+      notify();
+      return true;
+    } catch (_) {
+      state.ytMsg = 'Error al leer la playlist.';
+      notify();
+      return false;
+    }
   }
 
   function loginGoogleYouTube() {
@@ -1328,21 +1397,46 @@ window.ProfitMusic = (function () {
                 ? `
               <div class="d-flex flex-wrap gap-2 mb-3">
                 ${state.ytPlaylists
-                  .slice(0, 10)
-                  .map((pl) => `<button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-yt-pl="${pl.id}">${((pl.snippet && pl.snippet.title) || 'Playlist').replace(/</g, '&lt;')}</button>`)
+                  .slice(0, 12)
+                  .map((pl) => `<button type="button" class="quiet-chip border-0 ${state.ytActivePlaylist === pl.id ? 'quiet-chip-accent' : ''}" style="cursor:pointer;" data-yt-pl="${pl.id}">${((pl.snippet && pl.snippet.title) || 'Playlist').replace(/</g, '&lt;')}</button>`)
                   .join('')}
               </div>
             `
                 : ''
             }
-            <div class="d-flex flex-wrap gap-2 mb-3">
-              <input type="url" id="ytUrlInput" class="form-control form-control-glass flex-grow-1" placeholder="Pega un enlace de YouTube o YouTube Music (video o playlist)..." value="${state.ytUrl.replace(/"/g, '&quot;')}" />
-              <button type="button" class="btn-glass-accent px-3" id="ytLoadBtn">Cargar</button>
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <input type="url" id="ytUrlInput" class="form-control form-control-glass flex-grow-1" placeholder="Pega un enlace de YouTube o YouTube Music..." value="${state.ytUrl.replace(/"/g, '&quot;')}" />
+              <button type="button" class="btn-glass-accent px-3 flex-shrink-0" id="ytLoadBtn">Cargar</button>
             </div>
+            ${state.ytMsg ? `<div class="text-muted-c mb-2" style="font-size:12.5px;">${state.ytMsg.replace(/</g, '&lt;')}</div>` : ''}
             ${
               ytEmbed
                 ? `<div id="musicEmbedSlot" class="music-embed-slot"></div>`
                 : '<div class="text-muted-c text-center py-5">Pega un enlace válido de YouTube o music.youtube.com</div>'
+            }
+            ${
+              state.ytItems.length
+                ? `
+              <div class="music-queue-list mt-3" style="max-height:220px;">
+                ${state.ytItems
+                  .map(
+                    (it) => `
+                  <button type="button" class="glass-subcard music-queue-item p-2 px-3 border-0 w-100 text-start d-flex align-items-center justify-content-between gap-2" style="cursor:pointer;color:var(--text-primary);" data-yt-vid="${it.videoId}">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                      ${it.thumb ? `<img src="${it.thumb}" alt="" style="width:40px;height:30px;border-radius:6px;object-fit:cover;flex-shrink:0;" />` : ''}
+                      <div class="min-w-0">
+                        <div class="fw-medium text-truncate" style="font-size:13px;">${it.title.replace(/</g, '&lt;')}</div>
+                        <div class="text-muted-c text-truncate" style="font-size:11px;">${it.author.replace(/</g, '&lt;')}</div>
+                      </div>
+                    </div>
+                    <span class="quiet-chip flex-shrink-0" style="font-size:11px;">Play</span>
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            `
+                : ''
             }
             <div class="text-muted-c mt-3" style="font-size:12px;">Sigue sonando en segundo plano aunque cambies de apartado.</div>
           </div>
@@ -1435,10 +1529,19 @@ window.ProfitMusic = (function () {
       btn.addEventListener('click', () => {
         const id = btn.dataset.ytPl || '';
         if (!id) return;
-        const val = `https://www.youtube.com/playlist?list=${id}`;
-        state.ytUrl = val;
-        localStorage.setItem(YT_KEY, val);
-        activateEmbed('youtube', val, true);
+        loadYouTubePlaylistItems(id);
+      });
+    });
+    document.querySelectorAll('[data-yt-vid]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const vid = btn.dataset.ytVid || '';
+        if (!vid) return;
+        const origin = encodeURIComponent(window.location.origin);
+        const url = `https://www.youtube.com/watch?v=${vid}`;
+        state.ytUrl = url;
+        localStorage.setItem(YT_KEY, url);
+        if (state.playing) pause();
+        mountEmbedIframe('youtube', `https://www.youtube.com/embed/${vid}?enablejsapi=1&playsinline=1&origin=${origin}`);
         notify();
       });
     });
