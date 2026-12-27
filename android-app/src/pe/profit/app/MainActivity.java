@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.5.2";
+    private static final String APP_VERSION_NAME = "3.5.3";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.5.2");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.5.3");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -282,6 +282,7 @@ public class MainActivity extends Activity {
                         webView.evaluateJavascript("window.ProfitMusic && window.ProfitMusic.importNativeTracks(" + safe + ", true);", null);
                     }
                 });
+                preloadCoversFromJson(json);
             }).start();
             return;
         }
@@ -635,6 +636,7 @@ public class MainActivity extends Activity {
                                 }
                             });
                         }
+                        preloadCoversFromJson(json);
                     } catch (Exception ignored) {}
                 }).start();
                 return (cached != null && !cached.isEmpty()) ? cached : "[]";
@@ -952,6 +954,38 @@ public class MainActivity extends Activity {
             fos.write(out);
         } catch (Exception ignored) {}
         return out;
+    }
+
+    private void preloadCoversFromJson(String jsonStr) {
+        try {
+            JSONArray arr = new JSONArray(jsonStr);
+            JSONObject batch = new JSONObject();
+            int count = 0;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject it = arr.optJSONObject(i);
+                if (it == null) continue;
+                String audioUrl = it.optString("url", "");
+                if (audioUrl.isEmpty()) continue;
+                Uri docUri = decodeLocalAudioUri(audioUrl);
+                if (docUri == null) continue;
+                byte[] thumb = extractCoverBytes(docUri, 128);
+                if (thumb != null && thumb.length > 0) {
+                    String dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(thumb, Base64.NO_WRAP);
+                    batch.put(audioUrl, dataUrl);
+                    count++;
+                }
+                if (count >= 10) {
+                    final String payload = JSONObject.quote(batch.toString());
+                    runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeCoversBatch(" + payload + ");");
+                    batch = new JSONObject();
+                    count = 0;
+                }
+            }
+            if (count > 0) {
+                final String payload = JSONObject.quote(batch.toString());
+                runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeCoversBatch(" + payload + ");");
+            }
+        } catch (Exception ignored) {}
     }
 
     private String extractCoverDataUrl(Uri docUri) {

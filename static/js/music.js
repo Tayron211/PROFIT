@@ -864,7 +864,7 @@ window.ProfitMusic = (function () {
           order: idx + 1,
           name: it.name || 'Pista',
           artist: it.artist || 'Archivo local',
-          cover: it.cover || '',
+          cover: (typeof nativeCoverMap !== 'undefined' && nativeCoverMap[it.url]) || it.cover || '',
           url: it.url,
           native: true
         });
@@ -1895,9 +1895,40 @@ window.ProfitMusic = (function () {
     try { console.warn('[PROFIT native audio]', msg); } catch (_) {}
   }
 
+  const nativeCoverMap = {};
+
+  function _onNativeCoversBatch(jsonStr) {
+    try {
+      const map = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      if (!map || typeof map !== 'object') return;
+      Object.assign(nativeCoverMap, map);
+      let heroUpdated = false;
+      state.tracks.forEach((t, idx) => {
+        const dataUrl = map[t.url];
+        if (!dataUrl) return;
+        // Don't downgrade the crisp cover already loaded for the active playing song
+        if (idx === state.index && t.cover && t.cover.startsWith('data:') && t.cover.length > dataUrl.length) return;
+        t.cover = dataUrl;
+        if (idx === state.index) heroUpdated = true;
+        const row = document.querySelector(`[data-music-idx="${idx}"]`);
+        if (row) {
+          const img = row.querySelector('img');
+          if (img) {
+            img.src = dataUrl;
+            img.style.display = 'block';
+            if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
+          }
+        }
+      });
+      if (heroUpdated) updateNowPlayingInPlace();
+    } catch (_) {}
+  }
+
   function _onNativeCover(dataUrl) {
     if (!dataUrl || state.index < 0 || !state.tracks[state.index]) return;
-    state.tracks[state.index].cover = dataUrl;
+    const t = state.tracks[state.index];
+    nativeCoverMap[t.url] = dataUrl;
+    t.cover = dataUrl;
     updateNowPlayingInPlace();
     const row = document.querySelector(`[data-music-idx="${state.index}"]`);
     if (row) {
@@ -1914,5 +1945,5 @@ window.ProfitMusic = (function () {
     onOpenMusicTab = fn;
   }
 
-  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover };
+  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover, _onNativeCoversBatch };
 })();
