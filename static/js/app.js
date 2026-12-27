@@ -3330,6 +3330,20 @@
     loadCardioState();
     const savedTheme = localStorage.getItem(THEME_KEY);
     applyTheme(savedTheme || getSystemTheme(), Boolean(savedTheme));
+
+    // Dismiss cinematic opening splash screen smoothly (~2.35s or click to skip)
+    const splashEl = document.getElementById('profitSplash');
+    if (splashEl) {
+      let dismissed = false;
+      const dismissSplash = () => {
+        if (dismissed) return;
+        dismissed = true;
+        splashEl.classList.add('is-exiting');
+        setTimeout(() => splashEl.remove(), 580);
+      };
+      splashEl.addEventListener('click', dismissSplash);
+      setTimeout(dismissSplash, 2350);
+    }
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
         if (!localStorage.getItem(THEME_KEY)) {
