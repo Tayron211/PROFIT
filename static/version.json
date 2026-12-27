@@ -1,11 +1,10 @@
 {
-  "version": "3.9.7",
-  "apkVersion": "3.9.7",
+  "version": "3.9.8",
+  "apkVersion": "3.9.8",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.9.7 · Ajuste de chat y firma en Música",
+  "title": "PROFIT APK v3.9.8 · Ventana de chat +15% más alta",
   "highlights": [
-    "Altura de la ventana de chat ajustada en el punto medio ideal sobre la barra de navegación.",
-    "Firma \"Desarrollado por Tayron Salinas\" ubicada únicamente al final de Música con el nombre resaltado en Coral Ember."
+    "Ventana de chat de alumnos y Coach ampliada ~15% verticalmente para una lectura más cómoda."
   ]
 }
