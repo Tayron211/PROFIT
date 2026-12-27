@@ -1,12 +1,12 @@
 {
-  "version": "3.6.1",
-  "apkVersion": "3.6.1",
+  "version": "3.6.2",
+  "apkVersion": "3.6.2",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.6.1 · Splash completo con todas sus animaciones y sin lag",
+  "title": "PROFIT APK v3.6.2 · Mini reproductor centrado y más grande",
   "highlights": [
-    "Se restauraron todas las animaciones originales del splash screen (grilla, barrido de luz, chispas, impacto del logo, letras y barra de progreso).",
-    "Ahora corren 100% en GPU con la app oculta detrás durante la apertura para evitar lag y bajones de FPS.",
-    "Incluye el mini reproductor animado en la barra superior y portadas persistentes."
+    "Portada más grande (36×36) a la izquierda y botones de reproducción más grandes (34–38px) centrados en la barra superior.",
+    "Transición suave de entrada al abrir el apartado de Música.",
+    "Splash screen completo con todas sus animaciones en GPU sin lag."
   ]
 }

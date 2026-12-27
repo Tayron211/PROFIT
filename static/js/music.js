@@ -1349,22 +1349,22 @@ window.ProfitMusic = (function () {
           ${thumbHtml}
           <span class="topbar-mp-title">${(t.name || 'Pista').replace(/</g, '&lt;')}</span>
         </button>
-        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+        <div class="topbar-mp-controls">
           <button type="button" class="topbar-mp-ctrl" id="tbMpPrevBtn" aria-label="Anterior">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
           </button>
           <button type="button" class="topbar-mp-ctrl is-play" id="tbMpToggleBtn" aria-label="${state.playing ? 'Pausar' : 'Reproducir'}">
             ${state.playing
-              ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
-              : '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" style="margin-left:1px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}
+              ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+              : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="margin-left:1.5px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}
           </button>
           <button type="button" class="topbar-mp-ctrl" id="tbMpNextBtn" aria-label="Siguiente">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
-          </button>
-          <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
           </button>
         </div>
+        <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       `;
       inlineEl.querySelector('#tbMpOpenBtn')?.addEventListener('click', () => {
         state.source = 'local';
@@ -1389,18 +1389,18 @@ window.ProfitMusic = (function () {
           <span class="topbar-mp-thumb"><span class="status-dot ${isYt && !state.embed.ytPlaying ? '' : 'dot-accent'}" style="${isYt && !state.embed.ytPlaying ? 'background:var(--text-muted);' : ''}"></span></span>
           <span class="topbar-mp-title">${label}</span>
         </button>
-        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+        <div class="topbar-mp-controls">
           ${isYt ? `
             <button type="button" class="topbar-mp-ctrl is-play" id="tbMpYtToggleBtn" aria-label="${state.embed.ytPlaying ? 'Pausar' : 'Reproducir'}">
               ${state.embed.ytPlaying
-                ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
-                : '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" style="margin-left:1px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}
+                ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+                : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="margin-left:1.5px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}
             </button>
           ` : ''}
-          <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
         </div>
+        <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       `;
       inlineEl.querySelector('#tbMpOpenBtn')?.addEventListener('click', () => {
         state.source = state.embed.type || 'spotify';
@@ -1661,7 +1661,7 @@ window.ProfitMusic = (function () {
     const ytEmbed = toYouTubeEmbed(state.ytUrl);
 
     return `
-      <div class="view-enter">
+      <div class="view-enter music-view-enter">
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
           <div>
             <h1 class="page-title">Música</h1>
