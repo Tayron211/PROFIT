@@ -2231,11 +2231,18 @@
                     ${!n.read ? `<button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" data-mark-read="${n.id}">Leído</button>` : ''}
                   </div>
                 </div>
+                ${
+                  Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort))
+                    ? `
                 <div class="row g-2 my-2">
-                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Duración</div><div class="font-mono-num fw-medium">${n.duration_min} min</div></div></div>
-                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Volumen</div><div class="font-mono-num fw-medium">${Math.round(n.total_volume_kg).toLocaleString('es-ES')} kg</div></div></div>
-                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Esfuerzo</div><div class="font-mono-num fw-medium">${n.perceived_effort}/10</div></div></div>
-                </div>
+                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Duración</div><div class="font-mono-num fw-medium">${Number(n.duration_min)} min</div></div></div>
+                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Volumen</div><div class="font-mono-num fw-medium">${Math.round(Number(n.total_volume_kg) || 0).toLocaleString('es-ES')} kg</div></div></div>
+                  <div class="col-4"><div class="glass-subcard p-2 px-3"><div class="text-muted-c" style="font-size:11px;">Esfuerzo</div><div class="font-mono-num fw-medium">${Number(n.perceived_effort)}/10</div></div></div>
+                </div>`
+                    : n.body
+                      ? `<div class="glass-subcard p-2 px-3 my-2 text-secondary-c" style="font-size:13px;">${escapeHtml(n.body)}</div>`
+                      : ''
+                }
                 ${n.student_note ? `<div class="text-secondary-c mt-2" style="font-size:13px;">Nota del alumno: ${escapeHtml(n.student_note)}</div>` : ''}
               </div>
             `;

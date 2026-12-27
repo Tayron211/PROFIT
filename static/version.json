@@ -1,8 +1,8 @@
 {
-  "version": "2.3.8",
+  "version": "2.3.9",
   "date": "2026-12-27",
-  "title": "Meta semanal real en tarjetas de alumnos",
+  "title": "Fix métricas undefined/NaN en Alertas",
   "highlights": [
-    "Se corrigió el texto undefined/undefined sesiones en las tarjetas de alumnos: ahora muestra sesiones reales completadas en los últimos 7 días."
+    "Se eliminaron los valores undefined min, NaN kg y undefined/10 en las tarjetas de Alertas del Coach, mostrando el detalle real de cada sesión completada."
   ]
 }
