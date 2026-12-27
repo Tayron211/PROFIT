@@ -242,6 +242,40 @@ function attachAnimations(model, animations) {
   if (onStatusCb) onStatusCb('ready');
 }
 
+const MODEL_CACHE_NAME = 'profit-3d-models-v1';
+const inflightFetches = new Map();
+
+async function fetchModelArrayBuffer(url) {
+  if (inflightFetches.has(url)) return inflightFetches.get(url);
+  const task = (async () => {
+    try {
+      if ('caches' in window) {
+        const cache = await caches.open(MODEL_CACHE_NAME);
+        const hit = await cache.match(url);
+        if (hit) return await hit.arrayBuffer();
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        cache.put(url, res.clone()).catch(() => {});
+        return await res.arrayBuffer();
+      }
+    } catch (_) {}
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.arrayBuffer();
+  })();
+  inflightFetches.set(url, task);
+  try {
+    return await task;
+  } finally {
+    inflightFetches.delete(url);
+  }
+}
+
+async function preload(url) {
+  if (!url || typeof url !== 'string' || url.startsWith('machine:')) return;
+  try { await fetchModelArrayBuffer(url); } catch (_) {}
+}
+
 async function loadUrl(url, explicitExt) {
   if (!scene) return;
   clearModel();
@@ -273,13 +307,17 @@ async function loadUrl(url, explicitExt) {
 
   try {
     if (ext === 'fbx') {
-      const fbx = await new FBXLoader().loadAsync(url);
+      const buf = await fetchModelArrayBuffer(url);
+      const fbx = new FBXLoader().parse(buf, '');
       activeModel = fbx;
       scene.add(fbx);
       normalizeAndFrame(fbx, true);
       attachAnimations(fbx, fbx.animations);
     } else {
-      const gltf = await new GLTFLoader().loadAsync(url);
+      const buf = await fetchModelArrayBuffer(url);
+      const gltf = await new Promise((resolve, reject) => {
+        new GLTFLoader().parse(buf, '', resolve, reject);
+      });
       activeModel = gltf.scene;
       scene.add(gltf.scene);
       normalizeAndFrame(gltf.scene, false);
