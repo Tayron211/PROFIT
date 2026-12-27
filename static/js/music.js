@@ -417,29 +417,44 @@ window.ProfitMusic = (function () {
   }
 
   async function addLocalFiles(fileList) {
-    const files = Array.from(fileList || []).filter((f) => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name));
+    const files = Array.from(fileList || [])
+      .filter((f) => f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name))
+      .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true, sensitivity: 'base' }));
     if (!files.length) return 0;
     const wasEmpty = state.tracks.length === 0;
+    const added = [];
     for (const f of files) {
       const cleanName = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      const folderPart = f.webkitRelativePath ? f.webkitRelativePath.split('/')[0] : '';
       const track = {
         name: cleanName,
-        artist: 'Archivo local',
+        artist: folderPart || 'Archivo local',
         cover: '',
         url: URL.createObjectURL(f)
       };
       state.tracks.push(track);
-      // Extract real ID3v2 metadata & cover art asynchronously (first 2MB max for instant UI)
-      try {
-        const slice = await f.slice(0, 2 * 1024 * 1024).arrayBuffer();
-        const meta = parseId3v2(slice);
-        if (meta.title) track.name = meta.title;
-        if (meta.artist) track.artist = meta.artist;
-        if (meta.cover) track.cover = meta.cover;
-      } catch (_) {}
+      added.push({ f, track });
     }
     if (wasEmpty) loadTrack(0, false);
     else notify();
+
+    // Extract ID3v2 metadata & cover art in the background without blocking UI
+    let updated = false;
+    for (let i = 0; i < added.length; i++) {
+      const { f, track } = added[i];
+      try {
+        const slice = await f.slice(0, 2 * 1024 * 1024).arrayBuffer();
+        const meta = parseId3v2(slice);
+        if (meta.title) { track.name = meta.title; updated = true; }
+        if (meta.artist) { track.artist = meta.artist; updated = true; }
+        if (meta.cover) { track.cover = meta.cover; updated = true; }
+      } catch (_) {}
+      if (updated && (i === 0 || (i + 1) % 6 === 0 || i === added.length - 1)) {
+        if (i === 0) updateMediaSession();
+        notify();
+        updated = false;
+      }
+    }
     return files.length;
   }
 
@@ -847,10 +862,14 @@ window.ProfitMusic = (function () {
                 <div class="d-flex align-items-center gap-2 w-100 pt-2 border-top" style="border-color:var(--glass-border)!important;">
                   <i data-lucide="volume-2" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
                   <input type="range" id="musicVolBar" min="0" max="1" step="0.05" value="${state.volume}" class="flex-grow-1 music-range" />
-                  <label for="musicFileInput" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;">
+                  <label for="musicFileInput" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;" title="Añadir canciones">
                     <i data-lucide="plus" style="width:14px;height:14px;"></i>Música
                   </label>
-                  <input type="file" id="musicFileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple class="d-none" />
+                  <label for="musicFolderInput" class="btn-glass-secondary px-2 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;" title="Añadir carpeta completa" aria-label="Añadir carpeta completa">
+                    <i data-lucide="folder-plus" style="width:15px;height:15px;"></i>
+                  </label>
+                  <input type="file" id="musicFileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" multiple class="d-none" />
+                  <input type="file" id="musicFolderInput" webkitdirectory directory multiple class="d-none" />
                 </div>
               </div>
             </div>
@@ -882,7 +901,7 @@ window.ProfitMusic = (function () {
                       </button>
                     `
                       )
-                      .join('') || '<div class="text-muted-c text-center py-5">Pulsa <strong>+ Música</strong> para añadir tus canciones y escucharlas mientras entrenas.</div>'
+                      .join('') || '<div class="text-muted-c text-center py-5">Pulsa <strong>+ Música</strong> para añadir canciones o el ícono de <strong>carpeta</strong> para subir una carpeta completa.</div>'
                   }
                 </div>
               </div>
@@ -1004,6 +1023,10 @@ window.ProfitMusic = (function () {
       audio.volume = state.volume;
     });
     document.getElementById('musicFileInput')?.addEventListener('change', (e) => {
+      addLocalFiles(e.target.files);
+      e.target.value = '';
+    });
+    document.getElementById('musicFolderInput')?.addEventListener('change', (e) => {
       addLocalFiles(e.target.files);
       e.target.value = '';
     });
