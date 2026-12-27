@@ -34,6 +34,7 @@ window.ProfitMusic = (function () {
     playing: false,
     hasPlayedLocal: false,
     loop: false,
+    loopMode: 'off', // 'off' | 'one' | 'all'
     shuffle: false,
     volume: 0.85,
     searchQuery: '',
@@ -495,11 +496,13 @@ window.ProfitMusic = (function () {
     updateNowPlayingInPlace();
   });
   audio.addEventListener('ended', () => {
-    if (state.loop) {
+    if (state.loopMode === 'one') {
       audio.currentTime = 0;
       audio.play().catch(() => {});
-    } else {
+    } else if (state.loopMode === 'all' || state.shuffle || state.index < state.tracks.length - 1) {
       next();
+    } else {
+      pause();
     }
   });
   audio.addEventListener('timeupdate', () => {
@@ -1754,8 +1757,10 @@ window.ProfitMusic = (function () {
                   <button type="button" class="music-icon-btn" id="musicNextBtn" aria-label="Siguiente">
                     <i data-lucide="skip-forward" style="width:20px;height:20px;"></i>
                   </button>
-                  <button type="button" class="music-icon-btn ${state.loop ? 'is-active' : ''}" id="musicLoopBtn" aria-label="Repetir">
-                    <i data-lucide="repeat" style="width:18px;height:18px;"></i>
+                  <button type="button" class="music-icon-btn ${state.loopMode !== 'off' ? 'is-active' : ''}" id="musicLoopBtn" aria-label="${state.loopMode === 'one' ? 'Repetir 1 canción' : state.loopMode === 'all' ? 'Repetir toda la lista' : 'Repetir'}" title="${state.loopMode === 'one' ? 'Repetir 1 canción' : state.loopMode === 'all' ? 'Repetir toda la lista' : 'Repetir desactivado'}">
+                    ${state.loopMode === 'one'
+                      ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></svg>'
+                      : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>'}
                   </button>
                 </div>
 
@@ -1986,8 +1991,26 @@ window.ProfitMusic = (function () {
     document.getElementById('musicToggleBtn')?.addEventListener('click', togglePlay);
     document.getElementById('musicPrevBtn')?.addEventListener('click', prev);
     document.getElementById('musicNextBtn')?.addEventListener('click', next);
-    document.getElementById('musicShuffleBtn')?.addEventListener('click', () => { state.shuffle = !state.shuffle; notify(); });
-    document.getElementById('musicLoopBtn')?.addEventListener('click', () => { state.loop = !state.loop; notify(); });
+    document.getElementById('musicShuffleBtn')?.addEventListener('click', (e) => {
+      state.shuffle = !state.shuffle;
+      const btn = e.currentTarget;
+      btn.classList.toggle('is-active', state.shuffle);
+      btn.setAttribute('aria-label', state.shuffle ? 'Aleatorio activado' : 'Aleatorio');
+      btn.title = state.shuffle ? 'Aleatorio activado' : 'Aleatorio desactivado';
+    });
+    document.getElementById('musicLoopBtn')?.addEventListener('click', (e) => {
+      // Cycle: off -> one (repeat 1 song) -> all (repeat full list) -> off (in-place, zero flicker!)
+      state.loopMode = state.loopMode === 'off' ? 'one' : state.loopMode === 'one' ? 'all' : 'off';
+      state.loop = state.loopMode !== 'off';
+      const btn = e.currentTarget;
+      btn.classList.toggle('is-active', state.loopMode !== 'off');
+      const label = state.loopMode === 'one' ? 'Repetir 1 canción' : state.loopMode === 'all' ? 'Repetir toda la lista' : 'Repetir';
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+      btn.innerHTML = state.loopMode === 'one'
+        ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+    });
 
     document.getElementById('musicSeekBar')?.addEventListener('input', (e) => {
       if (nativeState.active && hasNativeAudio() && nativeState.dur > 0) {
@@ -2157,10 +2180,12 @@ window.ProfitMusic = (function () {
   }
 
   function _onNativeEnded() {
-    if (state.loop) {
+    if (state.loopMode === 'one') {
       loadTrack(state.index, true);
-    } else {
+    } else if (state.loopMode === 'all' || state.shuffle || state.index < state.tracks.length - 1) {
       next();
+    } else {
+      pause();
     }
   }
 
