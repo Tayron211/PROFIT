@@ -2539,6 +2539,18 @@ button.quiet-chip-accent:hover {
   color: #0f172a;
 }
 
+/* 3-option elastic segmented switch (Local | Spotify | YouTube) */
+.ios-segmented.ios-segmented-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.ios-segmented.ios-segmented-3 .ios-seg-thumb {
+  width: calc((100% - 8px) / 3);
+}
+.ios-segmented.ios-segmented-3[data-pos="0"] .ios-seg-thumb { transform: translateX(0); }
+.ios-segmented.ios-segmented-3[data-pos="1"] .ios-seg-thumb { transform: translateX(100%); }
+.ios-segmented.ios-segmented-3[data-pos="2"] .ios-seg-thumb { transform: translateX(200%); }
+
 /* Flat frosted floating Mini Music Player */
 .mini-music-pill {
   position: fixed;

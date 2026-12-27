@@ -408,8 +408,8 @@ window.ProfitMusic = (function () {
             <h1 class="page-title">Música</h1>
             <p class="page-subtitle">Reproduce música local en segundo plano o conecta playlists de Spotify y YouTube Music</p>
           </div>
-          <div class="ios-segmented" id="musicSourceSeg" data-pos="${state.source === 'spotify' ? '1' : state.source === 'youtube' ? '2' : '0'}" style="min-width:290px;">
-            <span class="ios-seg-thumb" style="width:calc((100% - 8px)/3);"></span>
+          <div class="ios-segmented ios-segmented-3" id="musicSourceSeg" data-pos="${state.source === 'spotify' ? '1' : state.source === 'youtube' ? '2' : '0'}" style="min-width:290px;">
+            <span class="ios-seg-thumb"></span>
             <button type="button" class="ios-seg-btn ${state.source === 'local' ? 'active' : ''}" data-music-src="local">Local</button>
             <button type="button" class="ios-seg-btn ${state.source === 'spotify' ? 'active' : ''}" data-music-src="spotify">Spotify</button>
             <button type="button" class="ios-seg-btn ${state.source === 'youtube' ? 'active' : ''}" data-music-src="youtube">YouTube</button>
