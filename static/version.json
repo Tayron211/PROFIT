@@ -1,9 +1,8 @@
 {
-  "version": "2.3.6",
+  "version": "2.3.7",
   "date": "2026-12-27",
-  "title": "Animación suave al cambiar entre Entrar y Crear cuenta",
+  "title": "Botón de ojo en Cambiar contraseña",
   "highlights": [
-    "La tarjeta de inicio de sesión ahora anima suavemente su altura y contenido al cambiar entre Entrar y Crear cuenta.",
-    "Al registrarse se muestra un aviso con tu nuevo usuario corto generado automáticamente."
+    "Ahora puedes mostrar u ocultar la contraseña actual y la nueva desde Mi perfil."
   ]
 }

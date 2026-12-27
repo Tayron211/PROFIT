@@ -245,10 +245,16 @@
             <div class="section-label mb-2">Cambiar contraseña</div>
             <div class="row g-2 align-items-end">
               <div class="col-6">
-                <input type="password" id="pwCurrent" class="form-control form-control-glass" placeholder="Actual" autocomplete="current-password" />
+                <div class="position-relative">
+                  <input type="password" id="pwCurrent" class="form-control form-control-glass w-100 pe-5" placeholder="Actual" autocomplete="current-password" />
+                  <button type="button" class="pw-toggle-btn" data-toggle-pw="pwCurrent" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
+                </div>
               </div>
               <div class="col-6">
-                <input type="password" id="pwNew" class="form-control form-control-glass" placeholder="Nueva (mín. 6)" autocomplete="new-password" />
+                <div class="position-relative">
+                  <input type="password" id="pwNew" class="form-control form-control-glass w-100 pe-5" placeholder="Nueva (mín. 6)" autocomplete="new-password" />
+                  <button type="button" class="pw-toggle-btn" data-toggle-pw="pwNew" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
+                </div>
               </div>
             </div>
             <div class="d-flex align-items-center justify-content-between mt-2 gap-2">
@@ -308,6 +314,6 @@
   <script type="module" src="js/viewer3d.js?v=59"></script>
   <script src="js/api.js?v=52"></script>
   <script src="js/updater.js?v=3"></script>
-  <script src="js/app.js?v=93"></script>
+  <script src="js/app.js?v=94"></script>
 </body>
 </html>

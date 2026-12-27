@@ -213,16 +213,7 @@
       history.replaceState(null, '', '#/inicio');
     });
 
-    document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const inp = document.getElementById(btn.dataset.togglePw);
-        if (!inp) return;
-        const show = inp.type === 'password';
-        inp.type = show ? 'text' : 'password';
-        btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" style="width:16px;height:16px;"></i>`;
-        if (window.lucide) window.lucide.createIcons();
-      });
-    });
+    // Visibilidad de contraseña gestionada por el listener global delegado
 
     const authSeg = document.getElementById('authModeSeg');
     authSeg?.querySelectorAll('[data-auth-mode]').forEach((btn) => {
@@ -3778,5 +3769,15 @@
     }
   }
 
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-toggle-pw]');
+    if (!btn) return;
+    const inp = document.getElementById(btn.dataset.togglePw);
+    if (!inp) return;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" style="width:16px;height:16px;"></i>`;
+    if (window.lucide) window.lucide.createIcons();
+  });
   document.addEventListener('DOMContentLoaded', init);
 })();
