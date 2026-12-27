@@ -1,11 +1,10 @@
 {
-  "version": "3.1.6",
+  "version": "3.1.7",
   "apkVersion": "3.1.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Fix reproducción y scroll en música local",
+  "title": "Animaciones fluidas en todas las barras de progreso",
   "highlights": [
-    "Al tocar una canción ya no salta hacia arriba: actualiza solo la pista activa manteniendo tu posición exacta y reproduce al instante.",
-    "Filtro estricto para cargar exclusivamente archivos de audio reales de cada carpeta."
+    "Todas las barras de progreso ahora se llenan con transición elástica suave y brillo sutil al completar actividades."
   ]
 }

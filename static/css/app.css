@@ -814,8 +814,50 @@ body::before {
 
 /* Progress */
 .glass-progress { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
-.glass-progress-bar { height: 100%; border-radius: 99px; background: var(--accent); transition: width 360ms var(--ease); }
+.glass-progress-bar {
+  position: relative;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: width 520ms cubic-bezier(0.22, 1, 0.36, 1), background-color 280ms var(--ease);
+  animation: progressFillIn 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  overflow: hidden;
+}
+.glass-progress-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.32) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: progressSheen 2.4s ease-in-out infinite;
+}
 .glass-progress-bar.done { background: var(--positive); }
+.glass-progress-bar.done::after { animation: none; opacity: 0; }
+@keyframes progressFillIn {
+  from { transform: scaleX(0); opacity: 0.7; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes progressSheen {
+  0% { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(180%); }
+}
+.ex-check-btn.checked {
+  animation: checkPop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes checkPop {
+  0% { transform: scale(0.84); }
+  55% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.progress-bar,
+.og-bar-fill,
+.mw-bar-fill {
+  transform-origin: left center;
+  transition: width 520ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  animation: progressFillIn 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
 /* Forms */
 .form-control-glass, .form-select-glass {
