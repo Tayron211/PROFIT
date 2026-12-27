@@ -1,12 +1,12 @@
 {
-  "version": "3.5.5",
-  "apkVersion": "3.5.5",
+  "version": "3.6.0",
+  "apkVersion": "3.6.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.5.5 · Splash screen ultra fluido en hardware",
+  "title": "PROFIT APK v3.6 · Mini reproductor en barra superior y splash 120 FPS",
   "highlights": [
-    "La restauración de música local y lotes de portadas ahora espera a que termine el splash screen para dejar el hilo principal 100% libre.",
-    "Aceleración por hardware forzada en WebView Android (LAYER_TYPE_HARDWARE) para máxima suavidad.",
-    "Splash más ágil (2.0s) sin micro-cortes ni bajones de frames."
+    "Nuevo mini reproductor animado integrado en la barra superior (Local, Spotify y YouTube): sustituye el logo con una transición fluida mientras suena música y regresa suavemente al detenerla.",
+    "Splash screen ultra ligero sin renderizar la app detrás durante la animación (60–120 FPS constantes).",
+    "Las portadas guardadas se cargan automáticamente al volver a abrir la app sin necesidad de re-escanear, y el logo PROFIT se usa por defecto tanto en miniaturas como en la portada grande."
   ]
 }

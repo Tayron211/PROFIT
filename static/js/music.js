@@ -447,6 +447,20 @@ window.ProfitMusic = (function () {
     }
   }
 
+  const PROFIT_LOGO_HERO_SVG = `<svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:68px;height:48px;"><path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/><path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/></svg>`;
+
+  function setHeroArt(artTile, t) {
+    if (!artTile) return;
+    if (t && t.cover) {
+      const curImg = artTile.querySelector('img');
+      if (!curImg || curImg.getAttribute('src') !== t.cover) {
+        artTile.innerHTML = `<img src="${t.cover}" alt="${(t.name || '').replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.parentElement.innerHTML=window.ProfitMusic._heroLogoHtml();" />`;
+      }
+    } else {
+      artTile.innerHTML = PROFIT_LOGO_HERO_SVG;
+    }
+  }
+
   function updateNowPlayingInPlace() {
     updateMiniPill();
     syncNativeMusicNotif();
@@ -460,12 +474,7 @@ window.ProfitMusic = (function () {
     if (artistEl) artistEl.textContent = t ? (t.artist || '') : 'Añade canciones para empezar';
     if (artTile) {
       artTile.classList.toggle('is-playing', Boolean(state.playing));
-      if (t && t.cover) {
-        const curImg = artTile.querySelector('img');
-        if (!curImg || curImg.getAttribute('src') !== t.cover) {
-          artTile.innerHTML = `<img src="${t.cover}" alt="${t.name.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
-        }
-      }
+      setHeroArt(artTile, t);
     }
     if (toggleBtn) {
       toggleBtn.setAttribute('aria-label', state.playing ? 'Pausar' : 'Reproducir');
@@ -1153,6 +1162,7 @@ window.ProfitMusic = (function () {
   }
 
   function updateHostHeaderState() {
+    updateMiniPill();
     if (!hostEl) return;
     const isYt = state.embed.type === 'youtube';
     const dot = hostEl.querySelector('#pmhDot');
@@ -1311,6 +1321,108 @@ window.ProfitMusic = (function () {
   }
 
   function updateMiniPill() {
+    // Remove legacy floating pill — mini player now morphs cleanly inside the topbar brand slot
+    const oldPill = document.getElementById('miniMusicPill');
+    if (oldPill) oldPill.remove();
+
+    const slot = document.getElementById('topbarBrandSlot');
+    const inlineEl = document.getElementById('topbarInlinePlayer');
+    if (!slot || !inlineEl) return;
+
+    const localActive = state.tracks.length > 0 && state.hasPlayedLocal && state.index >= 0;
+    const embedActive = state.embed.active && state.embed.userActivated;
+    const showLocal = localActive && !(embedActive && !state.playing);
+    const shouldShow = showLocal || embedActive;
+
+    if (!shouldShow) {
+      slot.classList.remove('has-music-playing');
+      return;
+    }
+
+    if (showLocal) {
+      const t = state.tracks[state.index] || { name: 'Pista' };
+      const thumbHtml = t.cover
+        ? `<span class="topbar-mp-thumb"><img src="${t.cover}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.parentElement.innerHTML=window.ProfitMusic._thumbLogoHtml();" /></span>`
+        : `<span class="topbar-mp-thumb">${PROFIT_LOGO_THUMB_SVG}</span>`;
+      inlineEl.innerHTML = `
+        <button type="button" class="topbar-mp-open" id="tbMpOpenBtn" title="Abrir reproductor">
+          ${thumbHtml}
+          <span class="topbar-mp-title">${(t.name || 'Pista').replace(/</g, '&lt;')}</span>
+        </button>
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <button type="button" class="topbar-mp-ctrl" id="tbMpPrevBtn" aria-label="Anterior">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+          </button>
+          <button type="button" class="topbar-mp-ctrl is-play" id="tbMpToggleBtn" aria-label="${state.playing ? 'Pausar' : 'Reproducir'}">
+            ${state.playing
+              ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+              : '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" style="margin-left:1px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}
+          </button>
+          <button type="button" class="topbar-mp-ctrl" id="tbMpNextBtn" aria-label="Siguiente">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          </button>
+          <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      `;
+      inlineEl.querySelector('#tbMpOpenBtn')?.addEventListener('click', () => {
+        state.source = 'local';
+        localStorage.setItem(SOURCE_KEY, 'local');
+        if (typeof onOpenMusicTab === 'function') onOpenMusicTab();
+      });
+      inlineEl.querySelector('#tbMpPrevBtn')?.addEventListener('click', (e) => { e.stopPropagation(); prev(); });
+      inlineEl.querySelector('#tbMpToggleBtn')?.addEventListener('click', (e) => { e.stopPropagation(); togglePlay(); });
+      inlineEl.querySelector('#tbMpNextBtn')?.addEventListener('click', (e) => { e.stopPropagation(); next(); });
+      inlineEl.querySelector('#tbMpCloseBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pause();
+        state.hasPlayedLocal = false;
+        state.index = -1;
+        updateMiniPill();
+      });
+    } else {
+      const label = state.embed.type === 'spotify' ? 'Spotify' : 'YouTube Music';
+      const isYt = state.embed.type === 'youtube';
+      inlineEl.innerHTML = `
+        <button type="button" class="topbar-mp-open" id="tbMpOpenBtn" title="Abrir ${label}">
+          <span class="topbar-mp-thumb"><span class="status-dot ${isYt && !state.embed.ytPlaying ? '' : 'dot-accent'}" style="${isYt && !state.embed.ytPlaying ? 'background:var(--text-muted);' : ''}"></span></span>
+          <span class="topbar-mp-title">${label}</span>
+        </button>
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          ${isYt ? `
+            <button type="button" class="topbar-mp-ctrl is-play" id="tbMpYtToggleBtn" aria-label="${state.embed.ytPlaying ? 'Pausar' : 'Reproducir'}">
+              ${state.embed.ytPlaying
+                ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+                : '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" style="margin-left:1px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}
+            </button>
+          ` : ''}
+          <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      `;
+      inlineEl.querySelector('#tbMpOpenBtn')?.addEventListener('click', () => {
+        state.source = state.embed.type || 'spotify';
+        localStorage.setItem(SOURCE_KEY, state.source);
+        if (typeof onOpenMusicTab === 'function') onOpenMusicTab();
+      });
+      inlineEl.querySelector('#tbMpYtToggleBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sendYtCommand(state.embed.ytPlaying ? 'pauseVideo' : 'playVideo');
+        updateMiniPill();
+      });
+      inlineEl.querySelector('#tbMpCloseBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeEmbed();
+        updateMiniPill();
+      });
+    }
+
+    slot.classList.add('has-music-playing');
+  }
+
+  function _unusedLegacyMiniPill() {
     let pill = document.getElementById('miniMusicPill');
     const shouldShow =
       state.tracks.length > 0 &&
@@ -1572,11 +1684,8 @@ window.ProfitMusic = (function () {
                 <div class="music-art-tile ${state.playing ? 'is-playing' : ''}" id="musicArtTile" style="overflow:hidden;">
                   ${
                     curTrack && curTrack.cover
-                      ? `<img src="${curTrack.cover}" alt="${curTrack.name.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;display:block;" />`
-                      : `<svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:68px;height:48px;">
-                          <path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/>
-                          <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
-                        </svg>`
+                      ? `<img src="${curTrack.cover}" alt="${curTrack.name.replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.parentElement.innerHTML=window.ProfitMusic._heroLogoHtml();" />`
+                      : PROFIT_LOGO_HERO_SVG
                   }
                 </div>
 
@@ -2089,5 +2198,8 @@ window.ProfitMusic = (function () {
     onOpenMusicTab = fn;
   }
 
-  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover, _onNativeCoversBatch, _onNativeImportStart, _onNativeImportDone, _onNativeCoversFinished };
+  function _heroLogoHtml() { return PROFIT_LOGO_HERO_SVG; }
+  function _thumbLogoHtml() { return PROFIT_LOGO_THUMB_SVG; }
+
+  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover, _onNativeCoversBatch, _onNativeImportStart, _onNativeImportDone, _onNativeCoversFinished, _heroLogoHtml, _thumbLogoHtml };
 })();

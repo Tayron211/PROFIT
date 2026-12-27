@@ -590,14 +590,17 @@
     mount.innerHTML = `
       <!-- Barra superior unificada Liquid Glass (marca a la izquierda + único menú desplegable a la derecha) -->
       <header class="mobile-topbar d-flex align-items-center justify-content-between gap-2">
-        <div class="d-flex align-items-center gap-2">
-          <span class="brand-mark" style="width:30px;height:24px;" aria-hidden="true">
-            <svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/>
-              <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
-            </svg>
-          </span>
-          <span class="brand-wordmark" style="font-size:15px;">PROFI<span style="color:var(--accent);">T</span></span>
+        <div class="topbar-brand-slot flex-grow-1 min-w-0" id="topbarBrandSlot">
+          <div class="topbar-brand-logo d-flex align-items-center gap-2">
+            <span class="brand-mark" style="width:30px;height:24px;flex-shrink:0;" aria-hidden="true">
+              <svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/>
+                <path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="brand-wordmark" style="font-size:15px;">PROFI<span style="color:var(--accent);">T</span></span>
+          </div>
+          <div class="topbar-brand-player" id="topbarInlinePlayer" aria-live="polite"></div>
         </div>
 
         <div class="profile-menu-wrap" id="mobileProfileMenu">
@@ -3655,22 +3658,24 @@
     const savedTheme = localStorage.getItem(THEME_KEY);
     applyTheme(savedTheme || getSystemTheme(), Boolean(savedTheme));
 
-    // Dismiss cinematic opening splash screen smoothly (~2.0s or click to skip)
+    // Dismiss cinematic opening splash screen smoothly (~1.55s, 100% GPU composited)
     const splashEl = document.getElementById('profitSplash');
     if (splashEl) {
       window.__profitSplashActive = true;
+      document.documentElement.classList.add('is-splash-active');
       let dismissed = false;
       const dismissSplash = () => {
         if (dismissed) return;
         dismissed = true;
+        document.documentElement.classList.remove('is-splash-active');
         splashEl.classList.add('is-exiting');
         setTimeout(() => {
           window.__profitSplashActive = false;
           splashEl.remove();
-        }, 440);
+        }, 380);
       };
       splashEl.addEventListener('click', dismissSplash);
-      setTimeout(dismissSplash, 2000);
+      setTimeout(dismissSplash, 1550);
     }
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
