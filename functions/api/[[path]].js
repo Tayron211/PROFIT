@@ -531,19 +531,25 @@ export async function onRequest(context) {
         .bind(id, body.student_id, body.routine_id, dateStr, String(body.coach_note || ''), now)
         .run();
 
-      // Notificación para el alumno en D1
+      // Notificación + mensaje automático en el chat para el alumno
+      const rtTitle = String(body.routine_title || 'Nueva rutina').trim();
+      const noteText = String(body.coach_note || '').trim();
+      const autoMsgText = noteText
+        ? `Nueva rutina asignada: ${rtTitle} — ${noteText}`
+        : `Nueva rutina asignada: ${rtTitle}. Ya está lista en Mi rutina.`;
+
       await db
         .prepare(
           'INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
         )
-        .bind(
-          uid('ntf'),
-          body.student_id,
-          'routine_assigned',
-          'Nueva rutina asignada',
-          String(body.coach_note || 'Tu entrenador te asignó una rutina para hoy.'),
-          now
+        .bind(uid('ntf'), body.student_id, 'routine_assigned', `Nueva rutina: ${rtTitle}`, noteText || 'Ya disponible en Mi rutina.', now)
+        .run();
+
+      await db
+        .prepare(
+          'INSERT INTO messages (id, sender_id, recipient_id, body, read, created_at) VALUES (?, ?, ?, ?, 0, ?)'
         )
+        .bind(uid('msg'), session.user_id, body.student_id, autoMsgText, now)
         .run();
 
       const row = await db.prepare('SELECT * FROM assignments WHERE id = ?').bind(id).first();

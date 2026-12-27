@@ -1955,6 +1955,13 @@
   }
 
   // ---- Mensajería bidireccional Coach ↔ Alumno (#/mensajes) ----
+  function formatChatText(raw) {
+    const safe = escapeHtml(raw || '');
+    return safe.replace(/\[\[ex:([^|\]]+)\|([^\]]+)\]\]/g, (_, id, name) => {
+      return `<button type="button" class="chat-ex-tag" data-open-ex="${id}">@${name}</button>`;
+    });
+  }
+
   function renderMessagesView() {
     const isCoach = state.user.role === 'coach';
     const coachUser = (state.db.users || []).find((u) => u.role === 'coach');
@@ -2028,7 +2035,7 @@
                       .map(
                         (m) => `
                       <div class="chat-bubble ${m.from_id === state.user.id ? 'mine' : ''}">
-                        <div>${escapeHtml(m.text)}</div>
+                        <div>${formatChatText(m.text)}</div>
                         <div class="chat-meta text-end">${escapeHtml(m.created_at)}</div>
                       </div>
                     `
@@ -2037,10 +2044,31 @@
                   }
                 </div>
 
-                <form id="chatSendForm" class="d-flex gap-2">
-                  <input type="text" id="chatTextInput" class="form-control form-control-glass flex-grow-1" placeholder="Escribe un mensaje..." autocomplete="off" required />
-                  <button type="submit" class="btn-glass-accent px-3">Enviar</button>
-                </form>
+                <div class="position-relative">
+                  <div class="chat-popover d-none" id="chatEmojiPop">
+                    <div class="d-flex flex-wrap gap-1">
+                      ${['💪','🔥','👏','✅','🏋️','🏃','⏱️','💧','🥗','🙌','⚡','❤️','😄','👍','🎯','🚀']
+                        .map((em) => `<button type="button" class="chat-emoji-btn" data-insert-emoji="${em}">${em}</button>`)
+                        .join('')}
+                    </div>
+                  </div>
+                  <div class="chat-popover d-none" id="chatTagPop" style="width:280px;max-height:240px;overflow-y:auto;">
+                    <div class="section-label mb-2">Etiquetar ejercicio</div>
+                    <input type="text" id="chatTagSearch" class="form-control form-control-glass mb-2" style="padding:5px 10px;font-size:12px;" placeholder="Buscar ejercicio..." />
+                    <div class="d-flex flex-column gap-1" id="chatTagList">
+                      ${state.db.exercises
+                        .slice(0, 34)
+                        .map((ex) => `<button type="button" class="chat-tag-item" data-insert-ex="${ex.id}" data-ex-name="${escapeHtml(ex.name)}">${escapeHtml(ex.name)}</button>`)
+                        .join('')}
+                    </div>
+                  </div>
+                  <form id="chatSendForm" class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn-glass-secondary px-2 flex-shrink-0" style="height:40px;width:40px;padding:0;font-size:16px;" id="chatEmojiBtn" title="Emoticones">😊</button>
+                    <button type="button" class="btn-glass-secondary px-2 flex-shrink-0 fw-bold" style="height:40px;width:40px;padding:0;font-size:14px;" id="chatTagExBtn" title="Etiquetar ejercicio">@</button>
+                    <input type="text" id="chatTextInput" class="form-control form-control-glass flex-grow-1" placeholder="Escribe un mensaje..." autocomplete="off" required />
+                    <button type="submit" class="btn-glass-accent px-3 flex-shrink-0" style="height:40px;">Enviar</button>
+                  </form>
+                </div>
               `
                   : '<div class="text-muted-c text-center py-5">Selecciona un alumno</div>'
               }
@@ -2760,6 +2788,51 @@
       });
     });
 
+    const emojiPop = document.getElementById('chatEmojiPop');
+    const tagPop = document.getElementById('chatTagPop');
+    const chatInp = document.getElementById('chatTextInput');
+
+    document.getElementById('chatEmojiBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      tagPop?.classList.add('d-none');
+      emojiPop?.classList.toggle('d-none');
+    });
+
+    document.getElementById('chatTagExBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      emojiPop?.classList.add('d-none');
+      tagPop?.classList.toggle('d-none');
+      if (!tagPop?.classList.contains('d-none')) {
+        setTimeout(() => document.getElementById('chatTagSearch')?.focus(), 40);
+      }
+    });
+
+    document.querySelectorAll('[data-insert-emoji]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!chatInp) return;
+        chatInp.value += btn.dataset.insertEmoji;
+        chatInp.focus();
+        emojiPop?.classList.add('d-none');
+      });
+    });
+
+    document.querySelectorAll('[data-insert-ex]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!chatInp) return;
+        const token = `[[ex:${btn.dataset.insertEx}|${btn.dataset.exName}]] `;
+        chatInp.value += (chatInp.value && !chatInp.value.endsWith(' ') ? ' ' : '') + token;
+        chatInp.focus();
+        tagPop?.classList.add('d-none');
+      });
+    });
+
+    document.getElementById('chatTagSearch')?.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('#chatTagList .chat-tag-item').forEach((item) => {
+        item.classList.toggle('d-none', Boolean(q) && !item.textContent.toLowerCase().includes(q));
+      });
+    });
+
     document.getElementById('chatSendForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = document.getElementById('chatTextInput');
@@ -3241,9 +3314,12 @@
     document.getElementById('assignForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
+        const rtId = document.getElementById('assignRoutine').value;
+        const rtObj = state.db.routines.find((r) => r.id === rtId);
         await window.ProfitAPI.assignRoutine({
           student_id: document.getElementById('assignStudent').value,
-          routine_id: document.getElementById('assignRoutine').value,
+          routine_id: rtId,
+          routine_title: rtObj ? rtObj.title : 'Rutina diaria',
           assigned_date: document.getElementById('assignDate').value,
           coach_note: document.getElementById('assignNote').value.trim()
         });
