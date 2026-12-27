@@ -1,10 +1,9 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.2",
   "date": "2026-12-27",
-  "title": "Ajuste de márgenes en Android e iOS",
+  "title": "Menú de perfil más compacto",
   "highlights": [
-    "La barra superior ahora respeta completamente la barra de estado y la cámara frontal en Android e iPhone.",
-    "Nuevo APK v2.0 con márgenes nativos del sistema (WindowInsets).",
-    "Mejor espaciado inferior para gestos de navegación en pantallas completas."
+    "Los botones de descarga Android (APK) e iOS ahora van en una sola fila compacta.",
+    "Incluye los ajustes de márgenes seguros en Android e iPhone."
   ]
 }
