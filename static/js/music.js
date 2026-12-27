@@ -32,6 +32,7 @@ window.ProfitMusic = (function () {
     tracks: [], // { name, artist, url, duration }
     index: -1,
     playing: false,
+    hasPlayedLocal: false,
     loop: false,
     shuffle: false,
     volume: 0.85,
@@ -53,7 +54,8 @@ window.ProfitMusic = (function () {
       type: null, // 'spotify' | 'youtube' | null
       src: '',
       minimized: false,
-      ytPlaying: false
+      ytPlaying: false,
+      userActivated: false
     }
   };
 
@@ -150,6 +152,7 @@ window.ProfitMusic = (function () {
       state.ytUrl = url;
       localStorage.setItem(YT_KEY, url);
       mountEmbedIframe('youtube', embedUrl);
+      state.embed.userActivated = true;
       if (state.playing) pause();
       notify();
       return true;
@@ -433,6 +436,7 @@ window.ProfitMusic = (function () {
 
   audio.addEventListener('play', () => {
     state.playing = true;
+    state.hasPlayedLocal = true;
     notify();
   });
   audio.addEventListener('pause', () => {
@@ -538,6 +542,7 @@ window.ProfitMusic = (function () {
     });
     state.tracks = [];
     state.index = -1;
+    state.hasPlayedLocal = false;
     state.searchQuery = '';
     try { localStorage.removeItem(LAST_IDX_KEY); } catch (_) {}
     try {
@@ -871,9 +876,11 @@ window.ProfitMusic = (function () {
       const msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
       if (msg && msg.event === 'onStateChange' && typeof msg.info === 'number') {
         state.embed.ytPlaying = msg.info === 1 || msg.info === 3;
+        if (msg.info === 1) state.embed.userActivated = true;
         updateHostHeaderState();
       } else if (msg && msg.event === 'infoDelivery' && msg.info && typeof msg.info.playerState === 'number') {
         state.embed.ytPlaying = msg.info.playerState === 1 || msg.info.playerState === 3;
+        if (msg.info.playerState === 1) state.embed.userActivated = true;
         updateHostHeaderState();
       }
     } catch (_) {}
@@ -1110,6 +1117,7 @@ window.ProfitMusic = (function () {
     const src = type === 'spotify' ? toSpotifyEmbed(rawUrl) : toYouTubeEmbed(rawUrl);
     if (!src) return;
     if (pauseLocal && state.playing) pause();
+    state.embed.userActivated = true;
     mountEmbedIframe(type, src);
     syncHostLayout();
   }
@@ -1120,6 +1128,7 @@ window.ProfitMusic = (function () {
     state.embed.src = '';
     state.embed.minimized = false;
     state.embed.ytPlaying = false;
+    state.embed.userActivated = false;
     if (hostEl) {
       const body = hostEl.querySelector('#pmhBody');
       if (body) body.innerHTML = '';
@@ -1183,11 +1192,15 @@ window.ProfitMusic = (function () {
       hostEl.style.width = `${Math.round(rect.width)}px`;
       hostEl.style.height = `${Math.round(rect.height)}px`;
       observeSlot(slot);
-    } else {
+    } else if (state.embed.userActivated) {
       observeSlot(null);
       hostEl.removeAttribute('style');
       hostEl.className = `pmh-host is-mini is-${state.embed.type}${state.embed.minimized ? ' is-minimized' : ''}`;
       applyClampedMiniPos(hostEl);
+    } else {
+      observeSlot(null);
+      hostEl.className = 'pmh-host is-hidden';
+      hostEl.removeAttribute('style');
     }
   }
 
@@ -1201,9 +1214,9 @@ window.ProfitMusic = (function () {
     let pill = document.getElementById('miniMusicPill');
     const shouldShow =
       state.tracks.length > 0 &&
-      (state.playing || state.index >= 0) &&
+      state.hasPlayedLocal &&
       !window.__profitOnMusicTab &&
-      !(state.embed.active && !state.playing);
+      !(state.embed.active && state.embed.userActivated && !state.playing);
     if (!shouldShow) {
       if (pill) pill.remove();
       return;
@@ -1260,6 +1273,7 @@ window.ProfitMusic = (function () {
     pill.querySelector('#miniMusicCloseBtn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       pause();
+      state.hasPlayedLocal = false;
       state.index = -1;
       updateMiniPill();
     });
@@ -1691,6 +1705,7 @@ window.ProfitMusic = (function () {
         localStorage.setItem(YT_KEY, url);
         if (state.playing) pause();
         mountEmbedIframe('youtube', `https://www.youtube.com/embed/${vid}?enablejsapi=1&playsinline=1&origin=${origin}`);
+        state.embed.userActivated = true;
         notify();
       });
     });
