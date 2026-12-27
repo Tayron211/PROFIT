@@ -234,11 +234,21 @@
           password: document.getElementById('regPassword').value
         });
         state.user = user;
+        state.onboardingPrompted = false;
         state.tab = 'today';
         window.location.hash = '#/mi-rutina';
         await loadSessionData();
         renderAppShell();
-        showToast('Cuenta creada', 'Bienvenido a PROFIT', 'positive');
+        showToast('Cuenta creada', 'Configura tu plan inicial', 'positive');
+        if (window.ProfitOnboarding && !window.ProfitOnboarding.isDone(user.id)) {
+          state.onboardingPrompted = true;
+          setTimeout(() => {
+            window.ProfitOnboarding.open(state.user, (res) => {
+              if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
+              renderView();
+            }, state.db.exercises);
+          }, 260);
+        }
       } catch (err) {
         errBox.textContent = err.message || 'No se pudo crear la cuenta';
         errBox.classList.remove('d-none');
@@ -255,6 +265,7 @@
           document.getElementById('loginPassword').value
         );
         state.user = user;
+        state.onboardingPrompted = false;
         state.tab = user.role === 'coach' ? 'panel' : 'today';
         window.location.hash = user.role === 'coach' ? '#/panel' : '#/mi-rutina';
         await loadSessionData();
@@ -562,6 +573,7 @@
     window.ProfitSequence.stopAll();
     await window.ProfitAPI.logout();
     state.user = null;
+    state.onboardingPrompted = false;
     window.location.hash = '#/inicio';
     renderWelcome();
   }
