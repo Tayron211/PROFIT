@@ -24,7 +24,7 @@ window.ProfitAnatomy = (function () {
   const FRONT_CALLOUTS = [
     { id: 'shoulders', label: 'Hombros', side: 'left', ax: 10.2, ay: 19.5, tx: -1.5, ty: 18 },
     { id: 'biceps', label: 'Bíceps', side: 'left', ax: 8.6, ay: 28.5, tx: -1.5, ty: 28.5 },
-    { id: 'core', label: 'Core', side: 'left', ax: 14.3, ay: 37.5, tx: -1.5, ty: 39 },
+    { id: 'core', label: 'Abdomen', side: 'left', ax: 14.3, ay: 37.5, tx: -1.5, ty: 39 },
     { id: 'quads', label: 'Cuádriceps', side: 'left', ax: 12.6, ay: 58.5, tx: -1.5, ty: 58.5 },
     { id: 'chest', label: 'Pecho', side: 'right', ax: 19.2, ay: 24.0, tx: 33.0, ty: 22.5 },
     { id: 'forearms', label: 'Antebrazos', side: 'right', ax: 24.2, ay: 36.5, tx: 33.0, ty: 35.5 },

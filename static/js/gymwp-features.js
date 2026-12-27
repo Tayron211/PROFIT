@@ -9,7 +9,7 @@ window.ProfitGymWP = (function () {
     { id: 'arms', label: 'Brazos', keys: ['biceps', 'triceps', 'forearms'] },
     { id: 'legs', label: 'Piernas', keys: ['quads', 'hamstrings', 'calves'] },
     { id: 'glutes', label: 'Glúteos', keys: ['glutes'] },
-    { id: 'core', label: 'Core', keys: ['core', 'obliques'] }
+    { id: 'core', label: 'Abdomen', keys: ['core', 'obliques'] }
   ];
 
   const TECHNIQUES = [

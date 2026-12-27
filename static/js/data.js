@@ -474,7 +474,7 @@ window.PROFIT_SEED = function getProfitSeed() {
       {
         id: 'ex-plank',
         name: 'Plancha frontal activa',
-        category: 'Core',
+        category: 'Abdomen',
         home: true,
         model3d: 'assets/3d/plank.glb',
         primary_muscles: ['core'],
@@ -490,7 +490,7 @@ window.PROFIT_SEED = function getProfitSeed() {
       {
         id: 'ex-crunch',
         name: 'Crunch abdominal controlado',
-        category: 'Core',
+        category: 'Abdomen',
         home: true,
         model3d: 'assets/3d/crunch.glb',
         primary_muscles: ['core'],
@@ -506,7 +506,7 @@ window.PROFIT_SEED = function getProfitSeed() {
       {
         id: 'ex-situp',
         name: 'Abdominales completos (Sit-Up)',
-        category: 'Core',
+        category: 'Abdomen',
         home: true,
         model3d: 'assets/3d/situp.glb',
         primary_muscles: ['core'],
@@ -522,7 +522,7 @@ window.PROFIT_SEED = function getProfitSeed() {
       {
         id: 'ex-crunchx',
         name: 'Crunch bicicleta / cruzado',
-        category: 'Core',
+        category: 'Abdomen',
         home: true,
         model3d: 'assets/3d/bicycle_crunch.glb',
         primary_muscles: ['obliques', 'core'],
@@ -538,7 +538,7 @@ window.PROFIT_SEED = function getProfitSeed() {
       {
         id: 'ex-bearcrawl',
         name: 'Caminata de oso (Bear Crawl)',
-        category: 'Core',
+        category: 'Abdomen',
         home: true,
         model3d: 'assets/3d/bear_crawl.glb',
         primary_muscles: ['core', 'shoulders'],

@@ -19,7 +19,7 @@ window.ProfitOnboarding = (function () {
     { id: 'arms', label: 'Brazos' },
     { id: 'legs', label: 'Piernas' },
     { id: 'glutes', label: 'Glúteos' },
-    { id: 'core', label: 'Core' }
+    { id: 'core', label: 'Abdomen' }
   ];
 
   const EQUIPMENTS = [

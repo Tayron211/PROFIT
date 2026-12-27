@@ -34,7 +34,7 @@ window.ProfitRepDB = (function () {
     shoulders: 'Hombros',
     arms: 'Brazos',
     legs: 'Piernas',
-    core: 'Core',
+    core: 'Abdomen',
     cardio: 'Cardio'
   };
 
@@ -175,7 +175,7 @@ window.ProfitRepDB = (function () {
       { value: 'shoulders', label: 'Hombros' },
       { value: 'arms', label: 'Brazos' },
       { value: 'legs', label: 'Piernas' },
-      { value: 'core', label: 'Core' }
+      { value: 'core', label: 'Abdomen' }
     ];
     const CAT_OPTS = [
       { value: 'all', label: 'Tipo: Todos' },
