@@ -2023,19 +2023,79 @@
   }
 
   function renderStudentToday() {
-    const assignment =
+    // Prioridad 1: rutina asignada por el Coach
+    const coachAssignment =
       state.db.assignments.find((a) => a.status !== 'completed') || state.db.assignments[0];
 
-    if (!assignment) {
+    // Prioridad 2: si el Coach aún no asigna nada, usar plan personal / libre del alumno
+    if (!coachAssignment) {
+      const obData = window.ProfitOnboarding ? window.ProfitOnboarding.load(state.user.id) : null;
+      const personalRt =
+        state.db.routines.find((r) => r.id === `rt-personal-${state.user.id}`) ||
+        state.db.routines[0];
+      const planBanner = window.ProfitGymWP
+        ? window.ProfitGymWP.renderPlanOverview(state.user, obData, getTodayBurnedKcal(state.user.id), getTodayWaterMl(state.user.id))
+        : '';
+
       return `
         <div class="view-enter">
-          <h1 class="page-title mb-2">Mi rutina</h1>
-          <div class="glass-card p-5 text-center text-secondary-c">El Coach aún no te ha asignado una rutina para hoy.</div>
+          <div class="hero-glass-banner hero-glass-banner-student mb-3">
+            <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+              <div>
+                <div class="quiet-chip mb-2">${escapeHtml(state.user.name)} · Plan libre</div>
+                <h1 class="page-title">${escapeHtml(personalRt ? personalRt.title : 'Entrenamiento libre')}</h1>
+                <p class="page-subtitle">El coach aún no asigna rutina hoy · Cuando lo haga, su rutina tomará prioridad automáticamente</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn-glass-accent px-3" data-open-onboarding="1">${obData && obData.goal ? 'Editar mi plan' : 'Crear mi plan'}</button>
+                <button type="button" class="btn-glass-secondary px-3" data-jump-tab="library">Ver ejercicios</button>
+              </div>
+            </div>
+          </div>
+
+          ${planBanner}
+
+          <div class="mb-3">${window.MyWorkouts.renderAttendanceCard(state.user.id)}</div>
+
+          ${
+            personalRt
+              ? `
+          <div class="glass-card p-3 p-md-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div>
+                <div class="section-label mb-0">Sugerencia para entrenar hoy (Plan libre)</div>
+                <div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(personalRt.focus)} · ${personalRt.duration_min} min · ${escapeHtml(personalRt.difficulty)}</div>
+              </div>
+              <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" id="startFreestyleFromEmptyBtn">+ Entrenamiento libre</button>
+            </div>
+            <div class="d-flex flex-column gap-2">
+              ${personalRt.exercises
+                .map((id) => state.db.exercises.find((e) => e.id === id))
+                .filter(Boolean)
+                .map(
+                  (ex) => `
+                <div class="ex-check-row" style="min-width:0;overflow:hidden;">
+                  <img src="${thumbSrc(ex)}" ${thumbAttr(ex)} alt="${escapeHtml(ex.name)}" class="ex-thumb-mini d-none d-sm-block flex-shrink-0" style="background:#bfc5cb;" />
+                  <div class="flex-grow-1" style="min-width:0;">
+                    <div class="fw-medium text-truncate" style="font-size:14px;">${escapeHtml(ex.name)}</div>
+                    <div class="text-muted-c font-mono-num" style="font-size:12px;">${ex.sets} × ${escapeHtml(ex.reps)} · Descanso ${ex.rest_seconds}s</div>
+                  </div>
+                  <button type="button" class="quiet-chip border-0 py-1 px-2 flex-shrink-0" style="font-size:11.5px;cursor:pointer;" data-open-ex="${ex.id}">Ver técnica</button>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+          `
+              : ''
+          }
         </div>
       `;
     }
 
-    const routine = state.db.routines.find((r) => r.id === assignment.routine_id);
+    const assignment = coachAssignment;
+    const routine = state.db.routines.find((r) => r.id === assignment.routine_id) || state.db.routines[0];
     const draft = getOrInitDraft(assignment, routine);
     const exObjs = routine.exercises.map((id) => state.db.exercises.find((e) => e.id === id)).filter(Boolean);
     const doneCount = exObjs.filter((ex) => draft[ex.id]?.done).length;
@@ -2694,11 +2754,13 @@
       }
     });
 
-    document.getElementById('startFreestyleBtn')?.addEventListener('click', () => {
-      state.tab = state.user.role === 'coach' ? 'routines' : 'library';
-      const roleRoutes = state.user.role === 'coach' ? ROUTES.coach : ROUTES.student;
-      history.replaceState(null, '', roleRoutes[state.tab] || '#/ejercicios');
-      renderAppShell();
+    ['startFreestyleBtn', 'startFreestyleFromEmptyBtn'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        state.tab = state.user.role === 'coach' ? 'routines' : 'library';
+        const roleRoutes = state.user.role === 'coach' ? ROUTES.coach : ROUTES.student;
+        history.replaceState(null, '', roleRoutes[state.tab] || '#/ejercicios');
+        renderAppShell();
+      });
     });
 
     document.querySelectorAll('#appView [data-open-onboarding]').forEach((btn) => {
