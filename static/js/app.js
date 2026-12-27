@@ -445,7 +445,8 @@
   }
 
   function totalTopDot() {
-    return (state.user && state.user.role === 'coach' ? unreadCount() : 0) + unreadChatCount();
+    if (!state.user) return false;
+    return unreadCount() + unreadChatCount() > 0;
   }
 
   function profileMenuItems() {
@@ -1956,9 +1957,10 @@
   // ---- Mensajería bidireccional Coach ↔ Alumno (#/mensajes) ----
   function renderMessagesView() {
     const isCoach = state.user.role === 'coach';
+    const coachUser = (state.db.users || []).find((u) => u.role === 'coach');
     const peers = isCoach
       ? students()
-      : [{ id: 'coach-tsalinas', name: 'Tayron Salinas', email: 'Entrenador', photo_url: '' }];
+      : [coachUser || { id: 'u-coach', name: 'Tayron Salinas', email: 'Entrenador', photo_url: '' }];
     if (!state.chatPeerId || !peers.some((p) => p.id === state.chatPeerId)) {
       state.chatPeerId = peers[0]?.id || null;
     }
