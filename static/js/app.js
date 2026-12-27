@@ -370,6 +370,7 @@
         const newNotifs = (fresh.notifications || []).filter((n) => !prevNotifIds.has(n.id) && !n.read);
 
         state.db.users = fresh.users || state.db.users;
+        state.db.routines = fresh.routines || state.db.routines;
         state.db.assignments = fresh.assignments || state.db.assignments;
         state.db.notifications = fresh.notifications || state.db.notifications;
 
@@ -384,9 +385,12 @@
         if (fresh.user.role === 'student' && newAsgs.length > 0) {
           shouldRerender = true;
           notifiedRoutineAssign = true;
-          const msg = cleanNotifText(newAsgs[0].coach_note || 'Tu entrenador te asignó una nueva rutina.');
-          showToast('Nueva rutina asignada', msg, 'positive');
-          firePushNotice('PROFIT · Nueva rutina asignada', msg);
+          const newRt = (state.db.routines || []).find((r) => r.id === newAsgs[0].routine_id);
+          const rawTitle = (newRt && newRt.title) || newAsgs[0].routine_title || '';
+          const rtName = rawTitle && !/^rt-/i.test(rawTitle) ? rawTitle : 'Nuevo plan de entrenamiento';
+          const msg = cleanNotifText(newAsgs[0].coach_note || 'Ya está listo en Mi rutina.');
+          showToast(`Nueva rutina: ${rtName}`, msg, 'positive');
+          firePushNotice(`Nueva rutina: ${rtName}`, msg);
         }
         if (fresh.user.role === 'coach' && newNotifs.length > 0) {
           shouldRerender = true;

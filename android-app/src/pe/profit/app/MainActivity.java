@@ -53,8 +53,9 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.0.1";
+    private static final String APP_VERSION_NAME = "3.1.0";
     static MainActivity activeInstance;
+    static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
     private static final int FOLDER_PICKER_REQ = 4103;
     private static final int NOTIF_PERM_REQ = 4104;
@@ -85,7 +86,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.0.1");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.1.0");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -200,6 +201,7 @@ public class MainActivity extends Activity {
 
         setContentView(rootLayout);
         applySystemBars();
+        startBgSyncService();
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
@@ -292,10 +294,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void startBgSyncService() {
+        try {
+            Intent svc = new Intent(this, ProfitSyncService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+        } catch (Exception ignored) {}
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        isForeground = true;
         if (webView != null) webView.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        isForeground = false;
+        super.onPause();
     }
 
     private void setupNotifications() {
