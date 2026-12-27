@@ -2647,7 +2647,30 @@
           <div class="col-lg-4 d-flex flex-column gap-3">
             <div class="glass-card p-3 p-md-4">
               <div class="section-label mb-2">Músculos trabajados hoy</div>
-              ${window.ProfitAnatomy.render({ primary: routine.target_muscles.slice(0, 3), secondary: routine.target_muscles.slice(3) })}
+              ${(() => {
+                const counts = {};
+                const secSet = new Set();
+                exObjs.forEach((ex) => {
+                  (ex.primary_muscles || []).forEach((m) => { counts[m] = (counts[m] || 0) + 1; });
+                  (ex.secondary_muscles || []).forEach((m) => secSet.add(m));
+                });
+                let primaryList = Object.entries(counts)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([m]) => m);
+                let secondaryList = [...secSet].filter((m) => !counts[m]);
+                if (!primaryList.length && Array.isArray(routine.target_muscles)) {
+                  primaryList = routine.target_muscles.slice(0, 3);
+                  secondaryList = routine.target_muscles.slice(3);
+                }
+                const chipsHtml = primaryList.slice(0, 6).map((m) => {
+                  const lbl = window.PROFIT_MUSCLES?.[m]?.name || m;
+                  return `<span class="quiet-chip quiet-chip-accent">${escapeHtml(lbl)}</span>`;
+                }).join('') + secondaryList.slice(0, 4).map((m) => {
+                  const lbl = window.PROFIT_MUSCLES?.[m]?.name || m;
+                  return `<span class="quiet-chip">${escapeHtml(lbl)}</span>`;
+                }).join('');
+                return `${window.ProfitAnatomy.render({ primary: primaryList.slice(0, 4), secondary: [...primaryList.slice(4), ...secondaryList] })}${chipsHtml ? `<div class="d-flex flex-wrap justify-content-center gap-1 mt-2">${chipsHtml}</div>` : ''}`;
+              })()}
               <div class="section-label mt-3 mb-2">Beneficios</div>
               <ul class="ps-3 text-secondary-c m-0" style="font-size:12px;">
                 ${routine.benefits.map((b) => `<li class="mb-1">${escapeHtml(b)}</li>`).join('')}
