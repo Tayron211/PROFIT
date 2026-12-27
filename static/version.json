@@ -1,9 +1,9 @@
 {
-  "version": "2.1.3",
+  "version": "2.1.4",
   "date": "2026-12-27",
-  "title": "Altura de barra superior ajustada",
+  "title": "Desvanecido suave al hacer scroll",
   "highlights": [
-    "Se subió la barra superior del logo en el APK para evitar espacio extra arriba.",
-    "Se corrigió el doble margen en Android cuando el sistema ya reserva la barra de estado."
+    "El contenido se desvanece suavemente al pasar detrás de la barra superior del logo.",
+    "Lectura más limpia en modo claro y oscuro tanto en la web como en el APK."
   ]
 }

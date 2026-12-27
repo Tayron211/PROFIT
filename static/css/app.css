@@ -2845,6 +2845,40 @@ button.quiet-chip-accent:hover {
   .pmh-host.is-mini { bottom: 24px; }
 }
 
+/* ── Top Scroll Fade Mask (oculta suavemente el contenido detrás de la barra del logo) ── */
+.app-shell::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(92px + env(safe-area-inset-top, 0px));
+  z-index: 1035;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    #090a0d 0%,
+    #090a0d 62%,
+    rgba(9, 10, 13, 0.82) 78%,
+    rgba(9, 10, 13, 0) 100%
+  );
+}
+[data-theme="light"] .app-shell::before {
+  background: linear-gradient(
+    to bottom,
+    #f4f5f8 0%,
+    #f4f5f8 62%,
+    rgba(244, 245, 248, 0.86) 78%,
+    rgba(244, 245, 248, 0) 100%
+  );
+}
+html.is-apk-v1-insets .app-shell::before {
+  height: calc(max(30px, env(safe-area-inset-top, 0px)) + 80px);
+}
+html.is-apk-v2-insets .app-shell::before {
+  height: 86px;
+}
+
 /* ── Safe-area Insets (iOS Notch / Dynamic Island & Legacy Android APK v1.0) ── */
 @supports (padding-top: env(safe-area-inset-top)) {
   .mobile-topbar {
