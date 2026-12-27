@@ -4195,9 +4195,13 @@ html.is-splash-active #welcomeMount {
   font-weight: 400;
   letter-spacing: 0.025em;
   color: var(--text-muted);
-  opacity: 0.62;
-  padding: 24px 12px 10px;
+  opacity: 0.72;
+  padding: 26px 12px 10px;
   user-select: none;
+}
+.profit-signature-name {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* Docked compact Spotify player right inside the topbar (player only, zero extra chrome) */
