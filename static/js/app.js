@@ -3248,6 +3248,25 @@
     const threadBox = document.getElementById('chatThreadBox');
     if (threadBox) threadBox.scrollTop = threadBox.scrollHeight;
 
+    const kbInput = document.getElementById('chatTextInput');
+    if (kbInput) {
+      kbInput.addEventListener('focus', () => {
+        document.body.classList.add('is-kb-open');
+        setTimeout(() => {
+          const tb = document.getElementById('chatThreadBox');
+          if (tb) tb.scrollTop = tb.scrollHeight;
+          kbInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 220);
+      });
+      kbInput.addEventListener('blur', () => {
+        setTimeout(() => {
+          if (document.activeElement?.id !== 'chatTextInput') {
+            document.body.classList.remove('is-kb-open');
+          }
+        }, 120);
+      });
+    }
+
     document.querySelectorAll('[data-chat-peer]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.chatPeerId = btn.dataset.chatPeer;

@@ -3648,17 +3648,34 @@ html.is-apk-v2-insets .app-main {
   min-height: 240px;
   gap: 6px;
 }
-/* Student chat fills the viewport vertically down to the bottom bar */
+/* Student chat fills the viewport vertically down to just above the bottom bar */
 .chat-shell-student .chat-thread,
 .chat-shell:has(.chat-shell-student) .chat-thread {
-  min-height: calc(100dvh - 340px);
-  max-height: calc(100dvh - 340px);
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 auto;
+}
+.chat-shell-student .col-md-8 > .glass-card {
+  height: calc(100dvh - 205px);
+  display: flex;
+  flex-direction: column;
 }
 @media (max-width: 991.98px) {
-  .chat-shell-student .chat-thread,
-  .chat-shell:has(.chat-shell-student) .chat-thread {
-    min-height: calc(100dvh - 355px);
-    max-height: calc(100dvh - 355px);
+  .chat-shell-student .col-md-8 > .glass-card {
+    height: calc(100dvh - 235px);
+    min-height: 320px;
+  }
+  /* Hide bottom nav while soft keyboard is open so chat input sits right above the keyboard */
+  body.is-kb-open .mobile-bottom-nav {
+    opacity: 0 !important;
+    transform: translateX(-50%) translateY(120%) !important;
+    pointer-events: none !important;
+  }
+  body.is-kb-open .app-main {
+    padding-bottom: 12px !important;
+  }
+  body.is-kb-open .chat-shell-student .col-md-8 > .glass-card {
+    height: calc(100dvh - 155px);
   }
 }
 

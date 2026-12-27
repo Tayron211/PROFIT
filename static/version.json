@@ -1,11 +1,11 @@
 {
-  "version": "3.9.2",
-  "apkVersion": "3.9.2",
+  "version": "3.9.3",
+  "apkVersion": "3.9.3",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.9.2 · Recepción de mensajes reparada",
+  "title": "PROFIT APK v3.9.3 · Chat del alumno sobre la barra y teclado",
   "highlights": [
-    "Se eliminó el bloqueo de mensajes repetidos en syncFromServer() para que textos cortos como 'hola' u 'ok' siempre lleguen y notifiquen.",
-    "El servidor ahora devuelve siempre los 200 mensajes más recientes en orden cronológico."
+    "La ventana de chat de los alumnos queda siempre por encima de la barra de navegación inferior.",
+    "Al tocar el campo de texto para escribir, la barra inferior se oculta suavemente y el chat sube junto con el teclado mostrando el último mensaje."
   ]
 }
