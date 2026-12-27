@@ -635,11 +635,11 @@
           .join('')}
         <div class="border-top mt-1 pt-1" style="border-color:var(--glass-border)!important;">
           <div class="d-grid gap-1 mb-1" style="grid-template-columns:1fr 1fr;">
-            <a href="/downloads/PROFIT.apk" download="PROFIT.apk" class="profile-pop-item justify-content-center text-decoration-none m-0 px-2" style="font-size:12.5px;height:34px;background:var(--glass-raised);" id="downloadApkBtn" title="Descargar APK Android">
+            <a href="https://profit-pe.pages.dev/downloads/PROFIT.apk" download="PROFIT.apk" class="profile-pop-item justify-content-center text-decoration-none m-0 px-2" style="font-size:12.5px;height:34px;background:var(--glass-raised);" id="downloadApkBtn">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="flex-shrink:0;color:#3ddc84;" aria-hidden="true"><path d="M17.523 15.341a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm-11.046 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.138 8.95C15.616 8.257 13.868 7.87 12 7.87s-3.616.387-5.138 1.08L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.343-4.103-2.688-7.575-6.118-9.44z"/></svg>
               <span>Android</span>
             </a>
-            <button type="button" class="profile-pop-item justify-content-center m-0 px-2" style="font-size:12.5px;height:34px;background:var(--glass-raised);" id="installIosBtn" title="Instalar WebApp en iOS">
+            <button type="button" class="profile-pop-item justify-content-center m-0 px-2" style="font-size:12.5px;height:34px;background:var(--glass-raised);" id="installIosBtn">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="flex-shrink:0;" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg>
               <span>iOS</span>
             </button>
@@ -739,9 +739,24 @@
       });
     });
 
-    document.getElementById('downloadApkBtn')?.addEventListener('click', () => {
+    document.getElementById('downloadApkBtn')?.addEventListener('click', (e) => {
       profPopover?.classList.remove('open');
+      const apkUrl = 'https://profit-pe.pages.dev/downloads/PROFIT.apk';
+      if (window.ProfitAndroid && typeof window.ProfitAndroid.downloadAndInstallApk === 'function') {
+        e.preventDefault();
+        showToast('Descargando PROFIT.apk', 'Se iniciará la instalación automáticamente.');
+        window.ProfitAndroid.downloadAndInstallApk(apkUrl);
+        return;
+      }
+      e.preventDefault();
       showToast('Descargando PROFIT.apk', 'Instálalo y recibirás actualizaciones automáticas.');
+      const a = document.createElement('a');
+      a.href = apkUrl;
+      a.download = 'PROFIT.apk';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 400);
     });
 
     document.getElementById('installIosBtn')?.addEventListener('click', () => {
@@ -1224,7 +1239,7 @@
                 <div class="text-secondary-c mb-2" style="font-size:13px;">${escapeHtml(s.goal)}</div>
                 ${
                   s.phone
-                    ? `<a href="${waUrl(s.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start" title="Abrir chat en WhatsApp">
+                    ? `<a href="${waUrl(s.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
                         <i data-lucide="message-circle" style="width:13px;height:13px;"></i>
                         <span class="font-mono-num">${escapeHtml(s.phone)}</span>
                       </a>`
@@ -1253,10 +1268,10 @@
                 <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
                   <span class="font-mono-num text-muted-c" style="font-size:12px;">Racha ${Number(s.streak_days) || 0} días</span>
                   <div class="d-flex gap-1">
-                    <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${s.id}" title="Editar perfil">
+                    <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${s.id}" aria-label="Editar perfil">
                       <i data-lucide="pencil" style="width:14px;height:14px;"></i>
                     </button>
-                    <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;color:var(--danger);border-color:rgba(248,113,113,0.28);" data-del-client="${s.id}" data-del-name="${escapeHtml(s.name)}" title="Eliminar alumno">
+                    <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;color:var(--danger);border-color:rgba(248,113,113,0.28);" data-del-client="${s.id}" data-del-name="${escapeHtml(s.name)}" aria-label="Eliminar alumno">
                       <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
                     </button>
                     <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-quick-assign="${s.id}">Asignar</button>
@@ -1629,7 +1644,7 @@
                 <button type="button" class="${running ? 'btn-glass-secondary' : 'btn-glass-accent'} flex-grow-1" style="height:42px;" id="cardioToggleBtn">
                   <i data-lucide="${running ? 'pause' : 'play'}" style="width:15px;height:15px;"></i>${running ? 'Pausar' : 'Iniciar'}
                 </button>
-                <button type="button" class="btn-glass-secondary px-3" style="height:42px;" id="cardioResetBtn" title="Reiniciar">
+                <button type="button" class="btn-glass-secondary px-3" style="height:42px;" id="cardioResetBtn" aria-label="Reiniciar">
                   <i data-lucide="rotate-ccw" style="width:15px;height:15px;"></i>
                 </button>
                 <button type="button" class="btn-glass-primary flex-grow-1" style="height:42px;" id="cardioSaveBtn">Guardar sesión</button>
@@ -2261,8 +2276,8 @@
                       .join('')}
                   </div>
                   <form id="chatSendForm" class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn-glass-secondary px-2 flex-shrink-0" style="height:40px;width:40px;padding:0;font-size:16px;" id="chatEmojiBtn" title="Emoticones">😊</button>
-                    <button type="button" class="btn-glass-secondary px-2 flex-shrink-0 fw-bold" style="height:40px;width:40px;padding:0;font-size:14px;" id="chatTagExBtn" title="Etiquetar ejercicio">@</button>
+                    <button type="button" class="btn-glass-secondary px-2 flex-shrink-0" style="height:40px;width:40px;padding:0;font-size:16px;" id="chatEmojiBtn" aria-label="Emoticones">😊</button>
+                    <button type="button" class="btn-glass-secondary px-2 flex-shrink-0 fw-bold" style="height:40px;width:40px;padding:0;font-size:14px;" id="chatTagExBtn" aria-label="Etiquetar ejercicio">@</button>
                     <input type="text" id="chatTextInput" class="form-control form-control-glass flex-grow-1" placeholder="Escribe un mensaje..." autocomplete="off" />
                     <button type="submit" class="btn-glass-accent px-3 flex-shrink-0" style="height:40px;">Enviar</button>
                   </form>
@@ -2503,7 +2518,7 @@
                 <div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(personalRt.focus)} · ${personalRt.duration_min} min · ${escapeHtml(personalRt.difficulty)}${suggested.reason ? ` · ${escapeHtml(suggested.reason)}` : ''}</div>
               </div>
               <div class="d-flex align-items-center gap-2">
-                <button type="button" class="quiet-chip border-0" style="cursor:pointer;" id="shuffleFreePlanBtn" title="Ver otra rutina sugerida">Otra sugerencia</button>
+                <button type="button" class="quiet-chip border-0" style="cursor:pointer;" id="shuffleFreePlanBtn">Otra sugerencia</button>
                 <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" id="startFreestyleFromEmptyBtn">+ Entrenamiento libre</button>
               </div>
             </div>
