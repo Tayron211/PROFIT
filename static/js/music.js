@@ -1396,7 +1396,7 @@ window.ProfitMusic = (function () {
         <div class="d-flex align-items-center gap-2 min-w-0">
           ${
             t.cover
-              ? `<img src="${t.cover}" alt="" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex-shrink:0;" />`
+              ? `<img src="${t.cover}" alt="" loading="lazy" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="font-mono-num text-muted-c align-items-center justify-content-center" style="display:none;font-size:11px;width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${idx + 1}</span>`
               : `<span class="font-mono-num text-muted-c d-inline-flex align-items-center justify-content-center" style="font-size:11px;width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${idx + 1}</span>`
           }
           <div class="min-w-0">
@@ -1899,6 +1899,15 @@ window.ProfitMusic = (function () {
     if (!dataUrl || state.index < 0 || !state.tracks[state.index]) return;
     state.tracks[state.index].cover = dataUrl;
     updateNowPlayingInPlace();
+    const row = document.querySelector(`[data-music-idx="${state.index}"]`);
+    if (row) {
+      const img = row.querySelector('img');
+      if (img) {
+        img.src = dataUrl;
+        img.style.display = 'block';
+        if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
+      }
+    }
   }
 
   function setOpenTabHandler(fn) {

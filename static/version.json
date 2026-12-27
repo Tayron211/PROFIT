@@ -1,12 +1,12 @@
 {
-  "version": "3.5.0",
-  "apkVersion": "3.5.0",
+  "version": "3.5.1",
+  "apkVersion": "3.5.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.5 · Motor de audio nativo Android",
+  "title": "PROFIT APK v3.5.1 · Todas las portadas y miniaturas al instante",
   "highlights": [
-    "Nuevo motor de reproducción nativa Android (MediaPlayer) directo sobre tus archivos SAF: audio real, avance fluido, seek y cambio automático de pista.",
-    "Lectura de metadata ID3 en 3 capas (ParcelFileDescriptor, URI directo y MediaStore) para mostrar título y artista reales.",
-    "Portadas embebidas enviadas en vivo desde Android para que siempre se muestren en el reproductor."
+    "Todas las canciones muestran su portada y miniatura al mismo tiempo en la cola, el reproductor y el mini reproductor.",
+    "Caché en disco de miniaturas optimizadas (320px JPEG) con respaldo automático en MediaStore para máxima velocidad.",
+    "Motor nativo Android MediaPlayer con avance real, seek, volumen y control en segundo plano."
   ]
 }

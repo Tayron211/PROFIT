@@ -15,6 +15,8 @@ import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.Configuration;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.media.AudioAttributes;
 import android.media.MediaMetadataRetriever;
@@ -45,6 +47,7 @@ import android.widget.FrameLayout;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -66,11 +69,11 @@ public class MainActivity extends Activity {
     static final String PREFS_NAME = "profit_prefs";
     static final String PREF_AUTH_TOKEN = "auth_token";
     private static final String PREF_MUSIC_TREE = "music_tree_uri";
-    private static final String PREF_MUSIC_CACHE = "music_tracks_cache_v3";
+    private static final String PREF_MUSIC_CACHE = "music_tracks_cache_v4";
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.5.0";
+    private static final String APP_VERSION_NAME = "3.5.1";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -112,7 +115,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.5.0");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.5.1");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -839,27 +842,125 @@ public class MainActivity extends Activity {
         clearNativeMusicNotification();
     }
 
-    private String extractCoverDataUrl(Uri docUri) {
+    private File getCoverCacheFile(Uri docUri) {
+        File dir = new File(getCacheDir(), "covers");
+        if (!dir.exists()) dir.mkdirs();
+        String key = String.valueOf(docUri.toString().hashCode()).replace('-', 'n');
+        return new File(dir, "c_" + key + ".jpg");
+    }
+
+    private byte[] readStreamBytes(InputStream is) throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+        return bos.toByteArray();
+    }
+
+    private byte[] extractCoverBytes(Uri docUri, int maxPx) {
+        File cacheFile = getCoverCacheFile(docUri);
+        if (cacheFile.exists() && cacheFile.length() > 64) {
+            try (FileInputStream fis = new FileInputStream(cacheFile)) {
+                return readStreamBytes(fis);
+            } catch (Exception ignored) {}
+        }
+
+        byte[] raw = null;
         MediaMetadataRetriever mmr = null;
         ParcelFileDescriptor pfd = null;
         try {
             mmr = new MediaMetadataRetriever();
+            boolean loaded = false;
             try {
                 pfd = getContentResolver().openFileDescriptor(docUri, "r");
-                if (pfd != null) mmr.setDataSource(pfd.getFileDescriptor());
-                else mmr.setDataSource(this, docUri);
-            } catch (Exception e1) {
+                if (pfd != null) {
+                    mmr.setDataSource(pfd.getFileDescriptor());
+                    loaded = true;
+                }
+            } catch (Exception ignored) {}
+            if (!loaded) {
                 mmr.setDataSource(this, docUri);
             }
-            byte[] art = mmr.getEmbeddedPicture();
-            if (art == null || art.length == 0) return "";
-            String mime = (art.length > 4 && (art[0] & 0xFF) == 0x89 && art[1] == 0x50) ? "image/png" : "image/jpeg";
-            return "data:" + mime + ";base64," + Base64.encodeToString(art, Base64.NO_WRAP);
+            raw = mmr.getEmbeddedPicture();
         } catch (Exception ignored) {
-            return "";
         } finally {
             if (mmr != null) { try { mmr.release(); } catch (Exception ignored) {} }
             if (pfd != null) { try { pfd.close(); } catch (Exception ignored) {} }
+        }
+
+        // Fallback: check Android MediaStore album art by filename
+        if (raw == null || raw.length == 0) {
+            Cursor c = null;
+            try {
+                String seg = docUri.getLastPathSegment();
+                String fileName = (seg != null && seg.contains("/")) ? seg.substring(seg.lastIndexOf('/') + 1) : seg;
+                if (fileName != null && fileName.contains(":")) fileName = fileName.substring(fileName.lastIndexOf(':') + 1);
+                if (fileName != null && !fileName.isEmpty()) {
+                    c = getContentResolver().query(
+                            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                            new String[]{MediaStore.Audio.Media.ALBUM_ID},
+                            MediaStore.Audio.Media.DISPLAY_NAME + "=?",
+                            new String[]{fileName},
+                            null
+                    );
+                    if (c != null && c.moveToFirst()) {
+                        long albumId = c.getLong(0);
+                        if (albumId > 0) {
+                            Uri artUri = Uri.parse("content://media/external/audio/albumart/" + albumId);
+                            try (InputStream is = getContentResolver().openInputStream(artUri)) {
+                                if (is != null) raw = readStreamBytes(is);
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) c.close();
+            }
+        }
+
+        if (raw == null || raw.length == 0) return null;
+
+        byte[] out = raw;
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(raw, 0, raw.length, opts);
+            int sample = 1;
+            int maxDim = Math.max(opts.outWidth, opts.outHeight);
+            while (maxDim / sample > maxPx * 2) sample *= 2;
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = sample;
+            Bitmap bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length, opts);
+            if (bmp != null) {
+                int w = bmp.getWidth();
+                int h = bmp.getHeight();
+                if (w > maxPx || h > maxPx) {
+                    float scale = Math.min((float) maxPx / w, (float) maxPx / h);
+                    Bitmap scaled = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
+                    if (scaled != bmp) bmp.recycle();
+                    bmp = scaled;
+                }
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                bmp.compress(Bitmap.CompressFormat.JPEG, 82, bos);
+                bmp.recycle();
+                out = bos.toByteArray();
+            }
+        } catch (Exception ignored) {}
+
+        try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+            fos.write(out);
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private String extractCoverDataUrl(Uri docUri) {
+        try {
+            byte[] art = extractCoverBytes(docUri, 320);
+            if (art == null || art.length == 0) return "";
+            return "data:image/jpeg;base64," + Base64.encodeToString(art, Base64.NO_WRAP);
+        } catch (Exception ignored) {
+            return "";
         }
     }
 
@@ -1015,30 +1116,20 @@ public class MainActivity extends Activity {
     }
 
     private WebResourceResponse serveLocalCover(String url) {
-        MediaMetadataRetriever mmr = null;
-        ParcelFileDescriptor pfd = null;
         try {
             String encoded = url.substring(LOCAL_COVER_PREFIX.length());
             int qIdx = encoded.indexOf('?');
             if (qIdx >= 0) encoded = encoded.substring(0, qIdx);
             Uri docUri = Uri.parse(Uri.decode(encoded));
-            pfd = getContentResolver().openFileDescriptor(docUri, "r");
-            if (pfd == null) return null;
-            mmr = new MediaMetadataRetriever();
-            mmr.setDataSource(pfd.getFileDescriptor());
-            byte[] art = mmr.getEmbeddedPicture();
+            byte[] art = extractCoverBytes(docUri, 320);
             if (art == null || art.length == 0) return null;
-            String mime = (art.length > 4 && (art[0] & 0xFF) == 0x89 && art[1] == 0x50) ? "image/png" : "image/jpeg";
             Map<String, String> headers = new HashMap<>();
             headers.put("Access-Control-Allow-Origin", "*");
             headers.put("Cache-Control", "public, max-age=86400");
             headers.put("Content-Length", String.valueOf(art.length));
-            return new WebResourceResponse(mime, null, 200, "OK", headers, new ByteArrayInputStream(art));
+            return new WebResourceResponse("image/jpeg", null, 200, "OK", headers, new ByteArrayInputStream(art));
         } catch (Exception ignored) {
             return null;
-        } finally {
-            if (mmr != null) { try { mmr.release(); } catch (Exception ignored) {} }
-            if (pfd != null) { try { pfd.close(); } catch (Exception ignored) {} }
         }
     }
 
@@ -1162,11 +1253,12 @@ public class MainActivity extends Activity {
                     String finalTitle = !meta[0].isEmpty() ? meta[0] : (fallbackTitle.isEmpty() ? name : fallbackTitle);
                     String finalArtist = !meta[1].isEmpty() ? meta[1] : fallbackArtist;
                     String encodedUri = Uri.encode(docUri.toString());
+                    // Always expose cover endpoint so queue + player thumbnails load simultaneously (with clean icon fallback if absent)
                     JSONObject obj = new JSONObject();
                     obj.put("id", docId);
                     obj.put("name", finalTitle);
                     obj.put("artist", finalArtist);
-                    obj.put("cover", "1".equals(meta[2]) ? (LOCAL_COVER_PREFIX + encodedUri) : "");
+                    obj.put("cover", LOCAL_COVER_PREFIX + encodedUri);
                     obj.put("url", LOCAL_AUDIO_PREFIX + encodedUri);
                     out.add(obj);
                 }
