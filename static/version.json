@@ -1,10 +1,10 @@
 {
-  "version": "3.1.4",
+  "version": "3.1.5",
   "apkVersion": "3.1.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "Sin barras de scroll visibles en Android APK",
+  "title": "Ajuste fino de barra superior en Android APK",
   "highlights": [
-    "Se ocultaron las scrollbars en la APK de Android para una apariencia más limpia y nativa, manteniendo el scroll táctil fluido."
+    "La barra del logo y perfil se subió ligeramente quedando justa debajo de la barra de estado sin tocarla."
   ]
 }
