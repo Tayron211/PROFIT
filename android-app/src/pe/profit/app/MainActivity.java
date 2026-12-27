@@ -12,6 +12,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -19,6 +20,7 @@ import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.Window;
@@ -35,26 +37,32 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://profit-pe.pages.dev/";
     private static final String LOCAL_AUDIO_PREFIX = "https://profit-pe.pages.dev/__local_audio__/";
+    private static final String LOCAL_COVER_PREFIX = "https://profit-pe.pages.dev/__local_cover__/";
     static final String PREFS_NAME = "profit_prefs";
     static final String PREF_AUTH_TOKEN = "auth_token";
     private static final String PREF_MUSIC_TREE = "music_tree_uri";
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.3.0";
+    private static final String APP_VERSION_NAME = "3.4.0";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -90,7 +98,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.3.0");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.4.0");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -99,29 +107,13 @@ public class MainActivity extends Activity {
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
                 if (url.startsWith(LOCAL_AUDIO_PREFIX)) {
-                    try {
-                        String encoded = url.substring(LOCAL_AUDIO_PREFIX.length());
-                        int qIdx = encoded.indexOf('?');
-                        if (qIdx >= 0) encoded = encoded.substring(0, qIdx);
-                        Uri docUri = Uri.parse(Uri.decode(encoded));
-                        ContentResolver cr = getContentResolver();
-                        String mime = cr.getType(docUri);
-                        if (mime == null || !mime.startsWith("audio/")) {
-                            mime = guessAudioMime(docUri.toString());
-                        }
-                        InputStream is = cr.openInputStream(docUri);
-                        if (is != null) {
-                            java.util.Map<String, String> headers = new java.util.HashMap<>();
-                            headers.put("Access-Control-Allow-Origin", "*");
-                            headers.put("Cache-Control", "no-store");
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                                return new WebResourceResponse(mime, null, 200, "OK", headers, is);
-                            }
-                            WebResourceResponse resp = new WebResourceResponse(mime, null, is);
-                            resp.setResponseHeaders(headers);
-                            return resp;
-                        }
-                    } catch (Exception ignored) {}
+                    WebResourceResponse audioResp = serveLocalAudio(request, url);
+                    if (audioResp != null) return audioResp;
+                }
+                if (url.startsWith(LOCAL_COVER_PREFIX)) {
+                    WebResourceResponse coverResp = serveLocalCover(url);
+                    if (coverResp != null) return coverResp;
+                    return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", new HashMap<>(), new ByteArrayInputStream(new byte[0]));
                 }
                 // Offline-first: serve bundled static assets from APK assets/www/ (0ms load) while keeping /api/* and /version.json 100% live
                 if (url.startsWith("https://profit-pe.pages.dev/")) {
@@ -132,7 +124,8 @@ public class MainActivity extends Activity {
                                 && !rel.equals("/version.json")
                                 && !rel.startsWith("/downloads/")
                                 && !rel.startsWith("/assets/3d/")
-                                && !rel.startsWith("/__local_audio__/")) {
+                                && !rel.startsWith("/__local_audio__/")
+                                && !rel.startsWith("/__local_cover__/")) {
                             String assetPath = "www" + rel;
                             InputStream ais = getAssets().open(assetPath);
                             String mime = guessAssetMime(rel);
@@ -644,22 +637,193 @@ public class MainActivity extends Activity {
                 || lower.endsWith(".opus");
     }
 
+    private WebResourceResponse serveLocalAudio(WebResourceRequest request, String url) {
+        ParcelFileDescriptor pfd = null;
+        try {
+            String encoded = url.substring(LOCAL_AUDIO_PREFIX.length());
+            int qIdx = encoded.indexOf('?');
+            if (qIdx >= 0) encoded = encoded.substring(0, qIdx);
+            Uri docUri = Uri.parse(Uri.decode(encoded));
+            ContentResolver cr = getContentResolver();
+            String mime = cr.getType(docUri);
+            if (mime == null || !mime.startsWith("audio/")) {
+                mime = guessAudioMime(docUri.toString());
+            }
+
+            long totalLen = -1;
+            try {
+                AssetFileDescriptor afd = cr.openAssetFileDescriptor(docUri, "r");
+                if (afd != null) {
+                    totalLen = afd.getLength();
+                    afd.close();
+                }
+            } catch (Exception ignored) {}
+
+            pfd = cr.openFileDescriptor(docUri, "r");
+            if (pfd == null) return null;
+            if (totalLen <= 0) totalLen = pfd.getStatSize();
+
+            final ParcelFileDescriptor finalPfd = pfd;
+            FileInputStream fis = new FileInputStream(finalPfd.getFileDescriptor());
+
+            String rangeHeader = null;
+            Map<String, String> reqHeaders = request.getRequestHeaders();
+            if (reqHeaders != null) {
+                for (Map.Entry<String, String> e : reqHeaders.entrySet()) {
+                    if ("range".equalsIgnoreCase(e.getKey())) {
+                        rangeHeader = e.getValue();
+                        break;
+                    }
+                }
+            }
+
+            long start = 0;
+            long end = totalLen > 0 ? totalLen - 1 : -1;
+            boolean isPartial = false;
+
+            if (rangeHeader != null && rangeHeader.startsWith("bytes=") && totalLen > 0) {
+                String spec = rangeHeader.substring(6).trim();
+                int comma = spec.indexOf(',');
+                if (comma >= 0) spec = spec.substring(0, comma).trim();
+                int dash = spec.indexOf('-');
+                if (dash >= 0) {
+                    String sStart = spec.substring(0, dash).trim();
+                    String sEnd = spec.substring(dash + 1).trim();
+                    if (!sStart.isEmpty()) {
+                        start = Long.parseLong(sStart);
+                        end = !sEnd.isEmpty() ? Math.min(Long.parseLong(sEnd), totalLen - 1) : totalLen - 1;
+                    } else if (!sEnd.isEmpty()) {
+                        long suffix = Long.parseLong(sEnd);
+                        start = Math.max(0, totalLen - suffix);
+                        end = totalLen - 1;
+                    }
+                    if (start >= 0 && start <= end && start < totalLen) {
+                        isPartial = true;
+                        try {
+                            fis.getChannel().position(start);
+                        } catch (Exception posErr) {
+                            long toSkip = start;
+                            while (toSkip > 0) {
+                                long skipped = fis.skip(toSkip);
+                                if (skipped <= 0) break;
+                                toSkip -= skipped;
+                            }
+                        }
+                    }
+                }
+            }
+
+            final long remainingInit = totalLen > 0 ? (end - start + 1) : -1;
+            InputStream stream = new InputStream() {
+                private long remaining = remainingInit;
+                private boolean closed = false;
+
+                @Override
+                public int read() throws IOException {
+                    if (remaining == 0) return -1;
+                    int b = fis.read();
+                    if (b >= 0 && remaining > 0) remaining--;
+                    return b;
+                }
+
+                @Override
+                public int read(byte[] b, int off, int len) throws IOException {
+                    if (remaining == 0) return -1;
+                    int toRead = (remaining > 0 && len > remaining) ? (int) remaining : len;
+                    int n = fis.read(b, off, toRead);
+                    if (n > 0 && remaining > 0) remaining -= n;
+                    return n;
+                }
+
+                @Override
+                public void close() throws IOException {
+                    if (closed) return;
+                    closed = true;
+                    try { fis.close(); } finally {
+                        try { finalPfd.close(); } catch (Exception ignored) {}
+                    }
+                }
+            };
+
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Access-Control-Allow-Origin", "*");
+            headers.put("Accept-Ranges", "bytes");
+            headers.put("Cache-Control", "no-store");
+            if (totalLen > 0) {
+                headers.put("Content-Length", String.valueOf(remainingInit));
+            }
+            if (isPartial && totalLen > 0) {
+                headers.put("Content-Range", "bytes " + start + "-" + end + "/" + totalLen);
+                return new WebResourceResponse(mime, null, 206, "Partial Content", headers, stream);
+            }
+            return new WebResourceResponse(mime, null, 200, "OK", headers, stream);
+        } catch (Exception e) {
+            if (pfd != null) {
+                try { pfd.close(); } catch (Exception ignored) {}
+            }
+            return null;
+        }
+    }
+
+    private WebResourceResponse serveLocalCover(String url) {
+        MediaMetadataRetriever mmr = null;
+        ParcelFileDescriptor pfd = null;
+        try {
+            String encoded = url.substring(LOCAL_COVER_PREFIX.length());
+            int qIdx = encoded.indexOf('?');
+            if (qIdx >= 0) encoded = encoded.substring(0, qIdx);
+            Uri docUri = Uri.parse(Uri.decode(encoded));
+            pfd = getContentResolver().openFileDescriptor(docUri, "r");
+            if (pfd == null) return null;
+            mmr = new MediaMetadataRetriever();
+            mmr.setDataSource(pfd.getFileDescriptor());
+            byte[] art = mmr.getEmbeddedPicture();
+            if (art == null || art.length == 0) return null;
+            String mime = (art.length > 4 && (art[0] & 0xFF) == 0x89 && art[1] == 0x50) ? "image/png" : "image/jpeg";
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Access-Control-Allow-Origin", "*");
+            headers.put("Cache-Control", "public, max-age=86400");
+            headers.put("Content-Length", String.valueOf(art.length));
+            return new WebResourceResponse(mime, null, 200, "OK", headers, new ByteArrayInputStream(art));
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (mmr != null) { try { mmr.release(); } catch (Exception ignored) {} }
+            if (pfd != null) { try { pfd.close(); } catch (Exception ignored) {} }
+        }
+    }
+
     private String[] readAudioMetadata(Uri docUri) {
         MediaMetadataRetriever mmr = null;
+        ParcelFileDescriptor pfd = null;
         try {
             mmr = new MediaMetadataRetriever();
-            mmr.setDataSource(this, docUri);
+            pfd = getContentResolver().openFileDescriptor(docUri, "r");
+            if (pfd != null) {
+                mmr.setDataSource(pfd.getFileDescriptor());
+            } else {
+                mmr.setDataSource(this, docUri);
+            }
             String title = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
             String artist = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+            if (artist == null || artist.trim().isEmpty()) {
+                artist = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST);
+            }
+            byte[] art = null;
+            try { art = mmr.getEmbeddedPicture(); } catch (Exception ignored) {}
             return new String[]{
                     title != null ? title.trim() : "",
-                    artist != null ? artist.trim() : ""
+                    artist != null ? artist.trim() : "",
+                    (art != null && art.length > 0) ? "1" : "0"
             };
         } catch (Exception ignored) {
-            return new String[]{"", ""};
+            return new String[]{"", "", "0"};
         } finally {
             if (mmr != null) {
                 try { mmr.release(); } catch (Exception ignored) {}
+            }
+            if (pfd != null) {
+                try { pfd.close(); } catch (Exception ignored) {}
             }
         }
     }
@@ -703,15 +867,24 @@ public class MainActivity extends Activity {
                     collectAudioDocs(treeUri, docId, name.isEmpty() ? folderLabel : name, out, depth + 1);
                 } else if (isAudioFileStrict(name, mime)) {
                     Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
-                    String fallbackName = name.replaceAll("\\.[^.]+$", "").replaceAll("[_-]+", " ").trim();
+                    String cleanFile = name.replaceAll("\\.[^.]+$", "").replaceAll("[_]+", " ").trim();
+                    String fallbackTitle = cleanFile;
+                    String fallbackArtist = "Archivo local";
+                    int sep = cleanFile.indexOf(" - ");
+                    if (sep > 0 && sep + 3 < cleanFile.length()) {
+                        fallbackArtist = cleanFile.substring(0, sep).trim();
+                        fallbackTitle = cleanFile.substring(sep + 3).trim();
+                    }
                     String[] meta = readAudioMetadata(docUri);
-                    String finalTitle = !meta[0].isEmpty() ? meta[0] : (fallbackName.isEmpty() ? name : fallbackName);
-                    String finalArtist = !meta[1].isEmpty() ? meta[1] : "Archivo local";
+                    String finalTitle = !meta[0].isEmpty() ? meta[0] : (fallbackTitle.isEmpty() ? name : fallbackTitle);
+                    String finalArtist = !meta[1].isEmpty() ? meta[1] : fallbackArtist;
+                    String encodedUri = Uri.encode(docUri.toString());
                     JSONObject obj = new JSONObject();
                     obj.put("id", docId);
                     obj.put("name", finalTitle);
                     obj.put("artist", finalArtist);
-                    obj.put("url", LOCAL_AUDIO_PREFIX + Uri.encode(docUri.toString()));
+                    obj.put("cover", "1".equals(meta[2]) ? (LOCAL_COVER_PREFIX + encodedUri) : "");
+                    obj.put("url", LOCAL_AUDIO_PREFIX + encodedUri);
                     out.add(obj);
                 }
             }

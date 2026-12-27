@@ -1,12 +1,12 @@
 {
-  "version": "3.3.0",
-  "apkVersion": "3.3.0",
+  "version": "3.4.0",
+  "apkVersion": "3.4.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.3 · Sin notificación fija y metadata real",
+  "title": "PROFIT APK v3.4 · Reproducción local con Range + portadas y metadata ID3",
   "highlights": [
-    "Se eliminó la notificación permanente en Android: ahora las notificaciones solo aparecen cuando hay novedades reales.",
-    "Reproductor local lee exclusivamente archivos de audio reales y extrae título y artista reales desde la metadata (MediaMetadataRetriever).",
-    "Nueva ventana Liquid Glass para vaciar la lista de música local."
+    "Reproducción local reparada con soporte HTTP Range (206 Partial Content) y Content-Length real en WebView Android.",
+    "Extracción de metadata ID3 (título, artista y álbum) mediante ParcelFileDescriptor para máxima compatibilidad con carpetas SAF.",
+    "Portadas de álbum embebidas ahora se muestran directamente en el reproductor, la cola y el mini reproductor."
   ]
 }

@@ -814,8 +814,8 @@ window.ProfitMusic = (function () {
           id: it.id || `nat_${idx}`,
           order: idx + 1,
           name: it.name || 'Pista',
-          artist: it.artist || 'Carpeta local',
-          cover: '',
+          artist: it.artist || 'Archivo local',
+          cover: it.cover || '',
           url: it.url,
           native: true
         });
