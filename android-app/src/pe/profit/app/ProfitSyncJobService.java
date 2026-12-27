@@ -22,13 +22,14 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
 public class ProfitSyncJobService extends JobService {
     public static final int JOB_ID = 7701;
     public static final int JOB_ID_FALLBACK = 7702;
+    private static final Object SYNC_LOCK = new Object();
 
     public static void schedule(Context ctx) {
         scheduleNextQuick(ctx, 12_000L);
@@ -87,6 +88,12 @@ public class ProfitSyncJobService extends JobService {
     }
 
     private void checkUpdates(Context ctx) {
+        synchronized (SYNC_LOCK) {
+            checkUpdatesLocked(ctx);
+        }
+    }
+
+    private void checkUpdatesLocked(Context ctx) {
         SharedPreferences prefs = ctx.getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE);
         String token = prefs.getString(MainActivity.PREF_AUTH_TOKEN, "");
         if (token == null || token.isEmpty()) return;
@@ -203,7 +210,8 @@ public class ProfitSyncJobService extends JobService {
                         seenMsg.add(id);
                         if (initialized && !fromId.equals(myId) && !m.optBoolean("read", false)) {
                             String rawText = m.optString("text", "");
-                            if (notifiedAssign && rawText.toLowerCase().startsWith("nueva rutina asignada:")) continue;
+                            // Never fire a second duplicate push for auto-generated routine assignment chat messages
+                            if (rawText.toLowerCase().startsWith("nueva rutina asignada:")) continue;
                             String sender = userNames.containsKey(fromId) ? userNames.get(fromId) : "Mensaje nuevo";
                             postChat(ctx, fromId, sender, cleanText(rawText));
                         }
@@ -225,7 +233,7 @@ public class ProfitSyncJobService extends JobService {
     }
 
     private Set<String> loadSeenSet(SharedPreferences prefs, String csvKey, String legacyKey) {
-        Set<String> out = new HashSet<>();
+        Set<String> out = new LinkedHashSet<>();
         String csv = prefs.getString(csvKey, "");
         if (csv != null && !csv.isEmpty()) {
             for (String p : csv.split(",")) {

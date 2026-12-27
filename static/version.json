@@ -1,11 +1,12 @@
 {
-  "version": "4.1.0",
-  "apkVersion": "4.1.0",
+  "version": "4.1.1",
+  "apkVersion": "4.1.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v4.1 · Sin pinch-to-zoom y alertas con app cerrada",
+  "title": "PROFIT APK v4.1.1 · Cero notificaciones duplicadas y músculos de hoy",
   "highlights": [
-    "Zoom táctil (pinch-to-zoom) deshabilitado por completo en la APK para una experiencia 100% nativa.",
-    "Nuevo ProfitAlarmReceiver con AlarmManager (setAndAllowWhileIdle) + inicio automático tras reinicio/actualización para mantener las notificaciones bidireccionales activas aunque cierres la app."
+    "Sincronización protegida con bloqueo mutex (SYNC_LOCK) y supresión permanente de la alerta duplicada de chat automático al asignar rutinas.",
+    "Músculos trabajados hoy calculados desde los ejercicios reales de la rutina con chips debajo del mapa anatómico.",
+    "Eliminados los tooltips flotantes de los botones del reproductor."
   ]
 }
