@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.5.3";
+    private static final String APP_VERSION_NAME = "3.5.4";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.5.3");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.5.4");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -273,13 +273,20 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
             SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             prefs.edit().putString(PREF_MUSIC_TREE, treeUri.toString()).apply();
+            runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeImportStart();");
             new Thread(() -> {
                 String json = scanTreeToJson(treeUri);
                 prefs.edit().putString(PREF_MUSIC_CACHE, json).apply();
+                int count = 0;
+                try { count = new JSONArray(json).length(); } catch (Exception ignored) {}
+                final int finalCount = count;
                 runOnUiThread(() -> {
                     if (webView != null) {
                         String safe = JSONObject.quote(json);
-                        webView.evaluateJavascript("window.ProfitMusic && window.ProfitMusic.importNativeTracks(" + safe + ", true);", null);
+                        webView.evaluateJavascript(
+                                "window.ProfitMusic && (window.ProfitMusic.importNativeTracks(" + safe + ", true), window.ProfitMusic._onNativeImportDone(" + finalCount + "));",
+                                null
+                        );
                     }
                 });
                 preloadCoversFromJson(json);
@@ -985,6 +992,7 @@ public class MainActivity extends Activity {
                 final String payload = JSONObject.quote(batch.toString());
                 runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeCoversBatch(" + payload + ");");
             }
+            runMusicJs("window.ProfitMusic && window.ProfitMusic._onNativeCoversFinished();");
         } catch (Exception ignored) {}
     }
 

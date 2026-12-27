@@ -789,6 +789,7 @@ window.ProfitMusic = (function () {
       .filter((f) => f && f.name && !f.name.startsWith('.') && f.size > 0 && (f.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name)))
       .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true, sensitivity: 'base' }));
     if (!files.length) return 0;
+    setImportStatus(true, `Subiendo ${files.length} ${files.length === 1 ? 'canción' : 'canciones'}...`, false);
     const wasEmpty = state.tracks.length === 0;
     const baseOrder = state.tracks.reduce((m, t) => Math.max(m, t.order || 0), 0);
     const added = [];
@@ -843,6 +844,8 @@ window.ProfitMusic = (function () {
         updated = false;
       }
     }
+    setImportStatus(false, `Listo · ${files.length} ${files.length === 1 ? 'canción cargada' : 'canciones cargadas'}`, true);
+    scheduleMissingOnlineArt();
     return files.length;
   }
 
@@ -1378,6 +1381,129 @@ window.ProfitMusic = (function () {
     applyClampedMiniPos(pill);
   }
 
+  const PROFIT_LOGO_THUMB_SVG = `<svg viewBox="28 50 136 96" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:22px;height:16px;"><path d="M32 132 L66 94 L83 94 L95 72 L106 86 L160 54 L144 76 L104 100 L95 90 L86 105 L69 105 L46 132 Z" fill="var(--accent)"/><path d="M52 136 L72 113 L89 113 L99 127 L116 99 L146 82 L134 99 L119 107 L113 117 L133 105 L122 120 L108 128 L98 143 L86 125 L75 125 L65 136 Z" fill="currentColor"/></svg>`;
+
+  const importStatus = { active: false, label: '', done: false, timer: 0 };
+
+  function renderImportBarHtml() {
+    if (!importStatus.active && !importStatus.done) return '';
+    return `<div class="music-import-bar ${importStatus.done ? 'is-done' : ''}" id="musicImportBar">
+      ${importStatus.done ? `<i data-lucide="check-circle-2" style="width:15px;height:15px;color:#22c55e;flex-shrink:0;"></i>` : `<span class="music-spin" aria-hidden="true"></span>`}
+      <span>${importStatus.label.replace(/</g, '&lt;')}</span>
+    </div>`;
+  }
+
+  function updateImportBarDom() {
+    const slot = document.getElementById('musicImportSlot');
+    if (!slot) return;
+    slot.innerHTML = renderImportBarHtml();
+    if (window.lucide && importStatus.done) window.lucide.createIcons();
+  }
+
+  function setImportStatus(active, label, done = false) {
+    if (importStatus.timer) { clearTimeout(importStatus.timer); importStatus.timer = 0; }
+    importStatus.active = !!active;
+    importStatus.label = label || '';
+    importStatus.done = !!done;
+    updateImportBarDom();
+    if (done) {
+      importStatus.timer = setTimeout(() => {
+        importStatus.done = false;
+        importStatus.active = false;
+        importStatus.label = '';
+        updateImportBarDom();
+      }, 3200);
+    }
+  }
+
+  const ART_CACHE_KEY = 'profit_art_cache_v1';
+  let artLookupQueue = [];
+  let artLookupBusy = false;
+
+  function loadArtCache() {
+    try { return JSON.parse(localStorage.getItem(ART_CACHE_KEY) || '{}') || {}; } catch (_) { return {}; }
+  }
+  function saveArtCache(cache) {
+    try { localStorage.setItem(ART_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
+  }
+  function hasRealCover(url) {
+    return !!(url && (url.startsWith('data:image/') || url.startsWith('blob:') || url.startsWith('https://is') || url.includes('mzstatic.com')));
+  }
+  function applyTrackCoverDom(idx, coverUrl) {
+    if (!coverUrl) return;
+    if (idx === state.index) updateNowPlayingInPlace();
+    const row = document.querySelector(`[data-music-idx="${idx}"]`);
+    if (row) {
+      const img = row.querySelector('img');
+      if (img) {
+        img.src = coverUrl;
+        img.style.display = 'block';
+        if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
+      }
+    }
+  }
+  function scheduleMissingOnlineArt() {
+    const cache = loadArtCache();
+    let queued = false;
+    state.tracks.forEach((t, idx) => {
+      if (hasRealCover(t.cover)) return;
+      const artist = (t.artist && t.artist !== 'Archivo local' && t.artist !== 'Carpeta local') ? t.artist : '';
+      const key = `${artist}|${t.name}`.toLowerCase().trim();
+      if (!key || key === '|') return;
+      if (Object.prototype.hasOwnProperty.call(cache, key)) {
+        if (cache[key]) {
+          t.cover = cache[key];
+          nativeCoverMap[t.url] = cache[key];
+          applyTrackCoverDom(idx, cache[key]);
+        }
+        return;
+      }
+      if (!artLookupQueue.includes(idx)) {
+        artLookupQueue.push(idx);
+        queued = true;
+      }
+    });
+    if (queued && !artLookupBusy) pumpOnlineArtQueue();
+  }
+  async function pumpOnlineArtQueue() {
+    if (artLookupBusy || !artLookupQueue.length) return;
+    artLookupBusy = true;
+    const cache = loadArtCache();
+    while (artLookupQueue.length) {
+      const idx = artLookupQueue.shift();
+      const t = state.tracks[idx];
+      if (!t || hasRealCover(t.cover)) continue;
+      const artist = (t.artist && t.artist !== 'Archivo local' && t.artist !== 'Carpeta local') ? t.artist : '';
+      const term = `${artist} ${t.name}`.trim();
+      const key = `${artist}|${t.name}`.toLowerCase().trim();
+      if (!term || Object.prototype.hasOwnProperty.call(cache, key)) continue;
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=1`);
+        if (res.ok) {
+          const data = await res.json();
+          const hit = data?.results?.[0]?.artworkUrl100;
+          if (hit) {
+            const hi = hit.replace('100x100bb', '300x300bb');
+            cache[key] = hi;
+            saveArtCache(cache);
+            if (state.tracks[idx] && state.tracks[idx].url === t.url && !hasRealCover(state.tracks[idx].cover)) {
+              state.tracks[idx].cover = hi;
+              nativeCoverMap[t.url] = hi;
+              applyTrackCoverDom(idx, hi);
+            }
+          } else {
+            cache[key] = '';
+            saveArtCache(cache);
+          }
+        }
+      } catch (_) {
+        // Offline or blocked — leave PROFIT logo fallback gracefully
+      }
+      await new Promise((r) => setTimeout(r, 260));
+    }
+    artLookupBusy = false;
+  }
+
   function buildQueueItemsHtml() {
     if (!state.tracks.length) {
       return '<div class="text-muted-c text-center py-5">Pulsa <strong>Música</strong> para cargar tu carpeta de canciones.</div>';
@@ -1396,8 +1522,8 @@ window.ProfitMusic = (function () {
         <div class="d-flex align-items-center gap-2 min-w-0">
           ${
             t.cover
-              ? `<img src="${t.cover}" alt="" loading="lazy" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="font-mono-num text-muted-c align-items-center justify-content-center" style="display:none;font-size:11px;width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${idx + 1}</span>`
-              : `<span class="font-mono-num text-muted-c d-inline-flex align-items-center justify-content-center" style="font-size:11px;width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${idx + 1}</span>`
+              ? `<img src="${t.cover}" alt="" loading="lazy" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="align-items-center justify-content-center" style="display:none;width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${PROFIT_LOGO_THUMB_SVG}</span>`
+              : `<span class="d-inline-flex align-items-center justify-content-center" style="width:36px;height:36px;border-radius:8px;background:var(--glass-raised);flex-shrink:0;">${PROFIT_LOGO_THUMB_SVG}</span>`
           }
           <div class="min-w-0">
             <div class="fw-medium text-truncate" style="font-size:13.5px;">${t.name.replace(/</g, '&lt;')}</div>
@@ -1512,6 +1638,7 @@ window.ProfitMusic = (function () {
                     <i data-lucide="x" style="width:14px;height:14px;"></i>
                   </button>
                 </div>
+                <div id="musicImportSlot">${renderImportBarHtml()}</div>
                 <div class="music-queue-list" id="musicQueueList">
                   ${buildQueueItemsHtml()}
                 </div>
@@ -1941,9 +2068,22 @@ window.ProfitMusic = (function () {
     }
   }
 
+  function _onNativeImportStart() {
+    setImportStatus(true, 'Cargando canciones de tu carpeta...', false);
+  }
+
+  function _onNativeImportDone(count) {
+    const n = Number(count) || state.tracks.length || 0;
+    setImportStatus(false, `Listo · ${n} ${n === 1 ? 'canción cargada' : 'canciones cargadas'}`, true);
+  }
+
+  function _onNativeCoversFinished() {
+    setTimeout(scheduleMissingOnlineArt, 400);
+  }
+
   function setOpenTabHandler(fn) {
     onOpenMusicTab = fn;
   }
 
-  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover, _onNativeCoversBatch };
+  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover, _onNativeCoversBatch, _onNativeImportStart, _onNativeImportDone, _onNativeCoversFinished };
 })();
