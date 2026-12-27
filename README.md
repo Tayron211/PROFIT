@@ -2,7 +2,7 @@
 
 Aplicación multiplataforma (**Web / PWA**, **Android** e **iOS**) para entrenadores y alumnos. Combina una interfaz **Grafito Puro & Coral Ember** con **Liquid Glass**, **Bootstrap 5** (sin Tailwind CSS), demostraciones 3D interactivas (**Three.js**), catálogo animado en español (**1,323 ejercicios**), mapa anatómico interactivo giratorio (**89 regiones**), seguimiento de nutrición, cardio, recuperación, progreso y mensajería bidireccional.
 
-- **Despliegue en vivo:** `https://profit.pages.dev`
+- **Despliegue en vivo:** `https://profit-pe.pages.dev`
 - **Roles:** Entrenador (administrador) y Alumno (RBAC)
 
 ---
@@ -153,7 +153,7 @@ cargo run --release
 
 ### Despliegue en Cloudflare Pages
 ```powershell
-wrangler pages deploy static --project-name=profit
+wrangler pages deploy static --project-name=profit-pe
 ```
 
 ---
