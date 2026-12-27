@@ -3224,6 +3224,8 @@ html.is-apk-v2-insets .app-main {
   background: linear-gradient(90deg, #e86a3a, transparent);
   transform-origin: left center;
   opacity: 0;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
   animation: splashSparkBurst 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
 }
 .splash-sparks span:nth-child(1) { --ang: 0deg; }

@@ -3675,7 +3675,7 @@
         }, 380);
       };
       splashEl.addEventListener('click', dismissSplash);
-      setTimeout(dismissSplash, 1550);
+      setTimeout(dismissSplash, 2250);
     }
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
