@@ -2119,6 +2119,8 @@
     if (!hasRoutineChip && /^Nueva rutina asignada:/i.test(raw || '')) {
       safe += `<button type="button" class="chat-routine-link mt-2 d-flex align-items-center justify-content-between gap-2 w-100" data-jump-routine="1"><span>Ir a Mi rutina</span><span>→</span></button>`;
     }
+    // Resalta el título de la rutina en color Coral Ember
+    safe = safe.replace(/(Nueva rutina asignada:\s*)([^.—<\[]+)/i, '$1<span class="chat-rt-title">$2</span>');
     return safe;
   }
 
