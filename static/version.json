@@ -1,12 +1,12 @@
 {
-  "version": "3.2.0",
-  "apkVersion": "3.2.0",
+  "version": "3.3.0",
+  "apkVersion": "3.3.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.2 · Música local y scrollbars corregidas",
+  "title": "PROFIT APK v3.3 · Sin notificación fija y metadata real",
   "highlights": [
-    "Reproductor local corregido en Android: detecta exclusivamente archivos de audio reales y reproduce MP3/M4A/WAV/OGG/FLAC al instante.",
-    "Scrollbars nativas del borde derecho completamente desactivadas en el APK.",
-    "Incluye todas las mejoras recientes: logo del splash screen nítido, animaciones de progreso, barra superior ajustada y notificaciones push estilo WhatsApp."
+    "Se eliminó la notificación permanente en Android: ahora las notificaciones solo aparecen cuando hay novedades reales.",
+    "Reproductor local lee exclusivamente archivos de audio reales y extrae título y artista reales desde la metadata (MediaMetadataRetriever).",
+    "Nueva ventana Liquid Glass para vaciar la lista de música local."
   ]
 }

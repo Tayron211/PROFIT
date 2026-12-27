@@ -5,14 +5,15 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.RemoteInput;
-import android.app.Service;
+import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
+import android.app.job.JobService;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.os.Handler;
-import android.os.IBinder;
-import android.os.Looper;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.BufferedReader;
@@ -25,88 +26,64 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-public class ProfitSyncService extends Service {
-    private static final String SYNC_CHANNEL_ID = "profit_bg_sync";
-    private static final int FG_ID = 9100;
-    private static final long POLL_MS = 15000L;
+public class ProfitSyncJobService extends JobService {
+    public static final int JOB_ID = 7701;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean running = false;
-
-    private final Runnable pollTask = new Runnable() {
-        @Override
-        public void run() {
-            if (!running) return;
-            new Thread(ProfitSyncService.this::checkUpdates).start();
-            handler.postDelayed(this, POLL_MS);
-        }
-    };
-
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        startForegroundSilent();
-        running = true;
-        handler.postDelayed(pollTask, 4000L);
-    }
-
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
-        startForegroundSilent();
-        if (!running) {
-            running = true;
-            handler.postDelayed(pollTask, 2000L);
-        }
-        return START_STICKY;
-    }
-
-    private void startForegroundSilent() {
+    public static void schedule(Context ctx) {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) {
-                    NotificationChannel ch = new NotificationChannel(
-                            SYNC_CHANNEL_ID,
-                            "Sincronización PROFIT",
-                            NotificationManager.IMPORTANCE_MIN
-                    );
-                    ch.setShowBadge(false);
-                    ch.setSound(null, null);
-                    nm.createNotificationChannel(ch);
-
-                    NotificationChannel alertsCh = new NotificationChannel(
-                            MainActivity.NOTIF_CHANNEL_ID,
-                            "Alertas PROFIT",
-                            NotificationManager.IMPORTANCE_HIGH
-                    );
-                    alertsCh.enableVibration(true);
-                    nm.createNotificationChannel(alertsCh);
-                }
+            JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js == null) return;
+            ComponentName cn = new ComponentName(ctx, ProfitSyncJobService.class);
+            JobInfo.Builder b = new JobInfo.Builder(JOB_ID, cn)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPersisted(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                b.setPeriodic(15 * 60 * 1000L);
+            } else {
+                b.setPeriodic(15 * 60 * 1000L);
             }
-            Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                    ? new Notification.Builder(this, SYNC_CHANNEL_ID)
-                    : new Notification.Builder(this);
-            b.setSmallIcon(R.mipmap.ic_launcher)
-                    .setContentTitle("PROFIT")
-                    .setContentText("Alertas en segundo plano activas")
-                    .setOngoing(true);
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                b.setPriority(Notification.PRIORITY_MIN);
-            }
-            startForeground(FG_ID, b.build());
+            js.schedule(b.build());
         } catch (Exception ignored) {}
     }
 
-    private void checkUpdates() {
-        SharedPreferences prefs = getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE);
+    @Override
+    public boolean onStartJob(JobParameters params) {
+        new Thread(() -> {
+            try {
+                checkUpdates(this);
+            } finally {
+                jobFinished(params, false);
+            }
+        }).start();
+        return true;
+    }
+
+    @Override
+    public boolean onStopJob(JobParameters params) {
+        return true;
+    }
+
+    private void checkUpdates(Context ctx) {
+        SharedPreferences prefs = ctx.getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE);
         String token = prefs.getString(MainActivity.PREF_AUTH_TOKEN, "");
         if (token == null || token.isEmpty()) return;
-
-        // If the app is currently open in foreground, WebView JS already notifies to avoid duplicates
         if (MainActivity.isForeground) return;
 
         HttpURLConnection conn = null;
         try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    NotificationChannel ch = new NotificationChannel(
+                            MainActivity.NOTIF_CHANNEL_ID,
+                            "Alertas PROFIT",
+                            NotificationManager.IMPORTANCE_HIGH
+                    );
+                    ch.enableVibration(true);
+                    nm.createNotificationChannel(ch);
+                }
+            }
+
             URL url = new URL("https://profit-pe.pages.dev/api/bootstrap");
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
@@ -166,7 +143,7 @@ public class ProfitSyncService extends Service {
                             if (rtTitle.isEmpty() || rtTitle.startsWith("rt-")) rtTitle = "Nuevo plan de entrenamiento";
                             String note = cleanText(a.optString("coach_note", ""));
                             if (note.isEmpty()) note = "Ya está listo en Mi rutina.";
-                            postAlert("Nueva rutina: " + rtTitle, note, Math.abs(id.hashCode()) % 90000 + 3000);
+                            postAlert(ctx, "Nueva rutina: " + rtTitle, note, Math.abs(id.hashCode()) % 90000 + 3000);
                             notifiedAssign = true;
                         }
                     }
@@ -185,7 +162,7 @@ public class ProfitSyncService extends Service {
                         if (initialized && "coach".equals(myRole) && !n.optBoolean("read", false)) {
                             String title = n.optString("title", "Progreso actualizado");
                             String body = cleanText(n.optString("body", "Un alumno completó su sesión."));
-                            postAlert(title, body, Math.abs(id.hashCode()) % 90000 + 4000);
+                            postAlert(ctx, title, body, Math.abs(id.hashCode()) % 90000 + 4000);
                         }
                     }
                 }
@@ -203,11 +180,9 @@ public class ProfitSyncService extends Service {
                         seenMsg.add(id);
                         if (initialized && !fromId.equals(myId) && !m.optBoolean("read", false)) {
                             String rawText = m.optString("text", "");
-                            if (notifiedAssign && rawText.toLowerCase().startsWith("nueva rutina asignada:")) {
-                                continue;
-                            }
+                            if (notifiedAssign && rawText.toLowerCase().startsWith("nueva rutina asignada:")) continue;
                             String sender = userNames.containsKey(fromId) ? userNames.get(fromId) : "Mensaje nuevo";
-                            postChat(fromId, sender, cleanText(rawText));
+                            postChat(ctx, fromId, sender, cleanText(rawText));
                         }
                     }
                 }
@@ -233,20 +208,20 @@ public class ProfitSyncService extends Service {
                 .trim();
     }
 
-    private void postAlert(String title, String body, int notifId) {
+    private void postAlert(Context ctx, String title, String body, int notifId) {
         try {
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
-            Intent tap = new Intent(this, MainActivity.class);
+            Intent tap = new Intent(ctx, MainActivity.class);
             tap.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                     ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                     : PendingIntent.FLAG_UPDATE_CURRENT;
-            PendingIntent pi = PendingIntent.getActivity(this, notifId, tap, flags);
+            PendingIntent pi = PendingIntent.getActivity(ctx, notifId, tap, flags);
 
             Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                    ? new Notification.Builder(this, MainActivity.NOTIF_CHANNEL_ID)
-                    : new Notification.Builder(this);
+                    ? new Notification.Builder(ctx, MainActivity.NOTIF_CHANNEL_ID)
+                    : new Notification.Builder(ctx);
             b.setSmallIcon(R.mipmap.ic_launcher)
                     .setContentTitle(title)
                     .setContentText(body)
@@ -257,21 +232,21 @@ public class ProfitSyncService extends Service {
         } catch (Exception ignored) {}
     }
 
-    private void postChat(String peerId, String title, String body) {
+    private void postChat(Context ctx, String peerId, String title, String body) {
         try {
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             int notifId = Math.abs((peerId != null ? peerId : "chat").hashCode()) % 100000 + 2000;
 
-            Intent tap = new Intent(this, MainActivity.class);
+            Intent tap = new Intent(ctx, MainActivity.class);
             tap.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             int immFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                     ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                     : PendingIntent.FLAG_UPDATE_CURRENT;
-            PendingIntent tapPi = PendingIntent.getActivity(this, notifId, tap, immFlags);
+            PendingIntent tapPi = PendingIntent.getActivity(ctx, notifId, tap, immFlags);
 
             RemoteInput ri = new RemoteInput.Builder(ReplyReceiver.KEY_TEXT_REPLY).setLabel("Responder...").build();
-            Intent replyIntent = new Intent(this, ReplyReceiver.class);
+            Intent replyIntent = new Intent(ctx, ReplyReceiver.class);
             replyIntent.setAction(ReplyReceiver.ACTION_REPLY);
             replyIntent.putExtra(ReplyReceiver.EXTRA_PEER_ID, peerId);
             replyIntent.putExtra(ReplyReceiver.EXTRA_PEER_NAME, title);
@@ -279,15 +254,15 @@ public class ProfitSyncService extends Service {
             int mutFlags = Build.VERSION.SDK_INT >= 31
                     ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE
                     : PendingIntent.FLAG_UPDATE_CURRENT;
-            PendingIntent replyPi = PendingIntent.getBroadcast(this, notifId, replyIntent, mutFlags);
+            PendingIntent replyPi = PendingIntent.getBroadcast(ctx, notifId, replyIntent, mutFlags);
 
             Notification.Action action = new Notification.Action.Builder(R.mipmap.ic_launcher, "Responder", replyPi)
                     .addRemoteInput(ri)
                     .build();
 
             Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                    ? new Notification.Builder(this, MainActivity.NOTIF_CHANNEL_ID)
-                    : new Notification.Builder(this);
+                    ? new Notification.Builder(ctx, MainActivity.NOTIF_CHANNEL_ID)
+                    : new Notification.Builder(ctx);
             b.setSmallIcon(R.mipmap.ic_launcher)
                     .setContentTitle(title)
                     .setContentText(body)
@@ -298,17 +273,5 @@ public class ProfitSyncService extends Service {
                     .setStyle(new Notification.BigTextStyle().bigText(body));
             nm.notify(notifId, b.build());
         } catch (Exception ignored) {}
-    }
-
-    @Override
-    public void onDestroy() {
-        running = false;
-        handler.removeCallbacksAndMessages(null);
-        super.onDestroy();
-    }
-
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
     }
 }

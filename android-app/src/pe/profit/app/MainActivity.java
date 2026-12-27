@@ -15,6 +15,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -53,7 +54,7 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "3.2.0";
+    private static final String APP_VERSION_NAME = "3.3.0";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -89,7 +90,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.2.0");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/3.3.0");
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -304,12 +305,11 @@ public class MainActivity extends Activity {
 
     private void startBgSyncService() {
         try {
-            Intent svc = new Intent(this, ProfitSyncService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(svc);
-            } else {
-                startService(svc);
-            }
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(9100);
+        } catch (Exception ignored) {}
+        try {
+            ProfitSyncJobService.schedule(this);
         } catch (Exception ignored) {}
     }
 
@@ -631,14 +631,37 @@ public class MainActivity extends Activity {
     }
 
     private boolean isAudioFileStrict(String name, String mime) {
+        if (mime != null) {
+            String ml = mime.toLowerCase(Locale.ROOT);
+            if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime) || ml.contains("directory") || ml.equals("inode/directory")) {
+                return false;
+            }
+        }
         if (name == null || name.isEmpty() || name.startsWith(".")) return false;
         String lower = name.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".wav")
+        return lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".wav")
                 || lower.endsWith(".ogg") || lower.endsWith(".flac") || lower.endsWith(".aac")
-                || lower.endsWith(".opus")) {
-            return true;
+                || lower.endsWith(".opus");
+    }
+
+    private String[] readAudioMetadata(Uri docUri) {
+        MediaMetadataRetriever mmr = null;
+        try {
+            mmr = new MediaMetadataRetriever();
+            mmr.setDataSource(this, docUri);
+            String title = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
+            String artist = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+            return new String[]{
+                    title != null ? title.trim() : "",
+                    artist != null ? artist.trim() : ""
+            };
+        } catch (Exception ignored) {
+            return new String[]{"", ""};
+        } finally {
+            if (mmr != null) {
+                try { mmr.release(); } catch (Exception ignored) {}
+            }
         }
-        return mime != null && mime.startsWith("audio/");
     }
 
     private String scanTreeToJson(Uri treeUri) {
@@ -671,16 +694,23 @@ public class MainActivity extends Activity {
                 String docId = c.getString(0);
                 String name = c.getString(1) != null ? c.getString(1) : "";
                 String mime = c.getString(2) != null ? c.getString(2) : "";
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                String mimeLower = mime.toLowerCase(Locale.ROOT);
+                boolean isDir = DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)
+                        || mimeLower.contains("directory")
+                        || mimeLower.equals("inode/directory");
+                if (isDir) {
                     // Never add folders to the song list — recurse inside to find audio files only
                     collectAudioDocs(treeUri, docId, name.isEmpty() ? folderLabel : name, out, depth + 1);
                 } else if (isAudioFileStrict(name, mime)) {
                     Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
-                    String clean = name.replaceAll("\\.[^.]+$", "").replaceAll("[_-]+", " ").trim();
+                    String fallbackName = name.replaceAll("\\.[^.]+$", "").replaceAll("[_-]+", " ").trim();
+                    String[] meta = readAudioMetadata(docUri);
+                    String finalTitle = !meta[0].isEmpty() ? meta[0] : (fallbackName.isEmpty() ? name : fallbackName);
+                    String finalArtist = !meta[1].isEmpty() ? meta[1] : "Archivo local";
                     JSONObject obj = new JSONObject();
                     obj.put("id", docId);
-                    obj.put("name", clean.isEmpty() ? name : clean);
-                    obj.put("artist", "Archivo local");
+                    obj.put("name", finalTitle);
+                    obj.put("artist", finalArtist);
                     obj.put("url", LOCAL_AUDIO_PREFIX + Uri.encode(docUri.toString()));
                     out.add(obj);
                 }

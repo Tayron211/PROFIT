@@ -1695,7 +1695,33 @@ window.ProfitMusic = (function () {
       e.target.value = '';
     });
     document.getElementById('musicClearBtn')?.addEventListener('click', () => {
-      if (confirm('¿Vaciar tu lista de música local guardada?')) clearLocalLibrary();
+      const old = document.getElementById('musicClearOverlay');
+      if (old) old.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'musicClearOverlay';
+      overlay.className = 'ota-overlay';
+      overlay.innerHTML = `
+        <div class="ota-card" role="dialog" aria-modal="true" style="max-width:360px;">
+          <h3 class="ota-title" style="font-size:18px;">Vaciar lista guardada</h3>
+          <p class="text-secondary-c mb-4" style="font-size:13.5px;">Se quitarán las canciones locales de la cola actual. Tus archivos en el dispositivo no se borrarán.</p>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn-glass-secondary px-3" id="mcCancelBtn">Cancelar</button>
+            <button type="button" class="btn-glass-accent px-4" id="mcConfirmBtn">Vaciar lista</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      requestAnimationFrame(() => overlay.classList.add('is-open'));
+      const close = () => {
+        overlay.classList.remove('is-open');
+        setTimeout(() => overlay.remove(), 220);
+      };
+      overlay.querySelector('#mcCancelBtn')?.addEventListener('click', close);
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+      overlay.querySelector('#mcConfirmBtn')?.addEventListener('click', async () => {
+        close();
+        await clearLocalLibrary();
+      });
     });
     bindQueueItemClicks(document.getElementById('musicQueueList'));
     const searchInp = document.getElementById('musicSearchInput');
