@@ -1,11 +1,11 @@
 {
-  "version": "3.6.4",
-  "apkVersion": "3.6.4",
+  "version": "3.6.5",
+  "apkVersion": "3.6.5",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v3.6.4 · Botones centrados exactos en la barra",
+  "title": "PROFIT APK v3.6.5 · Finalizar rutina y notificar al Coach",
   "highlights": [
-    "Los botones del mini reproductor ahora se centran respecto al ancho completo de la barra superior (no solo el espacio del logo).",
-    "Incluye el mini reproductor animado también en la versión de escritorio sin chocar con la navegación."
+    "Al pulsar Finalizar rutina y notificar al Coach ahora envía el avance, calcula volumen/esfuerzo real y notifica al Coach con el nombre de la rutina.",
+    "La asignación completada desaparece automáticamente de la vista activa del alumno."
   ]
 }

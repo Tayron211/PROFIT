@@ -683,7 +683,12 @@ export async function onRequest(context) {
         .run();
 
       const notifId = uid('ntf');
-      const notifBody = String(body.student_note || body.note || 'Sesión finalizada correctamente.');
+      const rtTitle = String(body.routine_title || row.routine_title || '').trim();
+      const rawNote = String(body.student_note || body.note || '').trim();
+      const notifTitle = rtTitle
+        ? `${student?.name || 'Alumno'} completó: ${rtTitle}`
+        : `${student?.name || 'Alumno'} completó su rutina`;
+      const notifBody = rawNote || 'Sesión finalizada correctamente.';
       await db
         .prepare(
           'INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
@@ -692,7 +697,7 @@ export async function onRequest(context) {
           notifId,
           row.student_id,
           'workout_completed',
-          `${student?.name || 'Alumno'} completó su rutina`,
+          notifTitle,
           notifBody,
           now
         )

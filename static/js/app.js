@@ -2354,9 +2354,8 @@
   }
 
   function renderStudentToday() {
-    // Prioridad 1: rutina asignada por el Coach
-    const coachAssignment =
-      state.db.assignments.find((a) => a.status !== 'completed') || state.db.assignments[0];
+    // Prioridad 1: rutina pendiente asignada por el Coach (las completadas ya no aparecen)
+    const coachAssignment = state.db.assignments.find((a) => a.status !== 'completed') || null;
 
     // Prioridad 2: si el Coach aún no asigna nada, usar plan personal / libre del alumno
     if (!coachAssignment) {
@@ -3613,11 +3612,19 @@
     });
 
     document.getElementById('finishWorkoutBtn')?.addEventListener('click', async (e) => {
-      const asgId = e.currentTarget.dataset.asg;
+      const btn = e.currentTarget;
+      const asgId = btn.dataset.asg;
       const asg = state.db.assignments.find((a) => a.id === asgId);
-      const routine = state.db.routines.find((r) => r.id === asg.routine_id);
+      if (!asg) {
+        showToast('Error', 'No se encontró la rutina asignada', true);
+        return;
+      }
+      const routine =
+        state.db.routines.find((r) => r.id === asg.routine_id) ||
+        { id: asg.routine_id, title: asg.routine_title || 'Rutina', duration_min: 45, exercises: [] };
       const draft = state.workoutDraft[asgId] || {};
-      const logs = routine.exercises.map((exId) => {
+      const exIds = Array.isArray(routine.exercises) ? routine.exercises : [];
+      const logs = exIds.map((exId) => {
         const ex = state.db.exercises.find((item) => item.id === exId);
         const d = draft[exId] || { done: true, weight: 20 };
         return {
@@ -3629,24 +3636,33 @@
           completed: Boolean(d.done)
         };
       });
-
+      const totalVolume = logs.reduce((acc, l) => acc + (Number(l.sets_done) || 0) * (Number(l.weight_kg) || 0) * 10, 0);
       const rpe = parseInt(document.getElementById('finishRpe')?.value || '8', 10);
       const note = document.getElementById('finishNote')?.value?.trim() || '';
+
+      btn.disabled = true;
+      const prevHtml = btn.innerHTML;
+      btn.textContent = 'Enviando al Coach...';
 
       try {
         await window.ProfitAPI.completeWorkout({
           assignment_id: asgId,
-          duration_min: routine.duration_min,
+          routine_title: routine.title || asg.routine_title || 'Rutina',
+          duration_min: Number(routine.duration_min) || 45,
+          total_volume_kg: Math.round(totalVolume),
           perceived_effort: Math.min(10, Math.max(1, rpe)),
           student_note: note,
           logs
         });
+        asg.status = 'completed';
         await loadSessionData();
-        window.MyWorkouts.burst();
-        showToast('Avance enviado', 'El Coach ha recibido tu resumen');
+        window.MyWorkouts?.burst?.();
+        showToast('Rutina finalizada', 'El Coach ha recibido la notificación');
         renderAppShell();
       } catch (err) {
-        showToast('Error', err.message, true);
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+        showToast('Error', err?.message || 'No se pudo enviar al Coach', true);
       }
     });
   }
