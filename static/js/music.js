@@ -956,13 +956,9 @@ window.ProfitMusic = (function () {
                 <div class="d-flex align-items-center gap-2 w-100 pt-2 border-top" style="border-color:var(--glass-border)!important;">
                   <i data-lucide="volume-2" style="width:16px;height:16px;color:var(--text-muted);flex-shrink:0;"></i>
                   <input type="range" id="musicVolBar" min="0" max="1" step="0.05" value="${state.volume}" class="flex-grow-1 music-range" />
-                  <label for="musicFileInput" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;" title="Añadir canciones">
-                    <i data-lucide="plus" style="width:14px;height:14px;"></i>Música
+                  <label for="musicFolderInput" class="btn-glass-secondary px-3 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;" title="Seleccionar carpeta de música">
+                    <i data-lucide="folder-plus" style="width:14px;height:14px;"></i>Música
                   </label>
-                  <label for="musicFolderInput" class="btn-glass-secondary px-2 flex-shrink-0" style="height:32px;font-size:12px;cursor:pointer;" title="Añadir carpeta completa" aria-label="Añadir carpeta completa">
-                    <i data-lucide="folder-plus" style="width:15px;height:15px;"></i>
-                  </label>
-                  <input type="file" id="musicFileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" multiple class="d-none" />
                   <input type="file" id="musicFolderInput" webkitdirectory directory multiple class="d-none" />
                 </div>
               </div>
@@ -995,7 +991,7 @@ window.ProfitMusic = (function () {
                       </button>
                     `
                       )
-                      .join('') || '<div class="text-muted-c text-center py-5">Pulsa <strong>+ Música</strong> para añadir canciones o el ícono de <strong>carpeta</strong> para subir una carpeta completa.</div>'
+                      .join('') || '<div class="text-muted-c text-center py-5">Pulsa <strong>Música</strong> para cargar tu carpeta de canciones.</div>'
                   }
                 </div>
               </div>
@@ -1115,10 +1111,6 @@ window.ProfitMusic = (function () {
     document.getElementById('musicVolBar')?.addEventListener('input', (e) => {
       state.volume = Number(e.target.value);
       audio.volume = state.volume;
-    });
-    document.getElementById('musicFileInput')?.addEventListener('change', (e) => {
-      addLocalFiles(e.target.files);
-      e.target.value = '';
     });
     document.getElementById('musicFolderInput')?.addEventListener('change', (e) => {
       addLocalFiles(e.target.files);
