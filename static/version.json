@@ -1,10 +1,11 @@
 {
-  "version": "4.1.3",
-  "apkVersion": "4.1.3",
+  "version": "4.1.4",
+  "apkVersion": "4.1.4",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-27",
-  "title": "PROFIT APK v4.1.3 · Título del plan en mayúsculas",
+  "title": "PROFIT APK v4.1.4 · Descarga APK y tooltips limpios",
   "highlights": [
-    "El campo 'Título del plan' al asignar rutinas ahora usa MAYÚSCULAS por defecto tanto visualmente como al guardarse."
+    "El botón de descargar APK Android ahora descarga directamente PROFIT.apk tanto en la web como dentro de la app.",
+    "Se eliminaron los textos flotantes innecesarios (tooltips) en botones de acción y reproductor."
   ]
 }
