@@ -1,13 +1,12 @@
 {
-  "version": "4.1.5",
-  "apkVersion": "4.1.5",
+  "version": "4.1.6",
+  "apkVersion": "4.1.6",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-29",
-  "title": "PROFIT APK v4.1.5 · Suscripciones, roles y mejoras visuales",
+  "title": "PROFIT APK v4.1.6 · Tablas móviles y roles separados",
   "highlights": [
-    "Panel del entrenador interactivo con filtros, buscador, acciones rápidas y alertas clicables.",
-    "Gestor de suscripciones y matrículas con avisos automáticos 10 y 3 días antes, suspensión por falta de pago, pago por Yape y botón de WhatsApp.",
-    "Jerarquía de entrenadores: administrador general (Humberto Salinas) y entrenadores asistentes con privilegios por alumno.",
-    "Calendario y selectores Liquid Glass corregidos, celular obligatorio al registrarse, botones Android/iOS ocultos en el APK y mapa anatómico corregido."
+    "Tablas de rutinas y suscripciones adaptadas a tarjetas verticales en móvil/APK sin recorte horizontal.",
+    "Roles separados: Humberto Salinas (admin general con matrículas y cobros) y Tayron Salinas (entrenador asistente).",
+    "Letra del día activo más nítida en la tira semanal."
   ]
 }
