@@ -3494,7 +3494,7 @@
               <img src="assets/gymmane/img/vessel-water.webp" alt="Agua" class="gm-vessel-img" />
               <div class="flex-grow-1 min-w-0">
                 <div class="section-label mb-0">Hidratación diaria</div>
-                <div class="stat-value" style="font-size:24px;">${(waterMl / 1000).toFixed(2).replace(/0$/, '')} <span class="text-muted-c" style="font-size:13px;font-family:var(--font-mono);">/ 2.5 L · ${waterPct}%</span></div>
+                <div class="stat-value" id="nutritionWaterStat" style="font-size:24px;">${(waterMl / 1000).toFixed(2).replace(/0$/, '')} <span class="text-muted-c" style="font-size:13px;font-family:var(--font-mono);">/ 2.5 L · ${waterPct}%</span></div>
               </div>
               <div class="d-flex align-items-center gap-1 flex-shrink-0">
                 <button type="button" class="quiet-chip border-0" style="cursor:pointer;padding:4px 10px;" data-water-delta="-250" aria-label="Restar 250 ml">−</button>
@@ -6169,8 +6169,12 @@ document.querySelectorAll('[data-water-delta]').forEach((btn) => {
     const cur = Math.max(0, Number(localStorage.getItem(key) ?? 1000));
     const next = Math.max(0, Math.min(6000, cur + Number(btn.dataset.waterDelta || 0)));
     localStorage.setItem(key, String(next));
+    const statEl = document.getElementById('nutritionWaterStat');
+    if (statEl) {
+      const pct = Math.min(100, Math.round((next / 2500) * 100));
+      statEl.innerHTML = `${(next / 1000).toFixed(2).replace(/0$/, '')} <span class="text-muted-c" style="font-size:13px;font-family:var(--font-mono);">/ 2.5 L · ${pct}%</span>`;
+    }
     syncMyNutritionToCoach();
-    renderView();
   });
 });
 
