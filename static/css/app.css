@@ -4956,3 +4956,30 @@ html.is-splash-active #welcomeMount {
   font-size: 10px;
   color: var(--text-muted);
 }
+
+/* Bloqueo estricto de scroll de fondo cuando hay modales u overlays abiertos (APK / WebView) */
+html.profit-scroll-lock,
+body.modal-open,
+body.profit-scroll-lock {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: none !important;
+}
+.modal,
+.modal-glass,
+.ob-overlay,
+.bc-overlay {
+  overscroll-behavior: contain !important;
+}
+.modal-backdrop {
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+}
+.modal-glass .modal-body,
+.modal-dialog-scrollable .modal-body,
+.ob-card,
+.bc-card {
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}

@@ -5976,6 +5976,48 @@
         if (sid) openStudent360Modal(sid, tab);
       });
     }
+    if (!window.__profitScrollLockBound) {
+      window.__profitScrollLockBound = true;
+      let startY = 0;
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) startY = e.touches[0].clientY;
+      }, { passive: true });
+      document.addEventListener('touchmove', (e) => {
+        const hasOverlay = document.body.classList.contains('modal-open') || Boolean(document.querySelector('.ob-overlay, .bc-overlay'));
+        if (!hasOverlay) return;
+        const scroller = e.target && e.target.closest
+          ? e.target.closest('.modal-body, .ob-card, .bc-card, .lg-select-menu, .cf-suggest-list, .s360-tabs')
+          : null;
+        if (!scroller) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (scroller.classList.contains('s360-tabs')) return;
+        const canScroll = scroller.scrollHeight > scroller.clientHeight + 1;
+        if (!canScroll) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        const curY = e.touches && e.touches[0] ? e.touches[0].clientY : startY;
+        const goingUp = curY > startY;
+        const goingDown = curY < startY;
+        const atTop = scroller.scrollTop <= 0;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((goingUp && atTop) || (goingDown && atBottom)) {
+          if (e.cancelable) e.preventDefault();
+        }
+      }, { passive: false });
+      document.addEventListener('show.bs.modal', () => {
+        document.documentElement.classList.add('profit-scroll-lock');
+      });
+      document.addEventListener('hidden.bs.modal', () => {
+        setTimeout(() => {
+          if (!document.querySelector('.modal.show, .ob-overlay, .bc-overlay')) {
+            document.documentElement.classList.remove('profit-scroll-lock');
+          }
+        }, 50);
+      });
+    }
 
     document.querySelectorAll('[data-edit-nut-goal]').forEach((btn) => {
       btn.addEventListener('click', () => {
