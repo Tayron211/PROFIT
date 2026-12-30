@@ -1401,15 +1401,24 @@
       </div>`;
   }
 
+  const SUB_PLAN_OPTIONS = [
+    { value: 'Mensual|30', label: 'Mensual (30 días)' },
+    { value: 'Trimestral|90', label: 'Trimestral (90 días)' },
+    { value: 'Semestral|180', label: 'Semestral (180 días)' },
+    { value: 'Anual|365', label: 'Anual (365 días)' },
+    { value: 'Personalizado|0', label: 'Personalizado' }
+  ];
+
   function openSubscriptionModal(studentId = null) {
     const st = students();
-    const sel = document.getElementById('subStudentSelect');
-    if (!sel) return;
-    sel.innerHTML = st
-      .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`)
-      .join('');
     const targetId = studentId || st[0]?.id || '';
-    if (targetId) sel.value = targetId;
+    if (window.ProfitUI) {
+      window.ProfitUI.renderSelect(document.getElementById('subStudentMount'), {
+        id: 'subStudentSelect',
+        value: targetId,
+        options: st.map((u) => ({ value: u.id, label: u.name, sub: u.email }))
+      });
+    }
     populateSubModalFields(targetId);
     subscriptionModal?.show();
     if (window.lucide) window.lucide.createIcons();
@@ -1418,34 +1427,51 @@
   function populateSubModalFields(studentId) {
     const sub = (state.db.subscriptions || []).find((s) => s.student_id === studentId) || null;
     const today = localTodayIso();
-    const planSel = document.getElementById('subPlanSelect');
     const amtEl = document.getElementById('subAmount');
-    const paidEl = document.getElementById('subPaidDate');
-    const startEl = document.getElementById('subStartDate');
-    const endEl = document.getElementById('subEndDate');
     const notesEl = document.getElementById('subNotes');
     const delBtn = document.getElementById('subDeleteBtn');
     const titleEl = document.getElementById('subModalTitle');
 
+    let planVal = 'Mensual|30';
+    let paidVal = today;
+    let startVal = today;
+    let endVal = addDaysToIso(today, 30);
+
     if (sub) {
       if (titleEl) titleEl.textContent = 'Editar matrícula';
-      const matchOpt = Array.from(planSel.options).find((o) => o.value.startsWith(`${sub.plan_name}|`));
-      planSel.value = matchOpt ? matchOpt.value : 'Personalizado|0';
+      const match = SUB_PLAN_OPTIONS.find((o) => o.value.startsWith(`${sub.plan_name}|`));
+      planVal = match ? match.value : 'Personalizado|0';
       amtEl.value = sub.amount ? String(sub.amount) : '';
-      paidEl.value = sub.paid_date || sub.start_date || today;
-      startEl.value = sub.start_date || today;
-      endEl.value = sub.end_date || addDaysToIso(startEl.value, 30);
+      paidVal = sub.paid_date || sub.start_date || today;
+      startVal = sub.start_date || today;
+      endVal = sub.end_date || addDaysToIso(startVal, 30);
       notesEl.value = sub.notes || '';
       if (delBtn) delBtn.style.display = '';
     } else {
       if (titleEl) titleEl.textContent = 'Nueva matrícula';
-      planSel.value = 'Mensual|30';
       amtEl.value = '';
-      paidEl.value = today;
-      startEl.value = today;
-      endEl.value = addDaysToIso(today, 30);
       notesEl.value = '';
       if (delBtn) delBtn.style.display = 'none';
+    }
+
+    if (window.ProfitUI) {
+      window.ProfitUI.renderSelect(document.getElementById('subPlanMount'), {
+        id: 'subPlanSelect',
+        value: planVal,
+        options: SUB_PLAN_OPTIONS
+      });
+      window.ProfitUI.renderDatePicker(document.getElementById('subPaidDateMount'), {
+        id: 'subPaidDate',
+        value: paidVal
+      });
+      window.ProfitUI.renderDatePicker(document.getElementById('subStartDateMount'), {
+        id: 'subStartDate',
+        value: startVal
+      });
+      window.ProfitUI.renderDatePicker(document.getElementById('subEndDateMount'), {
+        id: 'subEndDate',
+        value: endVal
+      });
     }
   }
 
@@ -4496,21 +4522,26 @@
     profileModal = new bootstrap.Modal('#profileModal', modalOpts);
     subscriptionModal = new bootstrap.Modal('#subscriptionModal', modalOpts);
 
-    // Eventos del modal de suscripciones / matrículas (una sola vez en arranque)
+    // Eventos del modal de suscripciones / matrículas (delegación única para widgets Liquid Glass)
     const syncSubEndDate = () => {
       const planVal = document.getElementById('subPlanSelect')?.value || 'Mensual|30';
       const days = Number(planVal.split('|')[1]) || 0;
       const startVal = document.getElementById('subStartDate')?.value;
-      const endEl = document.getElementById('subEndDate');
-      if (days > 0 && startVal && endEl) {
-        endEl.value = addDaysToIso(startVal, days);
+      if (days > 0 && startVal && window.ProfitUI) {
+        window.ProfitUI.renderDatePicker(document.getElementById('subEndDateMount'), {
+          id: 'subEndDate',
+          value: addDaysToIso(startVal, days)
+        });
       }
     };
-    document.getElementById('subStudentSelect')?.addEventListener('change', (e) => {
-      populateSubModalFields(e.target.value);
+    document.getElementById('subscriptionForm')?.addEventListener('change', (e) => {
+      const id = e.target?.id;
+      if (id === 'subStudentSelect') {
+        populateSubModalFields(e.target.value);
+      } else if (id === 'subPlanSelect' || id === 'subStartDate') {
+        syncSubEndDate();
+      }
     });
-    document.getElementById('subPlanSelect')?.addEventListener('change', syncSubEndDate);
-    document.getElementById('subStartDate')?.addEventListener('change', syncSubEndDate);
     document.getElementById('subDeleteBtn')?.addEventListener('click', async () => {
       const sid = document.getElementById('subStudentSelect')?.value;
       if (!sid || !window.confirm('¿Quitar la matrícula registrada de este alumno?')) return;

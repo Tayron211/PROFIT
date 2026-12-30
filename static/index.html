@@ -197,19 +197,13 @@
         </div>
         <div class="modal-body d-flex flex-column gap-3">
           <div>
-            <label class="section-label" for="subStudentSelect">Alumno</label>
-            <select id="subStudentSelect" class="form-select-glass w-100" required></select>
+            <label class="section-label">Alumno</label>
+            <div id="subStudentMount"></div>
           </div>
           <div class="row g-2">
             <div class="col-7">
-              <label class="section-label" for="subPlanSelect">Plan</label>
-              <select id="subPlanSelect" class="form-select-glass w-100">
-                <option value="Mensual|30">Mensual (30 días)</option>
-                <option value="Trimestral|90">Trimestral (90 días)</option>
-                <option value="Semestral|180">Semestral (180 días)</option>
-                <option value="Anual|365">Anual (365 días)</option>
-                <option value="Personalizado|0">Personalizado</option>
-              </select>
+              <label class="section-label">Plan</label>
+              <div id="subPlanMount"></div>
             </div>
             <div class="col-5">
               <label class="section-label" for="subAmount">Monto (S/)</label>
@@ -218,17 +212,17 @@
           </div>
           <div class="row g-2">
             <div class="col-6">
-              <label class="section-label" for="subPaidDate">Fecha de pago</label>
-              <input type="date" id="subPaidDate" class="form-control-glass w-100 font-mono-num" required />
+              <label class="section-label">Fecha de pago</label>
+              <div id="subPaidDateMount"></div>
             </div>
             <div class="col-6">
-              <label class="section-label" for="subStartDate">Inicio de matrícula</label>
-              <input type="date" id="subStartDate" class="form-control-glass w-100 font-mono-num" required />
+              <label class="section-label">Inicio de matrícula</label>
+              <div id="subStartDateMount"></div>
             </div>
           </div>
           <div>
-            <label class="section-label" for="subEndDate">Fecha de vencimiento</label>
-            <input type="date" id="subEndDate" class="form-control-glass w-100 font-mono-num" required />
+            <label class="section-label">Fecha de vencimiento</label>
+            <div id="subEndDateMount"></div>
           </div>
           <div>
             <label class="section-label" for="subNotes">Nota interna (opcional)</label>
@@ -363,7 +357,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="js/body-muscles.umd.min.js"></script>
   <script src="js/data.js?v=51"></script>
-  <script src="js/ui-widgets.js?v=13"></script>
+  <script src="js/ui-widgets.js?v=14"></script>
   <script src="js/opengym-tools.js?v=54"></script>
   <script src="js/myworkouts-features.js?v=50"></script>
   <script src="js/gymmane-data.js?v=10"></script>
@@ -379,6 +373,6 @@
   <script type="module" src="js/viewer3d.js?v=60"></script>
   <script src="js/api.js?v=53"></script>
   <script src="js/updater.js?v=6"></script>
-  <script src="js/app.js?v=130"></script>
+  <script src="js/app.js?v=131"></script>
 </body>
 </html>

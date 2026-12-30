@@ -225,6 +225,7 @@ window.ProfitUI = (function () {
           labelEl.textContent = formatDisplayDate(currentValue);
           wrap.classList.remove('open');
           drawCalendar();
+          hidden.dispatchEvent(new Event('change', { bubbles: true }));
         });
       });
 
@@ -237,6 +238,7 @@ window.ProfitUI = (function () {
         labelEl.textContent = formatDisplayDate(currentValue);
         drawCalendar();
         wrap.classList.remove('open');
+        hidden.dispatchEvent(new Event('change', { bubbles: true }));
       });
     }
 
