@@ -5314,7 +5314,7 @@ img {
 
 /* Transiciones nativas suaves SIN flash en blanco (arrancan desde 0.72 en lugar de 0) */
 @keyframes glassEnter {
-  0%   { opacity: 0.72; transform: translate3d(0, 10px, 0); }
+  0%   { opacity: 0.82; transform: translate3d(0, 8px, 0); }
   100% { opacity: 1;    transform: translate3d(0, 0, 0); }
 }
 @keyframes shellFadeIn {

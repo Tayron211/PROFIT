@@ -714,6 +714,7 @@
         const img = new Image();
         img.decoding = 'async';
         img.src = src;
+        if (typeof img.decode === 'function') img.decode().catch(() => {});
       });
     }
   }
@@ -1343,14 +1344,8 @@
     const isRouteChange = lastRenderedTab !== state.tab;
     lastRenderedTab = state.tab;
     container.classList.remove('view-exit');
-    if (isRouteChange) {
-      container.classList.remove('is-navigating');
-      void container.offsetWidth;
-      container.classList.add('is-navigating');
-      window.scrollTo(0, 0);
-    } else {
-      container.classList.remove('is-navigating');
-    }
+    container.classList.remove('is-navigating');
+    if (isRouteChange) window.scrollTo(0, 0);
     window.ProfitSequence.stopAll();
 
     if (isCoachLike()) {
@@ -1418,6 +1413,9 @@
     }
 
     if (window.lucide) window.lucide.createIcons();
+    if (isRouteChange) {
+      requestAnimationFrame(() => container.classList.add('is-navigating'));
+    }
     window.ProfitSequence.startAll(1350);
     bindViewEvents();
     syncMiniCardioPill();
