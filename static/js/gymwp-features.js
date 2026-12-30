@@ -156,7 +156,7 @@ window.ProfitGymWP = (function () {
                   <span class="fw-medium" style="font-size:13px;">${m.label}</span>
                   <span class="font-mono-num" style="font-size:11px;color:${m.color};">${m.pct}%</span>
                 </div>
-                <div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.08);overflow:hidden;">
+                <div style="height:4px;border-radius:999px;background:var(--glass-border-strong);overflow:hidden;">
                   <div style="width:${m.pct}%;height:100%;border-radius:999px;background:${m.color};"></div>
                 </div>
                 <div class="text-muted-c mt-1" style="font-size:11px;">${m.status}</div>

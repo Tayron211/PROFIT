@@ -1471,7 +1471,7 @@ input[type="range"].form-range::-moz-range-thumb {
 
 .lg-cal-day.today {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .lg-cal-day.selected,
@@ -2647,7 +2647,7 @@ button.quiet-chip-accent:hover {
   color: var(--text-primary);
 }
 .music-icon-btn.is-active {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .music-play-btn {
   width: 54px;
@@ -2932,7 +2932,7 @@ button.quiet-chip-accent:hover {
 }
 
 .chat-rt-title {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .chat-bubble-out .chat-rt-title,
@@ -4262,7 +4262,7 @@ html.is-splash-active #welcomeMount {
   user-select: none;
 }
 .profit-signature-name {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 

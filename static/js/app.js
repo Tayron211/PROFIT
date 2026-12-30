@@ -3577,7 +3577,7 @@
                       <div class="d-flex align-items-center gap-2" style="min-width:0;">
                         ${f.img
               ? `<img src="${f.img}" alt="${escapeHtml(f.name)}" style="width:38px;height:38px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,0.04);flex-shrink:0;" />`
-              : `<div style="width:38px;height:38px;border-radius:8px;background:rgba(255,255,255,0.06);flex-shrink:0;"></div>`
+              : `<div style="width:38px;height:38px;border-radius:8px;background:var(--glass-subtle);border:1px solid var(--glass-border);flex-shrink:0;"></div>`
             }
                         <div style="min-width:0;">
                           <div class="fw-medium text-truncate" style="font-size:13px;">${escapeHtml(f.name)}</div>
@@ -3732,7 +3732,7 @@
           return `
             <div class="col-md-6 col-xl-4">
               <div class="glass-card glass-card-interactive p-3 h-100 d-flex flex-column" style="${isThisActive ? 'border-color:var(--accent-border)!important;' : ''}">
-                <div class="exercise-seq-frame mb-3" style="background:rgba(255,255,255,0.03);">
+                <div class="exercise-seq-frame mb-3" style="background:var(--glass-subtle);">
                   <img src="${p.img}" alt="${escapeHtml(p.title)}" class="seq-img active" style="object-fit:contain;padding:12px;filter:none;" />
                 </div>
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
