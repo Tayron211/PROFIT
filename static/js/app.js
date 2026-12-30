@@ -2795,33 +2795,148 @@
             ${[
               {
                 id: 'pe-pollo', name: 'Arroz con pollo', k: 560, p: 34, c: 68, f: 16,
-                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(16,185,129,0.14)"/><path d="M7 20c0 5 5 8 11 8s11-3 11-8H7z" fill="#e86a3a" opacity=".88"/><ellipse cx="18" cy="19" rx="10" ry="3.8" fill="#4ade80"/><circle cx="15" cy="18" r="1.8" fill="#facc15"/><circle cx="21" cy="19" r="1.6" fill="#fef08a"/><path d="M19 14c2-2 5-1 5 2" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>'
+                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                  <rect width="48" height="48" rx="11" fill="rgba(22,163,74,0.12)"/>
+                  <ellipse cx="24" cy="31" rx="17" ry="6.5" fill="rgba(0,0,0,0.22)"/>
+                  <path d="M6.5 25.5c0 8.5 7.2 13 17.5 13s17.5-4.5 17.5-13H6.5z" fill="#e2e8f0"/>
+                  <path d="M6.5 25.5c0 8.5 7.2 13 17.5 13s17.5-4.5 17.5-13H6.5z" fill="none" stroke="#94a3b8" stroke-width="1"/>
+                  <ellipse cx="24" cy="25" rx="17.5" ry="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+                  <ellipse cx="24" cy="24.6" rx="14.6" ry="4.5" fill="#4d7c0f"/>
+                  <path d="M11 24.4c2-6.5 9-9.5 15.5-8.5 5 .8 9.2 4.2 10.5 8.5-4.5 3.6-21.5 3.6-26 0z" fill="#65a30d"/>
+                  <path d="M12.5 24c2.8-5 8.5-7 13.5-6.2 4.3.7 7.6 2.8 9.2 6.2" fill="#84cc16" opacity="0.72"/>
+                  <rect x="16" y="21.5" width="2.5" height="2" rx="0.5" fill="#f97316"/>
+                  <rect x="27" y="22.8" width="2.6" height="1.9" rx="0.5" fill="#ea580c"/>
+                  <rect x="21" y="24" width="2.4" height="1.7" rx="0.4" fill="#ef4444"/>
+                  <circle cx="19" cy="20.4" r="1.2" fill="#22c55e"/>
+                  <circle cx="24.5" cy="22.5" r="1.1" fill="#16a34a"/>
+                  <circle cx="31" cy="22" r="1" fill="#4ade80"/>
+                  <path d="M23 15.5c2.2-2.6 7.4-2.8 10.2-.4 2.1 1.8 1.5 4.9-1.1 5.8-2.4.8-5.5.1-7.8-1.4l-3.8 1.5c-1 .4-1.8-.8-1-1.6l3.5-3.9z" fill="#b45309"/>
+                  <path d="M24.2 15.8c1.9-1.9 5.9-2 8.1-.1 1.2 1 1 2.7-.2 3.4-2 .9-4.7.2-6.7-1.1z" fill="#d97706"/>
+                  <ellipse cx="29.2" cy="16.4" rx="2.1" ry="0.8" transform="rotate(-10 29.2 16.4)" fill="#fde68a" opacity="0.55"/>
+                  <circle cx="18.9" cy="20.6" r="1.2" fill="#fef3c7"/>
+                  <path d="M10.5 23c1.6-2.1 4.2-2.1 5.2-.5-1.1 1.5-3.5 1.8-5.2.5z" fill="#a3e635" stroke="#4d7c0f" stroke-width="0.6"/>
+                </svg>`
               },
               {
                 id: 'pe-plancha', name: 'Pollo a la plancha + papa', k: 420, p: 42, c: 38, f: 9,
-                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(232,106,58,0.14)"/><ellipse cx="18" cy="18" rx="12" ry="9" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/><path d="M10 17c1-4 8-4 9 0 0 3-3 5-5 5-3 0-4-2-4-5z" fill="#e86a3a"/><path d="M12 16.5l4-1M12.5 19l4-1" stroke="#fff3ec" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="23" cy="19" rx="4.2" ry="3.2" fill="#facc15"/></svg>'
+                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                  <rect width="48" height="48" rx="11" fill="rgba(232,106,58,0.12)"/>
+                  <ellipse cx="24" cy="28.5" rx="18" ry="12.5" fill="rgba(0,0,0,0.22)"/>
+                  <ellipse cx="24" cy="25.5" rx="18.2" ry="12.2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9"/>
+                  <ellipse cx="24" cy="25.2" rx="15" ry="9.4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+                  <path d="M13 21.5c1-3.4 4.2-4.8 6.8-3 1.4 1 1.2 3-.6 4.4-2.2 1.8-6.8 1.6-6.2-1.4z" fill="#4ade80"/>
+                  <path d="M15.5 20.5c1.5-2.6 4.2-3 5.7-1.2" stroke="#16a34a" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+                  <ellipse cx="16.5" cy="25.6" rx="4.2" ry="2.8" fill="#ef4444"/>
+                  <ellipse cx="16.5" cy="25.6" rx="2.9" ry="1.8" fill="#f87171"/>
+                  <path d="M13.8 25c2.2-5 11.4-6.4 14.3-2 2.4 3.6.2 8.2-5.4 8.6-5.2.4-10.3-2.1-8.9-6.6z" fill="#c2632b"/>
+                  <path d="M15 24.4c1.9-3.9 9.7-5 12-1.4 1.6 2.5-.2 6.2-4.6 6.5-4.3.3-8.6-1.7-7.4-5.1z" fill="#e08c4d"/>
+                  <path d="M17.2 21.8l4.8 5.8M20.6 20.8l4.6 5.6M24 20.8l3.5 4.3" stroke="#7c2d12" stroke-width="1.3" stroke-linecap="round" opacity="0.72"/>
+                  <ellipse cx="32.2" cy="27.2" rx="5.2" ry="3.8" fill="#eab308"/>
+                  <ellipse cx="32" cy="26.6" rx="4.5" ry="3.1" fill="#facc15"/>
+                  <ellipse cx="30" cy="23.2" rx="4.4" ry="3" fill="#fde047" stroke="#ca8a04" stroke-width="0.6"/>
+                  <circle cx="29.4" cy="22.8" r="0.7" fill="#16a34a"/>
+                  <circle cx="31.5" cy="23.8" r="0.6" fill="#16a34a"/>
+                  <circle cx="32.8" cy="26.4" r="0.6" fill="#15803d"/>
+                </svg>`
               },
               {
                 id: 'pe-huevos', name: '3 huevos revueltos', k: 220, p: 18, c: 2, f: 15,
-                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(245,158,11,0.16)"/><path d="M8 20c0-5 5-7 10-7s10 2 10 7-4 6-10 6-10-1-10-6z" fill="#fef3c7"/><circle cx="14" cy="19" r="3" fill="#f59e0b"/><circle cx="21" cy="18" r="2.8" fill="#fbbf24"/><circle cx="18" cy="22" r="2.2" fill="#f59e0b"/></svg>'
+                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                  <rect width="48" height="48" rx="11" fill="rgba(245,158,11,0.13)"/>
+                  <ellipse cx="24" cy="28.5" rx="17.5" ry="12" fill="rgba(0,0,0,0.22)"/>
+                  <ellipse cx="24" cy="25.5" rx="18" ry="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9"/>
+                  <ellipse cx="24" cy="25.2" rx="14.8" ry="9.2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+                  <path d="M27.5 18.2l8.5 3.6c1 .4 1.3 1.5.7 2.4l-2.8 4.4c-.5.8-1.5 1-2.4.7l-7.2-3.2 3.2-7.9z" fill="#b45309"/>
+                  <path d="M27.2 18.6l7.6 3.2c.6.3.8 1 .4 1.6l-2.5 3.9c-.4.6-1.1.8-1.7.5l-6.4-2.8 2.6-6.4z" fill="#d97706"/>
+                  <path d="M11 26.5c-.6-3.6 2.8-7.4 7.6-7.6 2-.1 3.7-2.2 6.8-1.4 3.4.9 5.6 4.2 5.2 7.2-.4 3.4-4 5.8-8.8 5.9-5 .2-10.2-1.1-10.8-4.1z" fill="#f59e0b"/>
+                  <path d="M12.6 24.4c0-2.6 2.8-4.8 5.8-4.5 1.9.2 3 2.5 1.8 4.2-1.3 1.9-4.5 2.4-6.4 1.5-.8-.3-1.2-.7-1.2-1.2z" fill="#fde047"/>
+                  <path d="M19.2 21.8c1.1-2.4 4.8-3.6 7.4-2.1 2.2 1.2 2.4 4 .5 5.4-2.1 1.6-6.4 1.3-7.6-.8-.5-.8-.6-1.7-.3-2.5z" fill="#fef08a"/>
+                  <path d="M16.6 26.8c2.2-1.8 6.4-2.1 8.5-.2 1.5 1.3 1.2 3.1-.7 3.8-2.4.9-6.6.7-8-1.1-.6-.8-.5-1.9.2-2.5z" fill="#fbbf24"/>
+                  <circle cx="16.5" cy="23.2" r="0.8" fill="#15803d"/>
+                  <circle cx="22.8" cy="21.5" r="0.8" fill="#15803d"/>
+                  <circle cx="25.2" cy="25.6" r="0.7" fill="#15803d"/>
+                  <circle cx="19.8" cy="27.8" r="0.7" fill="#16a34a"/>
+                </svg>`
               },
               {
                 id: 'pe-avena', name: 'Avena con plátano', k: 310, p: 10, c: 56, f: 5,
-                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(250,204,21,0.14)"/><path d="M8 18c0 5.5 4.5 9 10 9s10-3.5 10-9H8z" fill="#cbd5e1" opacity=".85"/><ellipse cx="18" cy="18" rx="9.5" ry="3.5" fill="#fde68a"/><circle cx="14" cy="17.5" r="2.2" fill="#facc15" stroke="#ca8a04" stroke-width=".7"/><circle cx="19" cy="16.8" r="2.2" fill="#facc15" stroke="#ca8a04" stroke-width=".7"/><circle cx="23" cy="18.2" r="2" fill="#facc15" stroke="#ca8a04" stroke-width=".7"/></svg>'
+                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                  <rect width="48" height="48" rx="11" fill="rgba(250,204,21,0.12)"/>
+                  <ellipse cx="24" cy="33.5" rx="13" ry="4.5" fill="rgba(0,0,0,0.22)"/>
+                  <path d="M31.5 18.8l8.8-8.2c.8-.7 2-.3 2.1.8 0 .5-.2 1-.6 1.4l-8.2 8.2" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M9.5 22c0 8.5 5.8 14 14.5 14S38.5 30.5 38.5 22H9.5z" fill="#cbd5e1"/>
+                  <path d="M10.5 25c1.2 6.8 6.4 10.6 13.5 10.6S36.3 31.8 37.5 25H10.5z" fill="#94a3b8" opacity="0.45"/>
+                  <ellipse cx="24" cy="22" rx="14.5" ry="5.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.8"/>
+                  <ellipse cx="24" cy="22" rx="12.6" ry="4.3" fill="#e7cfa8"/>
+                  <path d="M14.5 22.3c3.5-1.6 8.5-2.1 13.5-1.2" stroke="#d4b07e" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+                  <ellipse cx="17.8" cy="21.4" rx="3.4" ry="2.2" transform="rotate(-14 17.8 21.4)" fill="#fef08a" stroke="#eab308" stroke-width="0.7"/>
+                  <ellipse cx="22.8" cy="20.4" rx="3.6" ry="2.3" transform="rotate(-4 22.8 20.4)" fill="#fef9c3" stroke="#eab308" stroke-width="0.7"/>
+                  <ellipse cx="28" cy="21.1" rx="3.5" ry="2.2" transform="rotate(10 28 21.1)" fill="#fef08a" stroke="#eab308" stroke-width="0.7"/>
+                  <ellipse cx="24" cy="23.5" rx="3.2" ry="2" fill="#fde047" stroke="#ca8a04" stroke-width="0.6"/>
+                  <circle cx="17.6" cy="21.4" r="0.45" fill="#a16207"/>
+                  <circle cx="22.9" cy="20.5" r="0.45" fill="#a16207"/>
+                  <circle cx="28.1" cy="21.2" r="0.45" fill="#a16207"/>
+                  <circle cx="24" cy="23.5" r="0.45" fill="#a16207"/>
+                  <circle cx="14.5" cy="23.2" r="0.55" fill="#92400e"/>
+                  <circle cx="32.2" cy="22.6" r="0.55" fill="#92400e"/>
+                  <circle cx="20.4" cy="23.8" r="0.5" fill="#92400e"/>
+                </svg>`
               },
               {
                 id: 'pe-atun', name: 'Atún con galletas', k: 280, p: 26, c: 24, f: 8,
-                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(56,189,248,0.14)"/><rect x="8" y="15" width="13" height="10" rx="2.5" fill="#38bdf8" opacity=".85"/><ellipse cx="14.5" cy="15" rx="6.5" ry="2.2" fill="#e0f2fe"/><rect x="22" y="17" width="7" height="7" rx="1.5" fill="#f59e0b"/><circle cx="24" cy="19.5" r=".7" fill="#78350f"/><circle cx="27" cy="21.5" r=".7" fill="#78350f"/></svg>'
+                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                  <rect width="48" height="48" rx="11" fill="rgba(56,189,248,0.12)"/>
+                  <ellipse cx="18.5" cy="35" rx="10.5" ry="3.2" fill="rgba(0,0,0,0.24)"/>
+                  <rect x="7.5" y="19.5" width="22" height="14" rx="2.8" fill="#0284c7"/>
+                  <rect x="7.5" y="24" width="22" height="5.2" fill="#0369a1" opacity="0.55"/>
+                  <rect x="11" y="25.2" width="10" height="2.4" rx="1" fill="#e0f2fe" opacity="0.88"/>
+                  <ellipse cx="18.5" cy="33.5" rx="11" ry="2.8" fill="#38bdf8"/>
+                  <ellipse cx="18.5" cy="19.5" rx="11" ry="3.6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9"/>
+                  <ellipse cx="18.5" cy="19.5" rx="9.2" ry="2.5" fill="#fda4af"/>
+                  <path d="M12 19.3c2-.9 4.5-.8 6.5.2 2.2-.9 4.4-.6 6.2.3" stroke="#e11d48" stroke-width="0.9" fill="none" stroke-linecap="round" opacity="0.5"/>
+                  <path d="M14.5 18.4c1.3-.4 3-.4 4.2.2M19.8 20.4c1.5-.3 3-.2 4.1.2" stroke="#ffe4e6" stroke-width="0.8" stroke-linecap="round"/>
+                  <path d="M19 16.5c2.2-5 6.8-7.2 10.6-5.2 1.2.6 1.2 2-.1 2.7l-9 3.6" fill="#cbd5e1" stroke="#64748b" stroke-width="0.8"/>
+                  <rect x="27" y="23.5" width="12.5" height="11" rx="2" transform="rotate(8 33.2 29)" fill="#d97706"/>
+                  <rect x="29.5" y="21.5" width="12.5" height="11" rx="2" transform="rotate(-5 35.7 27)" fill="#f59e0b" stroke="#fde68a" stroke-width="0.7"/>
+                  <circle cx="33" cy="24.8" r="0.65" fill="#92400e"/>
+                  <circle cx="36" cy="24.5" r="0.65" fill="#92400e"/>
+                  <circle cx="39" cy="24.2" r="0.65" fill="#92400e"/>
+                  <circle cx="33.3" cy="27.5" r="0.65" fill="#92400e"/>
+                  <circle cx="36.3" cy="27.2" r="0.65" fill="#92400e"/>
+                  <circle cx="39.3" cy="26.9" r="0.65" fill="#92400e"/>
+                  <circle cx="33.6" cy="30.2" r="0.65" fill="#92400e"/>
+                  <circle cx="36.6" cy="29.9" r="0.65" fill="#92400e"/>
+                </svg>`
               },
               {
                 id: 'pe-ceviche', name: 'Ceviche clásico', k: 340, p: 36, c: 32, f: 6,
-                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(16,185,129,0.14)"/><path d="M7 19c0 5 5 8 11 8s11-3 11-8H7z" fill="#e2e8f0" opacity=".9"/><ellipse cx="18" cy="19" rx="10" ry="3.6" fill="#fef9c3"/><rect x="12" y="16" width="5" height="4" rx="1.2" fill="#fb7185"/><circle cx="21" cy="18" r="2.2" fill="#f97316"/><circle cx="17" cy="20" r="1.4" fill="#a855f7"/><path d="M23 15c1.5-1.5 3.5-1 4 1" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>'
+                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                  <rect width="48" height="48" rx="11" fill="rgba(14,165,233,0.12)"/>
+                  <ellipse cx="24" cy="33" rx="15" ry="5" fill="rgba(0,0,0,0.22)"/>
+                  <path d="M6.5 23c0 9 7 14 17.5 14S41.5 32 41.5 23H6.5z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9"/>
+                  <ellipse cx="24" cy="23" rx="17.5" ry="6.2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+                  <ellipse cx="24" cy="23.2" rx="15" ry="4.8" fill="#fefce8"/>
+                  <ellipse cx="24" cy="23.4" rx="13.8" ry="4.1" fill="#ecfccb" opacity="0.72"/>
+                  <path d="M30.5 22.8c2.2-1.8 6.4-1.5 7.2 1.2-1.2 2-5.6 2.3-7.2-1.2z" fill="#f97316"/>
+                  <path d="M29.8 20.4c2.1-1.5 5.4-1.3 6.2.8-1 1.6-4.7 1.8-6.2-.8z" fill="#fb923c"/>
+                  <rect x="16" y="19.5" width="5.5" height="4.4" rx="1.4" transform="rotate(-8 18.7 21.7)" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.7"/>
+                  <rect x="21.8" y="21.2" width="5.8" height="4.5" rx="1.4" transform="rotate(6 24.7 23.4)" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.7"/>
+                  <rect x="19" y="22.8" width="5" height="3.8" rx="1.3" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.7"/>
+                  <circle cx="13.2" cy="22.2" r="1.6" fill="#fde047"/>
+                  <circle cx="15.2" cy="24.2" r="1.6" fill="#facc15"/>
+                  <circle cx="12.2" cy="24.4" r="1.4" fill="#fef08a"/>
+                  <circle cx="17.2" cy="25.6" r="1.3" fill="#fef9c3"/>
+                  <circle cx="28.2" cy="25.4" r="1.2" fill="#fde68a"/>
+                  <path d="M18.2 18.8c3.2-2.2 7.8-2.2 10.6.4" stroke="#a21caf" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+                  <path d="M20 20.4c2.6-1.6 6.2-1.5 8.4.4" stroke="#c026d3" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+                  <path d="M26 18.5c1.8-2.2 4.6-2 5.4.4-1.5 1.3-4.1 1.4-5.4-.4z" fill="#22c55e"/>
+                </svg>`
               }
             ].map((q) => {
               const payload = JSON.stringify({ id: q.id, name: q.name, k: q.k, p: q.p, c: q.c, f: q.f });
               return `
               <div class="col-6 col-md-4 col-xl-2">
-                <button type="button" class="glass-subcard p-2 w-100 h-100 border-0 text-start d-flex align-items-center gap-2" style="cursor:pointer;color:var(--text-primary);" data-quick-food='${payload}'>
+                <button type="button" class="glass-subcard quick-food-card p-2 w-100 h-100 border-0 text-start d-flex align-items-center gap-2" style="cursor:pointer;color:var(--text-primary);" data-quick-food='${payload}'>
                   <span class="flex-shrink-0">${q.svg}</span>
                   <span class="min-w-0">
                     <span class="d-block fw-medium text-truncate" style="font-size:12px;">${escapeHtml(q.name)}</span>
@@ -2831,10 +2946,14 @@
               </div>`;
             }).join('')}
           </div>
-          <form id="customFoodForm" class="row g-2 align-items-end pt-3 mt-3 border-top" style="border-color:var(--glass-border)!important;">
-            <div class="col-12 col-sm-4">
-              <label class="section-label mb-1" style="font-size:10.5px;">Comida personalizada</label>
-              <input type="text" id="cfName" class="form-control form-control-glass w-100" placeholder="Ej. Menú casero" required />
+          <form id="customFoodForm" class="row g-2 align-items-end pt-3 mt-3 border-top" style="border-color:var(--glass-border)!important;" autocomplete="off">
+            <div class="col-12 col-sm-4 cf-suggest-wrap">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="section-label mb-0" style="font-size:10.5px;">Comida personalizada</label>
+                <span id="cfAutoHint" class="text-accent" style="font-size:10px;display:none;">Auto-completado</span>
+              </div>
+              <input type="text" id="cfName" class="form-control form-control-glass w-100" placeholder="Busca un plato peruano (ej. Lomo saltado)" required autocomplete="off" />
+              <div id="cfSuggest" class="cf-suggest-list d-none" role="listbox" aria-label="Sugerencias de comidas peruanas"></div>
             </div>
             <div class="col-4 col-sm-2">
               <label class="section-label mb-1" style="font-size:10.5px;">kcal</label>
@@ -5370,22 +5489,184 @@
       });
     });
 
-    document.getElementById('customFoodForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = String(document.getElementById('cfName')?.value || '').trim();
-      const k = Math.max(0, Number(document.getElementById('cfKcal')?.value || 0));
-      const p = Math.max(0, Number(document.getElementById('cfProt')?.value || 0));
-      const c = Math.max(0, Number(document.getElementById('cfCarb')?.value || 0));
-      if (!name) return;
-      const food = { id: `custom-${Date.now()}`, name, k, p, c, f: 0, cat: 'custom' };
-      const updated = window.GymMane.addFood(state.user.id, food);
-      state.lastAddedFoodUid = updated[0]?.uid || null;
-      showToast('Comida agregada', `${name} · ${k} kcal`);
-      syncMyNutritionToCoach();
-      checkAndCelebrateNewBadges(true);
-      renderView();
-      state.lastAddedFoodUid = null;
-    });
+    const PERUVIAN_FOOD_DB = [
+      { n: 'Lomo saltado', por: '1 plato (arroz + papa)', k: 640, p: 36, c: 62, f: 24, t: 'carne res arroz papa' },
+      { n: 'Arroz con pollo', por: '1 plato', k: 560, p: 34, c: 68, f: 16, t: 'culantro presa verde' },
+      { n: 'Ají de gallina', por: '1 plato con arroz y papa', k: 590, p: 30, c: 58, f: 25, t: 'aji pollo crema' },
+      { n: 'Pollo a la brasa (1/4 pecho)', por: 'sin piel + ensalada', k: 430, p: 46, c: 12, f: 20, t: 'brasa pechuga pollo' },
+      { n: 'Pollo a la brasa (1/4 pierna + papas)', por: 'con papas fritas', k: 780, p: 38, c: 56, f: 42, t: 'brasa pierna fritas' },
+      { n: 'Arroz chaufa de pollo', por: '1 plato', k: 580, p: 28, c: 74, f: 18, t: 'chifa arroz sillao' },
+      { n: 'Arroz chaufa de carne', por: '1 plato', k: 620, p: 32, c: 72, f: 22, t: 'chifa res' },
+      { n: 'Arroz chaufa de mariscos', por: '1 plato', k: 540, p: 30, c: 68, f: 15, t: 'chifa pescado' },
+      { n: 'Tallarín verde con bistec', por: '1 plato', k: 680, p: 38, c: 70, f: 26, t: 'pasta albahaca espinaca' },
+      { n: 'Tallarín saltado de pollo', por: '1 plato', k: 520, p: 30, c: 64, f: 14, t: 'fideos chifa' },
+      { n: 'Tallarín saltado de carne', por: '1 plato', k: 560, p: 34, c: 62, f: 18, t: 'fideos res' },
+      { n: 'Seco de res con frejoles y arroz', por: '1 plato', k: 690, p: 38, c: 78, f: 22, t: 'guiso frijol menestra' },
+      { n: 'Seco de pollo con arroz', por: '1 plato', k: 540, p: 34, c: 64, f: 15, t: 'guiso culantro' },
+      { n: 'Ceviche clásico', por: '1 plato + camote + choclo', k: 340, p: 36, c: 32, f: 6, t: 'pescado limon' },
+      { n: 'Ceviche mixto', por: '1 plato', k: 390, p: 38, c: 34, f: 9, t: 'mariscos pescado' },
+      { n: 'Tiradito de pescado', por: '1 porción', k: 270, p: 32, c: 16, f: 7, t: 'pescado limon' },
+      { n: 'Sudado de pescado', por: '1 plato + yuca o arroz', k: 410, p: 36, c: 34, f: 12, t: 'pescado caldo' },
+      { n: 'Pescado a la plancha + ensalada', por: 'filete 200g', k: 290, p: 40, c: 10, f: 9, t: 'filete fit' },
+      { n: 'Jalea mixta', por: '1 porción', k: 650, p: 32, c: 54, f: 34, t: 'frito mariscos yuca' },
+      { n: 'Pollo a la plancha + papa', por: '1 plato', k: 420, p: 42, c: 38, f: 9, t: 'pechuga sancochada fit' },
+      { n: 'Pollo a la plancha + arroz', por: '1 plato', k: 460, p: 42, c: 48, f: 9, t: 'pechuga fit' },
+      { n: 'Arroz tapado', por: '1 plato', k: 570, p: 28, c: 64, f: 21, t: 'carne molida huevo' },
+      { n: 'Lentejas con arroz y huevo', por: '1 plato', k: 510, p: 24, c: 76, f: 11, t: 'menestra legumbre' },
+      { n: 'Frejoles con arroz y pollo', por: '1 plato', k: 580, p: 36, c: 76, f: 13, t: 'menestra frijol' },
+      { n: 'Garbanzos con pescado', por: '1 plato', k: 490, p: 34, c: 60, f: 11, t: 'menestra legumbre' },
+      { n: 'Quinua guisada con pollo', por: '1 plato', k: 440, p: 34, c: 46, f: 12, t: 'quinoa fit' },
+      { n: 'Causa rellena de pollo', por: '1 porción', k: 380, p: 20, c: 40, f: 15, t: 'papa amarilla palta' },
+      { n: 'Causa rellena de atún', por: '1 porción', k: 340, p: 22, c: 38, f: 11, t: 'papa atun' },
+      { n: 'Papa a la huancaína', por: '1 entrada', k: 320, p: 9, c: 34, f: 16, t: 'entrada aji queso' },
+      { n: 'Papa rellena', por: '1 unidad mediana', k: 410, p: 15, c: 44, f: 19, t: 'carne frito' },
+      { n: 'Anticuchos de corazón', por: '2 palitos + papa + choclo', k: 430, p: 36, c: 30, f: 18, t: 'parrilla res' },
+      { n: 'Caldo de gallina', por: '1 tazón + huevo + presa', k: 460, p: 32, c: 42, f: 16, t: 'sopa fideos' },
+      { n: 'Aguadito de pollo', por: '1 plato hondo', k: 380, p: 26, c: 44, f: 10, t: 'sopa arroz culantro' },
+      { n: 'Sopa criolla', por: '1 tazón', k: 420, p: 22, c: 40, f: 18, t: 'sopa carne leche' },
+      { n: 'Dieta de pollo', por: '1 plato hondo', k: 260, p: 26, c: 28, f: 4, t: 'sopa fit' },
+      { n: 'Tacu tacu con bistec', por: '1 plato', k: 720, p: 38, c: 76, f: 28, t: 'frejol arroz' },
+      { n: 'Rocoto relleno con pastel de papa', por: '1 porción', k: 560, p: 26, c: 42, f: 30, t: 'arequipa carne' },
+      { n: 'Olluco con charqui', por: '1 plato con arroz', k: 470, p: 28, c: 60, f: 12, t: 'guiso criollo' },
+      { n: 'Carapulcra con sopa seca', por: '1 plato', k: 740, p: 30, c: 88, f: 28, t: 'chincha papa seca' },
+      { n: '3 huevos revueltos', por: '1 porción', k: 220, p: 18, c: 2, f: 15, t: 'desayuno proteina' },
+      { n: 'Avena con plátano', por: '1 tazón', k: 310, p: 10, c: 56, f: 5, t: 'desayuno fruta' },
+      { n: 'Pan con palta', por: '1 pan francés + 1/2 palta', k: 260, p: 6, c: 29, f: 13, t: 'desayuno' },
+      { n: 'Pan con huevo', por: '1 pan francés', k: 245, p: 11, c: 29, f: 9, t: 'desayuno' },
+      { n: 'Pan con chicharrón', por: '1 sanguche + camote', k: 540, p: 24, c: 46, f: 29, t: 'desayuno cerdo' },
+      { n: 'Tamal criollo', por: '1 unidad', k: 390, p: 12, c: 42, f: 19, t: 'desayuno maiz' },
+      { n: 'Humita dulce', por: '1 unidad', k: 240, p: 5, c: 38, f: 8, t: 'desayuno choclo' },
+      { n: 'Quinua con manzana y leche', por: '1 vaso grande', k: 210, p: 7, c: 36, f: 4, t: 'desayuno bebida' },
+      { n: 'Atún con galletas soda', por: '1 lata + 1 paq', k: 280, p: 26, c: 24, f: 8, t: 'snack proteina' },
+      { n: 'Yogur griego con plátano', por: '1 vaso', k: 230, p: 18, c: 28, f: 4, t: 'snack desayuno' },
+      { n: 'Batido de proteína con plátano', por: '1 scoop + 1 plátano', k: 235, p: 26, c: 29, f: 2, t: 'whey post entreno' },
+      { n: 'Menú casero ejecutivo', por: 'sopa + segundo', k: 680, p: 32, c: 82, f: 22, t: 'almuerzo menu' }
+    ];
+    const normFoodTxt = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const searchPeruvianFoods = (q) => {
+      const nq = normFoodTxt(q);
+      if (!nq) return [];
+      const tokens = nq.split(/\s+/).filter(Boolean);
+      const scored = [];
+      for (const item of PERUVIAN_FOOD_DB) {
+        const hay = normFoodTxt(`${item.n} ${item.t} ${item.por}`);
+        if (!tokens.every((tok) => hay.includes(tok))) continue;
+        const nameNorm = normFoodTxt(item.n);
+        let score = 0;
+        if (nameNorm === nq) score += 100;
+        else if (nameNorm.startsWith(nq)) score += 60;
+        else if (nameNorm.includes(nq)) score += 35;
+        else score += 15;
+        scored.push({ item, score });
+      }
+      scored.sort((a, b) => b.score - a.score || a.item.n.length - b.item.n.length);
+      return scored.slice(0, 6).map((x) => x.item);
+    };
+
+    const cfForm = document.getElementById('customFoodForm');
+    if (cfForm) {
+      const cfName = document.getElementById('cfName');
+      const cfKcal = document.getElementById('cfKcal');
+      const cfProt = document.getElementById('cfProt');
+      const cfCarb = document.getElementById('cfCarb');
+      const cfSuggest = document.getElementById('cfSuggest');
+      const cfAutoHint = document.getElementById('cfAutoHint');
+      let cfMatches = [];
+      let cfActiveIdx = -1;
+
+      const closeCfSuggest = () => {
+        if (cfSuggest) cfSuggest.classList.add('d-none');
+        cfActiveIdx = -1;
+      };
+      const flashField = (el) => {
+        if (!el) return;
+        el.classList.remove('cf-field-autofilled');
+        void el.offsetWidth;
+        el.classList.add('cf-field-autofilled');
+      };
+      const applyCfSuggestion = (item) => {
+        if (!item) return;
+        if (cfName) cfName.value = item.n;
+        if (cfKcal) { cfKcal.value = item.k; flashField(cfKcal); }
+        if (cfProt) { cfProt.value = item.p; flashField(cfProt); }
+        if (cfCarb) { cfCarb.value = item.c; flashField(cfCarb); }
+        cfForm.dataset.fat = String(item.f || 0);
+        if (cfAutoHint) cfAutoHint.style.display = 'inline';
+        closeCfSuggest();
+      };
+      const renderCfSuggest = (items) => {
+        if (!cfSuggest) return;
+        if (!items.length) { closeCfSuggest(); return; }
+        cfSuggest.innerHTML = items.map((it, i) => `
+          <button type="button" class="cf-suggest-item ${i === cfActiveIdx ? 'is-active' : ''}" data-cf-idx="${i}" role="option">
+            <span class="min-w-0">
+              <span class="cf-suggest-name d-block text-truncate">${escapeHtml(it.n)}</span>
+              <span class="cf-suggest-portion d-block text-truncate">${escapeHtml(it.por)}</span>
+            </span>
+            <span class="text-end flex-shrink-0">
+              <span class="cf-suggest-kcal font-mono-num d-block">${it.k} kcal</span>
+              <span class="cf-suggest-macros font-mono-num d-block">P ${it.p}g · C ${it.c}g · G ${it.f}g</span>
+            </span>
+          </button>`).join('');
+        cfSuggest.classList.remove('d-none');
+        cfSuggest.querySelectorAll('[data-cf-idx]').forEach((b) => {
+          b.addEventListener('mousedown', (ev) => {
+            ev.preventDefault();
+            applyCfSuggestion(cfMatches[Number(b.dataset.cfIdx)]);
+          });
+        });
+      };
+
+      cfName?.addEventListener('input', () => {
+        if (cfAutoHint) cfAutoHint.style.display = 'none';
+        cfForm.dataset.fat = '0';
+        const q = cfName.value.trim();
+        if (q.length < 2) { closeCfSuggest(); return; }
+        cfMatches = searchPeruvianFoods(q);
+        cfActiveIdx = cfMatches.length ? 0 : -1;
+        renderCfSuggest(cfMatches);
+      });
+      cfName?.addEventListener('keydown', (e) => {
+        if (!cfSuggest || cfSuggest.classList.contains('d-none') || !cfMatches.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          cfActiveIdx = (cfActiveIdx + 1) % cfMatches.length;
+          renderCfSuggest(cfMatches);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          cfActiveIdx = (cfActiveIdx - 1 + cfMatches.length) % cfMatches.length;
+          renderCfSuggest(cfMatches);
+        } else if (e.key === 'Enter' && cfActiveIdx >= 0 && !cfKcal?.value) {
+          e.preventDefault();
+          applyCfSuggestion(cfMatches[cfActiveIdx]);
+        } else if (e.key === 'Escape') {
+          closeCfSuggest();
+        }
+      });
+      cfName?.addEventListener('blur', () => { setTimeout(closeCfSuggest, 140); });
+
+      cfForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = String(cfName?.value || '').trim();
+        if (!name) return;
+        let k = Math.max(0, Number(cfKcal?.value || 0));
+        let p = Math.max(0, Number(cfProt?.value || 0));
+        let c = Math.max(0, Number(cfCarb?.value || 0));
+        let f = Math.max(0, Number(cfForm.dataset.fat || 0));
+        if (k === 0) {
+          const best = searchPeruvianFoods(name)[0];
+          if (best) { k = best.k; p = best.p; c = best.c; f = best.f || 0; }
+        }
+        const food = { id: `custom-${Date.now()}`, name, k, p, c, f, cat: 'custom' };
+        const updated = window.GymMane.addFood(state.user.id, food);
+        state.lastAddedFoodUid = updated[0]?.uid || null;
+        showToast('Comida agregada', `${name} · ${k} kcal`);
+        syncMyNutritionToCoach();
+        checkAndCelebrateNewBadges(true);
+        renderView();
+        state.lastAddedFoodUid = null;
+      });
+    }
 
     document.querySelectorAll('[data-rec-timer]').forEach((btn) => {
       btn.addEventListener('click', () => {

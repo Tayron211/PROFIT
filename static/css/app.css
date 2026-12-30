@@ -4753,3 +4753,84 @@ html.is-splash-active #welcomeMount {
   75% { opacity: 1; }
   100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(240deg); opacity: 0; }
 }
+
+/* Buscador inteligente de comidas peruanas */
+.cf-suggest-wrap {
+  position: relative;
+}
+.cf-suggest-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 270px;
+  overflow-y: auto;
+  background: var(--glass-bg-strong, rgba(22, 24, 29, 0.96));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 5px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+}
+[data-theme="light"] .cf-suggest-list {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+}
+.cf-suggest-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.cf-suggest-item:hover,
+.cf-suggest-item.is-active {
+  background: rgba(232, 106, 58, 0.14);
+}
+.cf-suggest-name {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.cf-suggest-portion {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.cf-suggest-kcal {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.cf-suggest-macros {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.cf-field-autofilled {
+  animation: cfFlash 650ms ease;
+}
+@keyframes cfFlash {
+  0% { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232, 106, 58, 0.28); }
+  100% { border-color: var(--glass-border); box-shadow: none; }
+}
+.quick-food-card {
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+.quick-food-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(232, 106, 58, 0.42) !important;
+}
+.quick-food-card:active {
+  transform: scale(0.98);
+}
