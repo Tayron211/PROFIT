@@ -1,11 +1,11 @@
 {
-  "version": "4.1.8",
-  "apkVersion": "4.1.8",
+  "version": "4.1.9",
+  "apkVersion": "4.1.9",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
-  "date": "2026-12-29",
-  "title": "PROFIT APK v4.1.8 · Coach naming y estado vacío",
+  "date": "2026-12-30",
+  "title": "PROFIT APK v4.1.9 · Animación de deslizar en Alumnos y Equipo",
   "highlights": [
-    "Los entrenadores figuran consistentemente como Coach <Nombre> (Coach Humberto, Coach Tayron) en toda la app.",
-    "Tarjeta informativa clara en Mis alumnos cuando un entrenador asistente aún no tiene alumnos asignados."
+    "Selector Alumnos | Equipo con animación fluida de deslizamiento en la pastilla y transición suave de tarjetas.",
+    "Ancho adaptable en móvil para evitar recortes."
   ]
 }
