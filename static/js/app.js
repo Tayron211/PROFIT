@@ -2035,7 +2035,7 @@
         : `<div class="text-center py-4 text-muted-c" style="font-size:13px;">Sin sesiones de recuperación activa registradas aún.</div>`;
     }
 
-    body.innerHTML = tabsHtml + panelHtml;
+    body.innerHTML = tabsHtml + `<div class="s360-panel">${panelHtml}</div>`;
     body.querySelectorAll('[data-s360-tab]').forEach((b) => {
       b.addEventListener('click', () => {
         s360State.tab = b.dataset.s360Tab;

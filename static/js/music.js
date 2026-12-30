@@ -1885,6 +1885,7 @@ window.ProfitMusic = (function () {
           </div>
         </div>
 
+        <div class="${skipAnim ? 'music-pane-in' : ''}">
         ${
           state.source === 'local'
             ? `
@@ -2131,6 +2132,7 @@ window.ProfitMusic = (function () {
           </div>
         `
         }
+        </div>
         <footer class="profit-signature" aria-label="Créditos">Desarrollado por <span class="profit-signature-name">Tayron Salinas</span></footer>
       </div>
     `;

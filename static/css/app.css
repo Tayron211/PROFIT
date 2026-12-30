@@ -5018,3 +5018,83 @@ body.profit-scroll-lock {
 .rec-fp-done {
   color: var(--positive) !important;
 }
+
+/* ── Sistema Unificado de Movimiento (PROFIT Motion Language) ── */
+:root {
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-move: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --dur-fast: 160ms;
+  --dur-mid: 240ms;
+  --dur-slow: 320ms;
+}
+
+/* Transición coherente al navegar entre apartados */
+#appView.is-navigating .view-enter {
+  animation: glassEnter 260ms var(--ease-enter) both;
+}
+
+/* Entrada suave GPU para paneles internos al cambiar pestaña/switch */
+@keyframes paneGlideIn {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.s360-panel,
+.music-pane-in {
+  animation: paneGlideIn var(--dur-mid) var(--ease-enter) both;
+  will-change: transform, opacity;
+}
+
+/* Desplegable de autocompletado de comidas suaves */
+@keyframes cfDropIn {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.99); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.cf-suggest-list:not(.d-none) {
+  animation: cfDropIn 190ms var(--ease-enter) both;
+  transform-origin: top center;
+}
+
+/* Entrada suave para modales Liquid Glass */
+.modal-glass .modal-dialog {
+  transition: transform 280ms var(--ease-enter), opacity 220ms var(--ease-enter) !important;
+}
+.modal-glass.fade:not(.show) .modal-dialog {
+  transform: translate3d(0, 14px, 0) scale(0.975);
+  opacity: 0;
+}
+
+/* Deslizamiento uniforme de la pastilla en todos los segmented controls */
+.ios-seg-thumb {
+  transition: transform 280ms var(--ease-move), width 280ms var(--ease-move) !important;
+}
+
+/* Micro-interacción táctil consistente en botones y chips */
+.btn-glass-accent,
+.btn-glass-secondary,
+.s360-tab-btn,
+.quiet-chip,
+.sub-row-btn {
+  transition:
+    background-color var(--dur-fast) var(--ease-move),
+    border-color var(--dur-fast) var(--ease-move),
+    color var(--dur-fast) var(--ease-move),
+    transform 120ms var(--ease-move),
+    opacity var(--dur-fast) var(--ease-move);
+}
+.btn-glass-accent:active,
+.btn-glass-secondary:active,
+.s360-tab-btn:active,
+.sub-row-btn:active {
+  transform: scale(0.97);
+}
+
+/* Respeto de accesibilidad para usuarios con movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
