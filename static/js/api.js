@@ -710,6 +710,17 @@ window.ProfitAPI = (function () {
     return data;
   }
 
+  async function checkInAttendance() {
+    if (!useRustBackend) return { ok: true, already_checked: false };
+    const res = await fetch('/api/attendance/checkin', {
+      method: 'POST',
+      headers: authHeaders()
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'No se pudo registrar asistencia');
+    return data;
+  }
+
   return {
     init,
     isRustConnected,
@@ -733,6 +744,7 @@ window.ProfitAPI = (function () {
     syncNutritionToday,
     setStudentNutritionGoals,
     syncRecoverySession,
-    getStudentTracking
+    getStudentTracking,
+    checkInAttendance
   };
 })();

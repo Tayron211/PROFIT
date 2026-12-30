@@ -381,6 +381,22 @@ async function ensureRecoveryTable(db) {
   recoveryTableReady = true;
 }
 
+let attendanceTableReady = false;
+async function ensureAttendanceTable(db) {
+  if (attendanceTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS attendance_logs (
+        user_id TEXT NOT NULL,
+        date TEXT NOT NULL,
+        checked_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, date)
+      )`
+    )
+    .run();
+  attendanceTableReady = true;
+}
+
 let subscriptionsTableReady = false;
 async function ensureSubscriptionsTable(db) {
   if (subscriptionsTableReady) return;
@@ -1582,6 +1598,53 @@ export async function onRequest(context) {
 
       const saved = await db.prepare('SELECT * FROM nutrition_daily WHERE user_id = ? AND date = ?').bind(studentId, todayLima).first();
       return json(saved, 200);
+    }
+
+    // Marcar asistencia diaria (solo 1 vez al día, inmutable; notifica al coach asignado)
+    if (path === '/api/attendance/checkin' && method === 'POST') {
+      await ensureAttendanceTable(db);
+      const todayLima = localTodayLima();
+      const existing = await db
+        .prepare('SELECT user_id, date, checked_at FROM attendance_logs WHERE user_id = ? AND date = ?')
+        .bind(session.user_id, todayLima)
+        .first();
+      if (existing) {
+        return json({ ok: true, already_checked: true, date: todayLima, checked_at: existing.checked_at }, 200);
+      }
+
+      const nowIso = new Date().toISOString();
+      const horaLima = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(11, 16);
+      await db
+        .prepare('INSERT INTO attendance_logs (user_id, date, checked_at) VALUES (?, ?, ?)')
+        .bind(session.user_id, todayLima, nowIso)
+        .run();
+
+      const stu = await db
+        .prepare('SELECT id, name, coach_id, streak_days FROM users WHERE id = ?')
+        .bind(session.user_id)
+        .first();
+      const newStreak = Number(stu?.streak_days || 0) + 1;
+      await db
+        .prepare('UPDATE users SET streak_days = ?, updated_at = ? WHERE id = ?')
+        .bind(newStreak, nowIso, session.user_id)
+        .run();
+
+      // Notificar al coach asignado (toast en app + push nativo en segundo plano)
+      const coachId = stu?.coach_id && String(stu.coach_id).trim() ? String(stu.coach_id).trim() : 'u-hsalinas';
+      const stuName = stu?.name || 'Un alumno';
+      await db
+        .prepare('INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)')
+        .bind(
+          uid('ntf'),
+          coachId,
+          'attendance',
+          `${stuName} marcó asistencia`,
+          `Asistió hoy (${horaLima}) · Racha: ${newStreak} ${newStreak === 1 ? 'día' : 'días'}`,
+          nowIso
+        )
+        .run();
+
+      return json({ ok: true, already_checked: false, date: todayLima, checked_at: nowIso, streak_days: newStreak }, 201);
     }
 
     // Sincronizar sesión de recuperación activa completada

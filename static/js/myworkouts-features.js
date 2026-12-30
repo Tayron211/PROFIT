@@ -35,14 +35,16 @@ window.MyWorkouts = (function () {
     try {
       const map = JSON.parse(localStorage.getItem(ATT_KEY) || '{}');
       const list = new Set(Array.isArray(map[userId]) ? map[userId] : getAttendance(userId));
-      const added = !list.has(iso);
-      if (added) list.add(iso);
-      else list.delete(iso);
+      // La asistencia solo se marca 1 vez al día y no se puede quitar
+      if (list.has(iso)) {
+        return { added: false, alreadyChecked: true, days: Array.from(list).sort() };
+      }
+      list.add(iso);
       map[userId] = Array.from(list).sort();
       localStorage.setItem(ATT_KEY, JSON.stringify(map));
-      return { added, days: map[userId] };
+      return { added: true, alreadyChecked: false, days: map[userId] };
     } catch (_) {
-      return { added: false, days: [] };
+      return { added: false, alreadyChecked: false, days: [] };
     }
   }
 
@@ -61,9 +63,9 @@ window.MyWorkouts = (function () {
           </span>
           <span class="text-muted-c font-mono-num text-nowrap" style="font-size:11.5px;">· ${days.length} días</span>
         </div>
-        <button type="button" class="${checked ? 'btn-glass-secondary' : 'btn-glass-accent'} flex-shrink-0" style="height:30px;padding:0 12px;font-size:12px;" id="mwAttendanceBtn">
+        <button type="button" class="${checked ? 'btn-glass-secondary' : 'btn-glass-accent'} flex-shrink-0" style="height:30px;padding:0 12px;font-size:12px;${checked ? 'opacity:0.8;cursor:default;' : ''}" id="mwAttendanceBtn" ${checked ? 'disabled aria-disabled="true"' : ''}>
           <i data-lucide="${checked ? 'check-circle-2' : 'calendar-check'}" style="width:14px;height:14px;"></i>
-          ${checked ? 'Asistí hoy' : 'Marcar asistencia'}
+          ${checked ? 'Asistencia marcada' : 'Marcar asistencia'}
         </button>
       </div>
     `;

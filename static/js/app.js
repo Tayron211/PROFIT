@@ -6405,11 +6405,34 @@
     });
 
     // My-Workouts events: Attendance, Body Measurements & Cardio tracker
-    document.getElementById('mwAttendanceBtn')?.addEventListener('click', () => {
+    document.getElementById('mwAttendanceBtn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      if (btn?.disabled) return;
+      if (btn) btn.disabled = true;
       const res = window.MyWorkouts.toggleAttendance(state.user.id);
-      if (res.added) {
-        window.MyWorkouts.burst();
-        showToast('Asistencia registrada', 'Buen trabajo hoy');
+      if (res.alreadyChecked) {
+        showToast('Asistencia ya registrada', 'Solo puedes marcar asistencia una vez al día');
+        renderView();
+        return;
+      }
+      try {
+        if (window.ProfitAPI?.checkInAttendance) {
+          const out = await window.ProfitAPI.checkInAttendance();
+          if (out && typeof out.streak_days === 'number') {
+            state.user.streak_days = out.streak_days;
+          }
+          if (out && out.already_checked) {
+            showToast('Asistencia ya registrada', 'Tu asistencia de hoy ya está guardada');
+          } else {
+            window.MyWorkouts.burst();
+            showToast('Asistencia registrada', 'Tu entrenador fue notificado. ¡Buen entrenamiento!', 'positive');
+          }
+        } else {
+          window.MyWorkouts.burst();
+          showToast('Asistencia registrada', 'Buen trabajo hoy', 'positive');
+        }
+      } catch (err) {
+        showToast('Asistencia guardada localmente', err.message || 'Se sincronizará luego');
       }
       renderView();
     });
