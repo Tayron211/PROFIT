@@ -2690,19 +2690,19 @@
               <h1 class="page-title">${admin ? 'Alumnos y equipo' : 'Mis alumnos'}</h1>
               <p class="page-subtitle mb-0">${admin ? 'Gestiona alumnos, entrenadores asistentes y sus privilegios' : 'Alumnos asignados a tu cargo'}</p>
             </div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-              ${admin
-        ? `<div class="ios-segmented" id="clientsSeg" data-pos="${activeTab === 'team' ? '1' : '0'}" style="min-width:250px;height:38px;">
+            ${admin
+        ? `<div class="banner-actions-row">
+                 <div class="ios-segmented banner-seg" id="clientsSeg" data-pos="${activeTab === 'team' ? '1' : '0'}">
                    <span class="ios-seg-thumb"></span>
                    <button type="button" class="ios-seg-btn ${activeTab === 'students' ? 'active' : ''}" data-clients-tab="students">Alumnos (${stList.length})</button>
                    <button type="button" class="ios-seg-btn ${activeTab === 'team' ? 'active' : ''}" data-clients-tab="team">Equipo (${team.length})</button>
                  </div>
-                 <button type="button" class="btn-glass-accent" id="openClientModalBtn">
+                 <button type="button" class="btn-glass-accent banner-cta flex-shrink-0" id="openClientModalBtn">
                    <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
-                 </button>`
+                 </button>
+               </div>`
         : ''
       }
-            </div>
           </div>
         </div>
         <div class="row g-3 routines-animate" id="clientsGridContent">
@@ -2820,14 +2820,14 @@
               <h1 class="page-title">Rutinas y ejercicios</h1>
               <p class="page-subtitle mb-0">Planes listos, ejercicios guiados y catálogo completo</p>
             </div>
-            <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 ms-auto">
-              <div class="ios-segmented ios-seg-3" id="routinesSeg" data-pos="${state.routinesMode === 'biblioteca' ? '2' : state.routinesMode === 'ejercicios' ? '1' : '0'}" style="min-width:290px;height:38px;">
+            <div class="banner-actions-row">
+              <div class="ios-segmented ios-seg-3 banner-seg" id="routinesSeg" data-pos="${state.routinesMode === 'biblioteca' ? '2' : state.routinesMode === 'ejercicios' ? '1' : '0'}">
                 <span class="ios-seg-thumb"></span>
                 <button type="button" class="ios-seg-btn ${state.routinesMode === 'rutinas' ? 'active' : ''}" data-rt-mode="rutinas">Rutinas (${state.db.routines.length})</button>
                 <button type="button" class="ios-seg-btn ${state.routinesMode === 'ejercicios' ? 'active' : ''}" data-rt-mode="ejercicios">Guiados (${state.db.exercises.length})</button>
                 <button type="button" class="ios-seg-btn ${state.routinesMode === 'biblioteca' ? 'active' : ''}" data-rt-mode="biblioteca">Catálogo</button>
               </div>
-              <button type="button" class="btn-glass-accent ms-auto" id="openAssignModalBtn">
+              <button type="button" class="btn-glass-accent banner-cta flex-shrink-0" id="openAssignModalBtn">
                 <i data-lucide="send" style="width:15px;height:15px;"></i>Asignar rutina
               </button>
             </div>

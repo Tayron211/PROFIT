@@ -5219,3 +5219,67 @@ img {
     scroll-behavior: auto !important;
   }
 }
+
+/* Fila de acciones dentro de banners: selector a la izquierda, botón principal a la derecha */
+.banner-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.banner-seg {
+  height: 38px;
+  min-width: 240px;
+}
+@media (max-width: 991.98px) {
+  .banner-actions-row {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .banner-seg {
+    min-width: 0;
+    flex: 1 1 auto;
+    height: 36px;
+  }
+  .banner-seg .ios-seg-btn {
+    font-size: 11px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .banner-cta {
+    height: 36px !important;
+    padding: 0 11px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap;
+    margin-left: auto;
+  }
+}
+
+/* Transiciones más suaves entre apartados principales (libera capa GPU al terminar) */
+@keyframes glassEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+#appView.is-navigating .view-enter {
+  animation: glassEnter 320ms var(--ease-enter) backwards;
+}
+
+/* Animaciones suaves al abrir y retroceder en Chat (móvil / APK) */
+@keyframes chatThreadIn {
+  from { opacity: 0; transform: translateX(28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes chatListIn {
+  from { opacity: 0; transform: translateX(-22px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@media (max-width: 767.98px) {
+  .coach-chat-split.is-thread-open .coach-chat-main {
+    animation: chatThreadIn 280ms var(--ease-enter) backwards;
+  }
+  .coach-chat-split:not(.is-thread-open) .coach-chat-sidebar {
+    animation: chatListIn 240ms var(--ease-enter) backwards;
+  }
+}
