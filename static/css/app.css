@@ -5335,6 +5335,10 @@ html.is-apk-edge .mobile-bottom-nav,
 html.is-apk-edge .mobile-nav {
   bottom: calc(var(--native-sab, env(safe-area-inset-bottom, 0px)) + 10px);
 }
+html.is-apk-edge .toast-container-glass,
+html.is-android-apk .toast-container-glass {
+  top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 78px) !important;
+}
 html.is-apk-edge body::after {
   content: "";
   position: fixed;
