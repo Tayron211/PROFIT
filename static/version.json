@@ -1,12 +1,11 @@
 {
-  "version": "4.1.7",
-  "apkVersion": "4.1.7",
+  "version": "4.1.8",
+  "apkVersion": "4.1.8",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-29",
-  "title": "PROFIT APK v4.1.7 · Alumnos y Equipo separados",
+  "title": "PROFIT APK v4.1.8 · Coach naming y estado vacío",
   "highlights": [
-    "Apartados separados de Alumnos y Equipo para el administrador general (Humberto Salinas).",
-    "Modal para asignar o reasignar alumnos a cada entrenador o asistente en 1 clic.",
-    "Fix en base de datos D1 para asignar el rol de entrenador asistente sin errores."
+    "Los entrenadores figuran consistentemente como Coach <Nombre> (Coach Humberto, Coach Tayron) en toda la app.",
+    "Tarjeta informativa clara en Mis alumnos cuando un entrenador asistente aún no tiene alumnos asignados."
   ]
 }
