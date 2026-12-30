@@ -1,11 +1,11 @@
 {
-  "version": "4.2.2",
-  "apkVersion": "4.2.2",
+  "version": "4.2.3",
+  "apkVersion": "4.2.3",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.2.2 · Fix definitivo de actualización OTA",
+  "title": "PROFIT APK v4.2.3 · Swipe-left del mini reproductor corregido",
   "highlights": [
-    "Corregido el bucle de actualización OTA: ahora la app lee la versión instalada real desde Android (PackageManager).",
-    "Incluye bloqueo de scroll de fondo en modales, modal Liquid Glass de metas nutricionales, swipe-left en mini reproductor, fix del botón 360° y Turnstile."
+    "El swipe a la izquierda en el mini reproductor ahora cierra y detiene la música correctamente al instante.",
+    "Menor distancia requerida para cerrar con un deslizamiento natural."
   ]
 }

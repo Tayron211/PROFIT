@@ -1463,29 +1463,29 @@ window.ProfitMusic = (function () {
         if (!dragging) return;
         dragging = false;
         const elapsed = Date.now() - t0;
-        const shouldDismiss = dx < -72 || (dx < -42 && elapsed < 260);
+        const shouldDismiss = dx < -44 || (dx < -26 && elapsed < 280);
         if (shouldDismiss) {
           swiped = true;
-          inlineEl.style.transition = 'transform 190ms cubic-bezier(0.4, 0, 1, 1), opacity 170ms ease';
+          inlineEl.style.transition = 'transform 180ms cubic-bezier(0.4, 0, 1, 1), opacity 160ms ease';
           inlineEl.style.transform = 'translate3d(-110%, 0, 0)';
           inlineEl.style.opacity = '0';
           setTimeout(() => {
-            const closeBtn = inlineEl.querySelector('#tbMpCloseBtn');
-            if (closeBtn) {
-              closeBtn.click();
-            } else {
-              if (state.hasPlayedLocal) {
+            try {
+              if (state.hasPlayedLocal || state.playing) {
                 pause();
                 state.hasPlayedLocal = false;
                 state.index = -1;
               }
-              if (state.embed && state.embed.active) closeEmbed();
-              updateMiniPill();
-            }
+              if (state.embed && state.embed.active) {
+                closeEmbed();
+              }
+            } catch (_) {}
+            swiped = false;
+            updateMiniPill();
             inlineEl.style.transition = '';
             inlineEl.style.transform = '';
             inlineEl.style.opacity = '';
-          }, 185);
+          }, 175);
         } else if (dx !== 0) {
           inlineEl.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
           inlineEl.style.transform = '';
@@ -1583,29 +1583,29 @@ window.ProfitMusic = (function () {
         if (!dragging) return;
         dragging = false;
         const elapsed = Date.now() - t0;
-        const shouldDismiss = dx < -72 || (dx < -42 && elapsed < 260);
+        const shouldDismiss = dx < -44 || (dx < -26 && elapsed < 280);
         if (shouldDismiss) {
           swiped = true;
-          inlineEl.style.transition = 'transform 190ms cubic-bezier(0.4, 0, 1, 1), opacity 170ms ease';
+          inlineEl.style.transition = 'transform 180ms cubic-bezier(0.4, 0, 1, 1), opacity 160ms ease';
           inlineEl.style.transform = 'translate3d(-110%, 0, 0)';
           inlineEl.style.opacity = '0';
           setTimeout(() => {
-            const closeBtn = inlineEl.querySelector('#tbMpCloseBtn');
-            if (closeBtn) {
-              closeBtn.click();
-            } else {
-              if (state.hasPlayedLocal) {
+            try {
+              if (state.hasPlayedLocal || state.playing) {
                 pause();
                 state.hasPlayedLocal = false;
                 state.index = -1;
               }
-              if (state.embed && state.embed.active) closeEmbed();
-              updateMiniPill();
-            }
+              if (state.embed && state.embed.active) {
+                closeEmbed();
+              }
+            } catch (_) {}
+            swiped = false;
+            updateMiniPill();
             inlineEl.style.transition = '';
             inlineEl.style.transform = '';
             inlineEl.style.opacity = '';
-          }, 185);
+          }, 175);
         } else if (dx !== 0) {
           inlineEl.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
           inlineEl.style.transform = '';
