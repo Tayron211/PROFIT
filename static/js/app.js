@@ -1311,6 +1311,22 @@
         const sent10 = sub && sub.end_date && sub.notified_10d_for === sub.end_date;
         const sent3 = sub && sub.end_date && sub.notified_3d_for === sub.end_date;
         const amtText = sub && Number(sub.amount) > 0 ? ` · S/ ${Number(sub.amount).toFixed(2)}` : '';
+        const coachObj = state.db.users.find((u) => u.role === 'coach') || state.user;
+        const yapeNum = String(coachObj?.phone || '').trim();
+        const stuDigits = String(student.phone || '').replace(/\D+/g, '');
+        let waRemindUrl = '';
+        if (sub && stuDigits) {
+          const firstName = String(student.name || 'Alumno').split(/\s+/)[0];
+          const planLbl = sub.plan_name || 'Mensual';
+          const amtLine = Number(sub.amount) > 0 ? ` (S/ ${Number(sub.amount).toFixed(2)})` : '';
+          const endLbl = formatShortDateOnly(sub.end_date);
+          const yapeLine = yapeNum ? ` Puedes renovar por Yape al ${yapeNum} y enviarme la captura.` : ' Puedes renovar por Yape y enviarme la captura.';
+          const msg =
+            info.status === 'expired'
+              ? `Hola ${firstName}, tu matrícula de PROFIT (${planLbl}${amtLine}) venció el ${endLbl} y tu cuenta se encuentra suspendida temporalmente.${yapeLine}`
+              : `Hola ${firstName}, te recuerdo que tu matrícula de PROFIT (${planLbl}${amtLine}) vence el ${endLbl} (${info.text}).${yapeLine}`;
+          waRemindUrl = `https://wa.me/${stuDigits}?text=${encodeURIComponent(msg)}`;
+        }
         return `
           <tr class="panel-row">
             <td>
@@ -1354,7 +1370,16 @@
                   sub
                     ? `<button type="button" class="sub-row-btn" data-sub-renew="${escapeHtml(student.id)}">
                          <i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>Renovar
-                       </button>`
+                       </button>
+                       ${
+                         waRemindUrl
+                           ? `<a href="${waRemindUrl}" target="_blank" rel="noopener" class="panel-row-action sub-wa-btn" aria-label="Recordar por WhatsApp a ${escapeHtml(student.name)}">
+                                <i data-lucide="message-circle" style="width:14px;height:14px;"></i>
+                              </a>`
+                           : `<button type="button" class="panel-row-action sub-wa-btn" data-sub-wa-missing="${escapeHtml(student.name)}" aria-label="Recordar por WhatsApp a ${escapeHtml(student.name)}">
+                                <i data-lucide="message-circle" style="width:14px;height:14px;"></i>
+                              </button>`
+                       }`
                     : ''
                 }
                 <button type="button" class="panel-row-action" data-sub-edit="${escapeHtml(student.id)}" aria-label="${sub ? 'Editar' : 'Matricular'} a ${escapeHtml(student.name)}">
@@ -3868,6 +3893,11 @@
     });
 
     subsTbody?.addEventListener('click', async (e) => {
+      const waMissing = e.target.closest('[data-sub-wa-missing]');
+      if (waMissing) {
+        showToast('Sin teléfono', `Agrega el número de WhatsApp de ${waMissing.dataset.subWaMissing} en Alumnos`, true);
+        return;
+      }
       const editBtn = e.target.closest('[data-sub-edit]');
       if (editBtn) {
         openSubscriptionModal(editBtn.dataset.subEdit);

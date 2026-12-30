@@ -4481,3 +4481,12 @@ html.is-splash-active #welcomeMount {
   color: #ffffff;
   background: #742284;
 }
+.sub-wa-btn {
+  text-decoration: none;
+  color: #16a34a;
+}
+.sub-wa-btn:hover {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.36);
+  color: #16a34a;
+}
