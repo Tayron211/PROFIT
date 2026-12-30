@@ -204,6 +204,7 @@
                   <button type="button" class="pw-toggle-btn" data-toggle-pw="loginPassword" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
                 </div>
               </div>
+              <div id="loginTurnstile" class="d-flex justify-content-center my-1"></div>
               <div id="loginError" class="d-none p-2 px-3 rounded auth-error-box"></div>
               <button type="submit" id="loginSubmitBtn" class="btn-glass-accent w-100 mt-1" style="height: 44px; border-radius: 12px;">Entrar</button>
             </form>
@@ -236,6 +237,7 @@
                 </div>
                 <div class="pw-strength-track mt-1"><div id="regPwFill" class="pw-strength-fill"></div></div>
               </div>
+              <div id="regTurnstile" class="d-flex justify-content-center my-1"></div>
               <div id="regError" class="d-none p-2 px-3 rounded auth-error-box"></div>
               <button type="submit" class="btn-glass-accent w-100 mt-2" style="height: 44px; border-radius: 12px;">Crear mi cuenta</button>
             </form>
@@ -337,6 +339,52 @@
     };
     regPwInput?.addEventListener('input', updatePwStrength);
 
+    const TURNSTILE_SITEKEY = '0x4AAAAAAHJtvCHvThQu26EX';
+    let loginTurnstileToken = '';
+    let regTurnstileToken = '';
+    let loginWidgetId = null;
+    let regWidgetId = null;
+    const renderTurnstileWidgets = () => {
+      if (!window.turnstile || typeof window.turnstile.render !== 'function') return false;
+      const curTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      const lEl = document.getElementById('loginTurnstile');
+      const rEl = document.getElementById('regTurnstile');
+      if (lEl && loginWidgetId === null) {
+        try {
+          loginWidgetId = window.turnstile.render(lEl, {
+            sitekey: TURNSTILE_SITEKEY,
+            action: 'login',
+            theme: curTheme,
+            size: 'flexible',
+            callback: (tok) => { loginTurnstileToken = tok; },
+            'expired-callback': () => { loginTurnstileToken = ''; },
+            'error-callback': () => { loginTurnstileToken = ''; }
+          });
+        } catch (_) {}
+      }
+      if (rEl && regWidgetId === null) {
+        try {
+          regWidgetId = window.turnstile.render(rEl, {
+            sitekey: TURNSTILE_SITEKEY,
+            action: 'register',
+            theme: curTheme,
+            size: 'flexible',
+            callback: (tok) => { regTurnstileToken = tok; },
+            'expired-callback': () => { regTurnstileToken = ''; },
+            'error-callback': () => { regTurnstileToken = ''; }
+          });
+        } catch (_) {}
+      }
+      return true;
+    };
+    if (!renderTurnstileWidgets()) {
+      let tsTries = 0;
+      const tsPoll = setInterval(() => {
+        tsTries++;
+        if (renderTurnstileWidgets() || tsTries > 40) clearInterval(tsPoll);
+      }, 200);
+    }
+
     document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const errBox = document.getElementById('regError');
@@ -347,7 +395,8 @@
           email: document.getElementById('regEmail').value,
           phone: document.getElementById('regPhone').value,
           password: document.getElementById('regPassword').value,
-          website: document.getElementById('regWebsite')?.value || ''
+          website: document.getElementById('regWebsite')?.value || '',
+          turnstile_token: regTurnstileToken || ''
         });
         state.user = user;
         state.onboardingPrompted = false;
@@ -366,6 +415,10 @@
           }, 260);
         }
       } catch (err) {
+        regTurnstileToken = '';
+        if (window.turnstile && regWidgetId !== null) {
+          try { window.turnstile.reset(regWidgetId); } catch (_) {}
+        }
         errBox.textContent = err.message || 'No se pudo crear la cuenta';
         errBox.classList.remove('d-none');
       }
@@ -407,7 +460,7 @@
         const user = await window.ProfitAPI.login(
           document.getElementById('loginEmail').value,
           document.getElementById('loginPassword').value,
-          { website: document.getElementById('loginWebsite')?.value || '' }
+          { website: document.getElementById('loginWebsite')?.value || '', turnstile_token: loginTurnstileToken || '' }
         );
         state.user = user;
         state.onboardingPrompted = false;
@@ -416,6 +469,10 @@
         await loadSessionData();
         renderAppShell();
       } catch (err) {
+        loginTurnstileToken = '';
+        if (window.turnstile && loginWidgetId !== null) {
+          try { window.turnstile.reset(loginWidgetId); } catch (_) {}
+        }
         if (err.status === 429 && err.retryAfter > 0) {
           startLoginLockCountdown(err.retryAfter, errBox, submitBtn);
           return;
@@ -1754,7 +1811,7 @@
       water_ml: waterMl || 0,
       foods_count: log.length || 0,
       meals
-    }).catch(() => {});
+    }).catch(() => { });
   }
 
   let s360ModalEl = null;
@@ -1808,12 +1865,12 @@
     const tabsHtml = `
       <div class="s360-tabs mb-3">
         ${[
-          { id: 'resumen', lbl: 'Resumen' },
-          { id: 'rutinas', lbl: `Rutinas (${assignments.length})` },
-          { id: 'ejercicios', lbl: 'Ejercicios' },
-          { id: 'nutricion', lbl: 'Nutrición' },
-          { id: 'recuperacion', lbl: `Recuperación (${recovery_logs.length})` }
-        ].map((t) => `<button type="button" class="s360-tab-btn ${tab === t.id ? 'active' : ''}" data-s360-tab="${t.id}">${t.lbl}</button>`).join('')}
+        { id: 'resumen', lbl: 'Resumen' },
+        { id: 'rutinas', lbl: `Rutinas (${assignments.length})` },
+        { id: 'ejercicios', lbl: 'Ejercicios' },
+        { id: 'nutricion', lbl: 'Nutrición' },
+        { id: 'recuperacion', lbl: `Recuperación (${recovery_logs.length})` }
+      ].map((t) => `<button type="button" class="s360-tab-btn ${tab === t.id ? 'active' : ''}" data-s360-tab="${t.id}">${t.lbl}</button>`).join('')}
       </div>`;
 
     let panelHtml = '';
@@ -1868,11 +1925,11 @@
     } else if (tab === 'rutinas') {
       panelHtml = assignments.length
         ? `<div class="d-flex flex-column gap-2">${assignments.map((a) => {
-            const rt = routineMap.get(a.routine_id);
-            const rName = rt?.name || a.routine_id || 'Rutina';
-            const done = a.status === 'completed';
-            const pct = done ? 100 : Math.min(99, Math.round(Number(a.progress?.percent || 0)));
-            return `
+          const rt = routineMap.get(a.routine_id);
+          const rName = rt?.name || a.routine_id || 'Rutina';
+          const done = a.status === 'completed';
+          const pct = done ? 100 : Math.min(99, Math.round(Number(a.progress?.percent || 0)));
+          return `
               <div class="glass-subcard p-3">
                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                   <span class="fw-medium" style="font-size:13.5px;">${escapeHtml(rName)}</span>
@@ -1884,7 +1941,7 @@
                 <div class="glass-progress" style="height:5px;"><div class="glass-progress-bar ${done ? 'done' : ''}" style="width:${pct}%;"></div></div>
                 ${a.coach_note ? `<div class="text-muted-c mt-2" style="font-size:11.5px;">Nota: ${escapeHtml(a.coach_note)}</div>` : ''}
               </div>`;
-          }).join('')}</div>`
+        }).join('')}</div>`
         : `<div class="text-center py-4 text-muted-c" style="font-size:13px;">Aún no tiene rutinas asignadas.</div>`;
     } else if (tab === 'ejercicios') {
       const blocks = [];
@@ -1937,30 +1994,30 @@
             <span>Agua ${wL} L</span>
           </div>
           ${meals.length
-            ? `<div class="d-flex flex-column gap-1 mt-2 pt-2 border-top" style="border-color:var(--glass-border)!important;">
+          ? `<div class="d-flex flex-column gap-1 mt-2 pt-2 border-top" style="border-color:var(--glass-border)!important;">
                 ${meals.map((m) => `
                   <div class="d-flex justify-content-between align-items-center gap-2" style="font-size:12px;">
                     <span class="text-truncate">${escapeHtml(m.name)}${m.time ? ` <span class="text-muted-c font-mono-num" style="font-size:10.5px;">· ${escapeHtml(m.time)}</span>` : ''}</span>
                     <span class="font-mono-num text-muted-c flex-shrink-0">${m.k} kcal · P ${m.p}g</span>
                   </div>`).join('')}
               </div>`
-            : `<div class="text-muted-c mt-2" style="font-size:12px;">Sin comidas detalladas registradas hoy.</div>`}
+          : `<div class="text-muted-c mt-2" style="font-size:12px;">Sin comidas detalladas registradas hoy.</div>`}
         </div>
         <div class="glass-subcard p-3">
           <div class="fw-medium mb-2" style="font-size:13px;">Adherencia últimos 7 días</div>
           ${histOrdered.length
-            ? `<div class="s360-bars">
+          ? `<div class="s360-bars">
                 ${histOrdered.map((n) => {
-                  const h = Math.max(6, Math.round((n.kcal / maxK) * 100));
-                  const lbl = String(n.date || '').slice(5);
-                  return `<div class="s360-bar-col">
+            const h = Math.max(6, Math.round((n.kcal / maxK) * 100));
+            const lbl = String(n.date || '').slice(5);
+            return `<div class="s360-bar-col">
                     <div class="s360-bar-val font-mono-num">${n.kcal}</div>
                     <div class="s360-bar-track"><div class="s360-bar-fill" style="height:${h}%;"></div></div>
                     <div class="s360-bar-lbl font-mono-num">${escapeHtml(lbl)}</div>
                   </div>`;
-                }).join('')}
+          }).join('')}
               </div>`
-            : `<div class="text-muted-c" style="font-size:12px;">Aún no hay historial de nutrición sincronizado.</div>`}
+          : `<div class="text-muted-c" style="font-size:12px;">Aún no hay historial de nutrición sincronizado.</div>`}
         </div>`;
     } else if (tab === 'recuperacion') {
       panelHtml = recovery_logs.length
@@ -2056,11 +2113,11 @@
         </div>
         <div class="row g-2">
           ${st.map((u) => {
-            const n = map.get(u.id) || { kcal: 0, protein_g: 0, water_ml: 0, goal_kcal: 2200, goal_protein_g: 140, foods_count: 0 };
-            const kPct = Math.min(100, Math.round((Number(n.kcal || 0) / Math.max(1, Number(n.goal_kcal || 2200))) * 100));
-            const pPct = Math.min(100, Math.round((Number(n.protein_g || 0) / Math.max(1, Number(n.goal_protein_g || 140))) * 100));
-            const wL = (Number(n.water_ml || 0) / 1000).toFixed(1);
-            return `
+      const n = map.get(u.id) || { kcal: 0, protein_g: 0, water_ml: 0, goal_kcal: 2200, goal_protein_g: 140, foods_count: 0 };
+      const kPct = Math.min(100, Math.round((Number(n.kcal || 0) / Math.max(1, Number(n.goal_kcal || 2200))) * 100));
+      const pPct = Math.min(100, Math.round((Number(n.protein_g || 0) / Math.max(1, Number(n.goal_protein_g || 140))) * 100));
+      const wL = (Number(n.water_ml || 0) / 1000).toFixed(1);
+      return `
             <div class="col-md-6 col-xl-4">
               <div class="glass-subcard p-3 h-100 d-flex flex-column gap-2">
                 <div class="d-flex align-items-center justify-content-between gap-2">
@@ -2090,7 +2147,7 @@
                 </div>
               </div>
             </div>`;
-          }).join('')}
+    }).join('')}
         </div>
       </div>`;
   }
@@ -3007,7 +3064,7 @@
     stopRecoveryTimer();
     recordRecoverySession(state.user.id, title, dur);
     if (window.ProfitAPI?.syncRecoverySession) {
-      window.ProfitAPI.syncRecoverySession({ title, duration_sec: dur }).catch(() => {});
+      window.ProfitAPI.syncRecoverySession({ title, duration_sec: dur }).catch(() => { });
     }
     if (window.MyWorkouts?.burst) window.MyWorkouts.burst();
     showToast('Recuperación completada', `${title} registrada en tu progreso de hoy`);
@@ -3171,9 +3228,9 @@
           <div class="section-label mb-2">Comidas rápidas</div>
           <div class="row g-2">
             ${[
-              {
-                id: 'pe-pollo', name: 'Arroz con pollo', k: 560, p: 34, c: 68, f: 16,
-                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        {
+          id: 'pe-pollo', name: 'Arroz con pollo', k: 560, p: 34, c: 68, f: 16,
+          svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
                   <rect width="48" height="48" rx="11" fill="rgba(22,163,74,0.12)"/>
                   <ellipse cx="24" cy="31" rx="17" ry="6.5" fill="rgba(0,0,0,0.22)"/>
                   <path d="M6.5 25.5c0 8.5 7.2 13 17.5 13s17.5-4.5 17.5-13H6.5z" fill="#e2e8f0"/>
@@ -3194,10 +3251,10 @@
                   <circle cx="18.9" cy="20.6" r="1.2" fill="#fef3c7"/>
                   <path d="M10.5 23c1.6-2.1 4.2-2.1 5.2-.5-1.1 1.5-3.5 1.8-5.2.5z" fill="#a3e635" stroke="#4d7c0f" stroke-width="0.6"/>
                 </svg>`
-              },
-              {
-                id: 'pe-plancha', name: 'Pollo a la plancha + papa', k: 420, p: 42, c: 38, f: 9,
-                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        },
+        {
+          id: 'pe-plancha', name: 'Pollo a la plancha + papa', k: 420, p: 42, c: 38, f: 9,
+          svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
                   <rect width="48" height="48" rx="11" fill="rgba(232,106,58,0.12)"/>
                   <ellipse cx="24" cy="28.5" rx="18" ry="12.5" fill="rgba(0,0,0,0.22)"/>
                   <ellipse cx="24" cy="25.5" rx="18.2" ry="12.2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9"/>
@@ -3216,10 +3273,10 @@
                   <circle cx="31.5" cy="23.8" r="0.6" fill="#16a34a"/>
                   <circle cx="32.8" cy="26.4" r="0.6" fill="#15803d"/>
                 </svg>`
-              },
-              {
-                id: 'pe-huevos', name: '3 huevos revueltos', k: 220, p: 18, c: 2, f: 15,
-                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        },
+        {
+          id: 'pe-huevos', name: '3 huevos revueltos', k: 220, p: 18, c: 2, f: 15,
+          svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
                   <rect width="48" height="48" rx="11" fill="rgba(245,158,11,0.13)"/>
                   <ellipse cx="24" cy="28.5" rx="17.5" ry="12" fill="rgba(0,0,0,0.22)"/>
                   <ellipse cx="24" cy="25.5" rx="18" ry="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9"/>
@@ -3235,10 +3292,10 @@
                   <circle cx="25.2" cy="25.6" r="0.7" fill="#15803d"/>
                   <circle cx="19.8" cy="27.8" r="0.7" fill="#16a34a"/>
                 </svg>`
-              },
-              {
-                id: 'pe-avena', name: 'Avena con plátano', k: 310, p: 10, c: 56, f: 5,
-                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        },
+        {
+          id: 'pe-avena', name: 'Avena con plátano', k: 310, p: 10, c: 56, f: 5,
+          svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
                   <rect width="48" height="48" rx="11" fill="rgba(250,204,21,0.12)"/>
                   <ellipse cx="24" cy="33.5" rx="13" ry="4.5" fill="rgba(0,0,0,0.22)"/>
                   <path d="M31.5 18.8l8.8-8.2c.8-.7 2-.3 2.1.8 0 .5-.2 1-.6 1.4l-8.2 8.2" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
@@ -3259,10 +3316,10 @@
                   <circle cx="32.2" cy="22.6" r="0.55" fill="#92400e"/>
                   <circle cx="20.4" cy="23.8" r="0.5" fill="#92400e"/>
                 </svg>`
-              },
-              {
-                id: 'pe-atun', name: 'Atún con galletas', k: 280, p: 26, c: 24, f: 8,
-                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        },
+        {
+          id: 'pe-atun', name: 'Atún con galletas', k: 280, p: 26, c: 24, f: 8,
+          svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
                   <rect width="48" height="48" rx="11" fill="rgba(56,189,248,0.12)"/>
                   <ellipse cx="18.5" cy="35" rx="10.5" ry="3.2" fill="rgba(0,0,0,0.24)"/>
                   <rect x="7.5" y="19.5" width="22" height="14" rx="2.8" fill="#0284c7"/>
@@ -3285,10 +3342,10 @@
                   <circle cx="33.6" cy="30.2" r="0.65" fill="#92400e"/>
                   <circle cx="36.6" cy="29.9" r="0.65" fill="#92400e"/>
                 </svg>`
-              },
-              {
-                id: 'pe-ceviche', name: 'Ceviche clásico', k: 340, p: 36, c: 32, f: 6,
-                svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        },
+        {
+          id: 'pe-ceviche', name: 'Ceviche clásico', k: 340, p: 36, c: 32, f: 6,
+          svg: `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
                   <rect width="48" height="48" rx="11" fill="rgba(14,165,233,0.12)"/>
                   <ellipse cx="24" cy="33" rx="15" ry="5" fill="rgba(0,0,0,0.22)"/>
                   <path d="M6.5 23c0 9 7 14 17.5 14S41.5 32 41.5 23H6.5z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.9"/>
@@ -3309,10 +3366,10 @@
                   <path d="M20 20.4c2.6-1.6 6.2-1.5 8.4.4" stroke="#c026d3" stroke-width="1.1" fill="none" stroke-linecap="round"/>
                   <path d="M26 18.5c1.8-2.2 4.6-2 5.4.4-1.5 1.3-4.1 1.4-5.4-.4z" fill="#22c55e"/>
                 </svg>`
-              }
-            ].map((q) => {
-              const payload = JSON.stringify({ id: q.id, name: q.name, k: q.k, p: q.p, c: q.c, f: q.f });
-              return `
+        }
+      ].map((q) => {
+        const payload = JSON.stringify({ id: q.id, name: q.name, k: q.k, p: q.p, c: q.c, f: q.f });
+        return `
               <div class="col-6 col-md-4 col-xl-2">
                 <button type="button" class="glass-subcard quick-food-card p-2 w-100 h-100 border-0 text-start d-flex align-items-center gap-2" style="cursor:pointer;color:var(--text-primary);" data-quick-food='${payload}'>
                   <span class="flex-shrink-0">${q.svg}</span>
@@ -3322,7 +3379,7 @@
                   </span>
                 </button>
               </div>`;
-            }).join('')}
+      }).join('')}
           </div>
           <form id="customFoodForm" class="row g-2 align-items-end pt-3 mt-3 border-top" style="border-color:var(--glass-border)!important;" autocomplete="off">
             <div class="col-12 col-sm-4 cf-suggest-wrap">
@@ -3356,12 +3413,12 @@
             <div class="glass-card p-3 p-md-4 h-100">
               <div class="d-flex flex-wrap gap-1 mb-3">
                 ${FOOD_CATS.map(
-      (c) => `
+        (c) => `
                   <button type="button" class="quiet-chip border-0 ${catFilter === c.id ? 'quiet-chip-accent' : ''}" style="cursor:pointer;" data-food-cat="${c.id}">
                     ${c.label}
                   </button>
                 `
-    ).join('')}
+      ).join('')}
                 <span id="foodCountLabel" class="ms-auto font-mono-num text-muted-c align-self-center" style="font-size:11px;">${filteredFoods.length} alimentos</span>
               </div>
               <div class="mb-3">
@@ -3498,13 +3555,13 @@
               <div class="text-secondary-c" style="font-size:12.5px;">${fatigued.length ? `Prioriza movilidad en: ${fatigued.map((f) => f.label).join(', ')}` : 'Todos tus grupos musculares están listos para entrenar'}</div>
             </div>
             ${(() => {
-              const recPick = window.GymMane?.RECOVERY_PROTOCOLS?.[fatigued.length ? 0 : 1];
-              return recPick
-                ? `<button type="button" class="btn-glass-accent px-3" style="height:32px;font-size:12px;" data-rec-timer="${recPick.duration_sec}" data-rec-title="${escapeHtml(recPick.title)}">
+          const recPick = window.GymMane?.RECOVERY_PROTOCOLS?.[fatigued.length ? 0 : 1];
+          return recPick
+            ? `<button type="button" class="btn-glass-accent px-3" style="height:32px;font-size:12px;" data-rec-timer="${recPick.duration_sec}" data-rec-title="${escapeHtml(recPick.title)}">
                      <i data-lucide="play" style="width:13px;height:13px;"></i>Recomendado: ${escapeHtml(recPick.title)}
                    </button>`
-                : '';
-            })()}
+            : '';
+        })()}
           </div>
           <div class="row g-2">
             ${readiness.map((m) => `
@@ -3526,9 +3583,9 @@
 
         <div class="row g-3">
           ${window.GymMane.RECOVERY_PROTOCOLS.map((p) => {
-      const doneToday = doneTitles.has(p.title);
-      const isThisActive = isRunning && activeRecovery.title === p.title;
-      return `
+          const doneToday = doneTitles.has(p.title);
+          const isThisActive = isRunning && activeRecovery.title === p.title;
+          return `
             <div class="col-md-6 col-xl-4">
               <div class="glass-card glass-card-interactive p-3 h-100 d-flex flex-column" style="${isThisActive ? 'border-color:var(--accent-border)!important;' : ''}">
                 <div class="exercise-seq-frame mb-3" style="background:rgba(255,255,255,0.03);">
@@ -3544,7 +3601,7 @@
                 </button>
               </div>
             </div>`;
-    }).join('')}
+        }).join('')}
         </div>
 
         ${recLog.length ? `
@@ -5871,7 +5928,7 @@
           checkAndCelebrateNewBadges(true);
           renderView();
           state.lastAddedFoodUid = null;
-        } catch (_) {}
+        } catch (_) { }
       });
     });
 

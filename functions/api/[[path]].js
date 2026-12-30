@@ -164,21 +164,32 @@ async function logSecurityEvent(db, event, request, userId = '', detail = '') {
   } catch (_) {}
 }
 
-async function verifyTurnstileIfConfigured(env, token, ip) {
+async function verifyTurnstileIfConfigured(env, token, ip, expectedAction = '', requestUrl = '') {
   const secret = env?.TURNSTILE_SECRET_KEY;
   if (!secret) return true; // Opcional hasta configurar el secreto en Cloudflare Pages
-  if (!token) return false;
+  if (typeof token !== 'string' || token.length === 0 || token.length > 2048) return false;
   try {
     const form = new FormData();
     form.append('secret', secret);
-    form.append('response', String(token));
+    form.append('response', token);
     if (ip && ip !== 'unknown') form.append('remoteip', ip);
     const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       body: form
     });
+    if (!res.ok) return false;
     const out = await res.json();
-    return Boolean(out && out.success);
+    if (!out || out.success !== true) return false;
+    if (expectedAction && out.action && out.action !== expectedAction) return false;
+    if (out.hostname) {
+      const h = String(out.hostname).toLowerCase();
+      let reqHost = '';
+      try { reqHost = new URL(requestUrl).hostname.toLowerCase(); } catch (_) {}
+      const allowed = h === 'profit-pe.pages.dev' || h.endsWith('.profit-pe.pages.dev') || (reqHost && h === reqHost) || h === 'localhost' || h === '127.0.0.1';
+      if (!allowed) return false;
+    }
+    return true;
   } catch (_) {
     return false;
   }
@@ -662,7 +673,7 @@ export async function onRequest(context) {
         );
       }
 
-      const turnstileOk = await verifyTurnstileIfConfigured(env, body.turnstile_token, clientIp);
+      const turnstileOk = await verifyTurnstileIfConfigured(env, body.turnstile_token, clientIp, 'register', request.url);
       if (!turnstileOk) {
         return json({ error: 'Verificación anti-bot fallida. Recarga e intenta de nuevo.' }, 403);
       }
@@ -749,7 +760,7 @@ export async function onRequest(context) {
         );
       }
 
-      const turnstileOk = await verifyTurnstileIfConfigured(env, body.turnstile_token, clientIp);
+      const turnstileOk = await verifyTurnstileIfConfigured(env, body.turnstile_token, clientIp, 'login', request.url);
       if (!turnstileOk) {
         return json({ error: 'Verificación anti-bot fallida. Recarga e intenta de nuevo.' }, 403);
       }
