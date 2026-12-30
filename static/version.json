@@ -1,10 +1,11 @@
 {
-  "version": "4.3.1",
-  "apkVersion": "4.3.1",
+  "version": "4.3.2",
+  "apkVersion": "4.3.2",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.3.1 · Chips de banners más legibles",
+  "title": "PROFIT APK v4.3.2 · Alineación de banners y animaciones suaves",
   "highlights": [
-    "Chips y botones dentro de los banners con mayor opacidad y blur para que las líneas del fondo no afecten la lectura."
+    "Selectores a la izquierda y botón principal ('Asignar rutina' / 'Nuevo alumno') pegado a la derecha en todos los banners del APK.",
+    "Transiciones más suaves entre apartados principales y deslizamiento de entrada/retroceso en Chat."
   ]
 }
