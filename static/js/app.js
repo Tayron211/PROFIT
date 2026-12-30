@@ -1381,10 +1381,10 @@
         return `
           <tr class="panel-row">
             <td class="panel-cell-head">
-              <div class="d-flex align-items-center gap-2 min-w-0">
+              <button type="button" class="btn p-0 border-0 bg-transparent text-start d-flex align-items-center gap-2 min-w-0" style="color:var(--text-primary);cursor:pointer;" data-open-360="${escapeHtml(studentObj?.id || a.student_id)}" data-s360-tab="rutinas">
                 <img src="${userAvatarSrc(studentObj)}" alt="" class="panel-row-avatar" />
                 <span class="fw-medium text-truncate">${escapeHtml(studentName)}</span>
-              </div>
+              </button>
             </td>
             <td data-label="Rutina" class="text-secondary-c text-truncate" style="max-width:200px;">${escapeHtml(routineTitle)}</td>
             <td data-label="Progreso">
@@ -1535,10 +1535,10 @@
         return `
           <tr class="panel-row">
             <td class="panel-cell-head">
-              <div class="d-flex align-items-center gap-2 min-w-0">
+              <button type="button" class="btn p-0 border-0 bg-transparent text-start d-flex align-items-center gap-2 min-w-0" style="color:var(--text-primary);cursor:pointer;" data-open-360="${escapeHtml(student.id)}" data-s360-tab="resumen">
                 <img src="${userAvatarSrc(student)}" alt="" class="panel-row-avatar" />
                 <span class="fw-medium text-truncate">${escapeHtml(student.name)}</span>
-              </div>
+              </button>
             </td>
             <td data-label="Plan" class="text-secondary-c text-nowrap" style="font-size:12.5px;">
               ${sub ? `${escapeHtml(sub.plan_name || 'Mensual')}<span class="text-muted-c font-mono-num">${escapeHtml(amtText)}</span>` : '<span class="text-muted-c">—</span>'}
@@ -2062,6 +2062,58 @@
         }
       });
     });
+  }
+
+  let confirmModalEl = null;
+  let confirmModalInst = null;
+  let confirmCallback = null;
+
+  function openConfirmModal({ title = 'Confirmar acción', message = '¿Deseas continuar?', confirmText = 'Confirmar', danger = false, onConfirm = null } = {}) {
+    confirmCallback = onConfirm;
+    if (!confirmModalEl) {
+      const el = document.createElement('div');
+      el.className = 'modal fade modal-glass';
+      el.id = 'profitConfirmModal';
+      el.tabIndex = -1;
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = `
+        <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+          <div class="modal-content">
+            <div class="modal-header border-bottom" style="border-color:var(--glass-border)!important;">
+              <h5 class="modal-title fw-semibold m-0" id="pcModalTitle" style="font-size:15.5px;">Confirmar</h5>
+              <button type="button" class="modal-close-btn flex-shrink-0" data-bs-dismiss="modal" aria-label="Cerrar">
+                <i data-lucide="x" style="width:16px;height:16px;"></i>
+              </button>
+            </div>
+            <div class="modal-body p-3 p-md-4 text-secondary-c" id="pcModalMsg" style="font-size:13.5px;"></div>
+            <div class="modal-footer border-top" style="border-color:var(--glass-border)!important;">
+              <button type="button" class="btn-glass-secondary" data-bs-dismiss="modal">Cancelar</button>
+              <button type="button" class="btn-glass-accent px-3" id="pcModalOkBtn">Confirmar</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.appendChild(el);
+      confirmModalEl = el;
+      if (window.lucide) window.lucide.createIcons({ nodes: [el] });
+      if (window.bootstrap?.Modal) confirmModalInst = new window.bootstrap.Modal(el);
+      el.querySelector('#pcModalOkBtn')?.addEventListener('click', async () => {
+        const fn = confirmCallback;
+        confirmCallback = null;
+        confirmModalInst?.hide();
+        if (typeof fn === 'function') await fn();
+      });
+    }
+    const ti = document.getElementById('pcModalTitle');
+    const ms = document.getElementById('pcModalMsg');
+    const ok = document.getElementById('pcModalOkBtn');
+    if (ti) ti.textContent = title;
+    if (ms) ms.textContent = message;
+    if (ok) {
+      ok.textContent = confirmText;
+      ok.style.background = danger ? '#dc2626' : '';
+      ok.style.borderColor = danger ? '#dc2626' : '';
+    }
+    confirmModalInst?.show();
   }
 
   let nutGoalModalEl = null;
@@ -5366,20 +5418,6 @@
           grid.querySelectorAll('[data-quick-assign]').forEach((b) => {
             b.addEventListener('click', () => openAssignModal(b.dataset.quickAssign));
           });
-          grid.querySelectorAll('[data-del-client]').forEach((b) => {
-            b.addEventListener('click', async () => {
-              const name = b.dataset.delName;
-              if (!window.confirm(`¿Eliminar la cuenta de ${name} y sus rutinas asignadas?`)) return;
-              try {
-                await window.ProfitAPI.deleteClient(b.dataset.delClient);
-                await loadSessionData();
-                showToast('Alumno eliminado', `La cuenta de ${name} fue eliminada`);
-                renderAppShell();
-              } catch (err) {
-                showToast('Error', err.message, true);
-              }
-            });
-          });
         } else {
           renderView();
         }
@@ -5398,20 +5436,31 @@
       btn.addEventListener('click', () => openProfileModal(btn.dataset.editUser));
     });
 
-    document.querySelectorAll('[data-del-client]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const name = btn.dataset.delName;
-        if (!window.confirm(`¿Eliminar la cuenta de ${name} y sus rutinas asignadas?`)) return;
-        try {
-          await window.ProfitAPI.deleteClient(btn.dataset.delClient);
-          await loadSessionData();
-          showToast('Alumno eliminado', `La cuenta de ${name} fue eliminada`);
-          renderAppShell();
-        } catch (err) {
-          showToast('Error', err.message, true);
-        }
+    if (!window.__profitDelClientDelegated) {
+      window.__profitDelClientDelegated = true;
+      document.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-del-client]') : null;
+        if (!btn) return;
+        const cid = btn.getAttribute('data-del-client');
+        const name = btn.getAttribute('data-del-name') || 'este alumno';
+        openConfirmModal({
+          title: 'Eliminar alumno',
+          message: `¿Eliminar la cuenta de ${name} y sus rutinas asignadas? Esta acción no se puede deshacer.`,
+          confirmText: 'Eliminar',
+          danger: true,
+          onConfirm: async () => {
+            try {
+              await window.ProfitAPI.deleteClient(cid);
+              await loadSessionData();
+              showToast('Alumno eliminado', `La cuenta de ${name} fue eliminada`);
+              renderAppShell();
+            } catch (err) {
+              showToast('Error', err.message, true);
+            }
+          }
+        });
       });
-    });
+    }
 
     document.querySelectorAll('[data-slib-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -6625,18 +6674,26 @@
         syncSubEndDate();
       }
     });
-    document.getElementById('subDeleteBtn')?.addEventListener('click', async () => {
+    document.getElementById('subDeleteBtn')?.addEventListener('click', () => {
       const sid = document.getElementById('subStudentSelect')?.value;
-      if (!sid || !window.confirm('¿Quitar la matrícula registrada de este alumno?')) return;
-      try {
-        await window.ProfitAPI.deleteSubscription(sid);
-        state.db.subscriptions = (state.db.subscriptions || []).filter((s) => s.student_id !== sid);
-        subscriptionModal?.hide();
-        showToast('Matrícula eliminada', 'Se quitó el registro de suscripción');
-        renderView();
-      } catch (err) {
-        showToast('Error', err.message, true);
-      }
+      if (!sid) return;
+      openConfirmModal({
+        title: 'Quitar matrícula',
+        message: '¿Quitar la matrícula registrada de este alumno?',
+        confirmText: 'Quitar',
+        danger: true,
+        onConfirm: async () => {
+          try {
+            await window.ProfitAPI.deleteSubscription(sid);
+            state.db.subscriptions = (state.db.subscriptions || []).filter((s) => s.student_id !== sid);
+            subscriptionModal?.hide();
+            showToast('Matrícula eliminada', 'Se quitó el registro de suscripción');
+            renderView();
+          } catch (err) {
+            showToast('Error', err.message, true);
+          }
+        }
+      });
     });
     document.getElementById('subscriptionForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();

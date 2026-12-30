@@ -227,7 +227,8 @@ window.ProfitMusic = (function () {
 
   function loginGoogleYouTube() {
     if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-      alert('Cargando acceso de Google, intenta de nuevo en un segundo.');
+      state.ytMsg = 'Cargando acceso de Google, intenta de nuevo en un segundo.';
+      notify();
       return;
     }
     const client = window.google.accounts.oauth2.initTokenClient({
@@ -2201,7 +2202,9 @@ window.ProfitMusic = (function () {
         }
         const ua = navigator.userAgent || '';
         if (ua.includes('PROFIT-Android-APK/1.0') || ua.includes('PROFIT-Android-APK/2.0')) {
-          if (confirm('Tu APK instalada es anterior y no tiene selector nativo de carpetas.\n¿Descargar ahora el APK v2.1 para elegir carpetas completas?')) {
+          if (window.ProfitUpdater?.checkForUpdate) {
+            window.ProfitUpdater.checkForUpdate(true);
+          } else {
             window.location.href = '/downloads/PROFIT.apk';
           }
           return;
