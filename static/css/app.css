@@ -710,6 +710,64 @@ body::before {
     url('../assets/gymmane/img/banner_default.jpg') center/cover no-repeat;
 }
 
+/* Variantes de banners temáticos con tintes suaves (siempre legibles en modo claro y oscuro) */
+.hero-glass-banner .page-title { color: #f5f5f2; }
+.hero-glass-banner .page-subtitle { color: rgba(245, 245, 242, 0.86); }
+.hero-glass-banner .ios-segmented {
+  background: rgba(15, 17, 20, 0.56);
+  border-color: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px);
+}
+.hero-glass-banner .ios-seg-btn { color: rgba(245, 245, 242, 0.78); }
+.hero-glass-banner .ios-seg-btn.active { color: #ffffff; }
+.hero-glass-banner.is-compact { padding: 20px 24px; }
+
+.hero-glass-banner.hb-clients {
+  background:
+    linear-gradient(105deg, rgba(16, 26, 42, 0.90) 0%, rgba(28, 45, 70, 0.70) 56%, rgba(45, 72, 108, 0.36) 100%),
+    url('../assets/gymmane/img/banner_default.jpg') center/cover no-repeat;
+}
+.hero-glass-banner.hb-library {
+  background:
+    linear-gradient(105deg, rgba(18, 22, 34, 0.90) 0%, rgba(36, 44, 66, 0.72) 56%, rgba(78, 52, 42, 0.38) 100%),
+    url('../assets/sentadilla.jpg') center/cover no-repeat;
+}
+.hero-glass-banner.hb-nutrition {
+  background:
+    linear-gradient(105deg, rgba(12, 28, 22, 0.90) 0%, rgba(22, 52, 38, 0.68) 54%, rgba(32, 74, 52, 0.28) 100%),
+    url('../assets/banners/banner_nutrition.jpg') right center/cover no-repeat;
+}
+.hero-glass-banner.hb-body {
+  background:
+    linear-gradient(105deg, rgba(10, 26, 34, 0.90) 0%, rgba(16, 52, 64, 0.66) 54%, rgba(24, 82, 92, 0.28) 100%),
+    url('../assets/banners/banner_body.jpg') right center/cover no-repeat;
+}
+.hero-glass-banner.hb-cardio {
+  background:
+    linear-gradient(105deg, rgba(14, 22, 44, 0.90) 0%, rgba(30, 44, 82, 0.70) 56%, rgba(56, 78, 128, 0.34) 100%),
+    url('../assets/sentadilla.jpg') center/cover no-repeat;
+}
+.hero-glass-banner.hb-progress {
+  background:
+    linear-gradient(105deg, rgba(32, 24, 12, 0.90) 0%, rgba(62, 44, 18, 0.70) 56%, rgba(112, 74, 26, 0.34) 100%),
+    url('../assets/gymmane/img/banner_default.jpg') center/cover no-repeat;
+}
+.hero-glass-banner.hb-alerts {
+  background:
+    linear-gradient(105deg, rgba(36, 16, 20, 0.90) 0%, rgba(68, 28, 34, 0.70) 56%, rgba(108, 42, 38, 0.36) 100%),
+    url('../assets/gymmane/img/banner_default.jpg') center/cover no-repeat;
+}
+.hero-glass-banner.hb-chat {
+  background:
+    linear-gradient(105deg, rgba(12, 26, 26, 0.90) 0%, rgba(22, 50, 48, 0.70) 56%, rgba(36, 78, 72, 0.36) 100%),
+    url('../assets/gymmane/img/banner_default.jpg') center/cover no-repeat;
+}
+.hero-glass-banner.hb-music {
+  background:
+    linear-gradient(105deg, rgba(24, 16, 38, 0.90) 0%, rgba(48, 30, 74, 0.72) 56%, rgba(92, 48, 62, 0.36) 100%),
+    url('../assets/gymmane/img/banner_default.jpg') center/cover no-repeat;
+}
+
 /* GymMane hydration & shake mini cards */
 .gm-vessel-img {
   width: 48px;

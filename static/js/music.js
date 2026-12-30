@@ -1872,16 +1872,18 @@ window.ProfitMusic = (function () {
 
     return `
       <div class="${skipAnim ? '' : 'view-enter music-view-enter'}">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-          <div>
-            <h1 class="page-title">Música</h1>
-            <p class="page-subtitle">Tu música para entrenar sin interrupciones</p>
-          </div>
-          <div class="ios-segmented ios-segmented-3" id="musicSourceSeg" data-pos="${state.source === 'spotify' ? '1' : state.source === 'youtube' ? '2' : '0'}" style="min-width:290px;">
-            <span class="ios-seg-thumb"></span>
-            <button type="button" class="ios-seg-btn ${state.source === 'local' ? 'active' : ''}" data-music-src="local">Local</button>
-            <button type="button" class="ios-seg-btn ${state.source === 'spotify' ? 'active' : ''}" data-music-src="spotify">Spotify</button>
-            <button type="button" class="ios-seg-btn ${state.source === 'youtube' ? 'active' : ''}" data-music-src="youtube">YouTube</button>
+        <div class="hero-glass-banner hb-music mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h1 class="page-title">Música</h1>
+              <p class="page-subtitle mb-0">Tu música para entrenar sin interrupciones</p>
+            </div>
+            <div class="ios-segmented ios-segmented-3" id="musicSourceSeg" data-pos="${state.source === 'spotify' ? '1' : state.source === 'youtube' ? '2' : '0'}" style="min-width:270px;height:38px;">
+              <span class="ios-seg-thumb"></span>
+              <button type="button" class="ios-seg-btn ${state.source === 'local' ? 'active' : ''}" data-music-src="local">Local</button>
+              <button type="button" class="ios-seg-btn ${state.source === 'spotify' ? 'active' : ''}" data-music-src="spotify">Spotify</button>
+              <button type="button" class="ios-seg-btn ${state.source === 'youtube' ? 'active' : ''}" data-music-src="youtube">YouTube</button>
+            </div>
           </div>
         </div>
 

@@ -2684,28 +2684,27 @@
     const activeTab = admin && state.clientsTab === 'team' ? 'team' : 'students';
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
-          <div>
-            <h1 class="page-title">${admin ? 'Alumnos y equipo' : 'Mis alumnos'}</h1>
-            <p class="page-subtitle">${admin ? 'Gestiona alumnos, entrenadores asistentes y sus privilegios' : 'Alumnos asignados a tu cargo'}</p>
-          </div>
-          ${admin
-        ? `<button type="button" class="btn-glass-accent" id="openClientModalBtn">
-                   <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
-                 </button>`
-        : ''
-      }
-        </div>
-        ${admin
-        ? `<div class="mb-4">
-                 <div class="ios-segmented w-100" id="clientsSeg" data-pos="${activeTab === 'team' ? '1' : '0'}" style="max-width:340px;height:40px;">
+        <div class="hero-glass-banner hb-clients mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h1 class="page-title">${admin ? 'Alumnos y equipo' : 'Mis alumnos'}</h1>
+              <p class="page-subtitle mb-0">${admin ? 'Gestiona alumnos, entrenadores asistentes y sus privilegios' : 'Alumnos asignados a tu cargo'}</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              ${admin
+        ? `<div class="ios-segmented" id="clientsSeg" data-pos="${activeTab === 'team' ? '1' : '0'}" style="min-width:250px;height:38px;">
                    <span class="ios-seg-thumb"></span>
                    <button type="button" class="ios-seg-btn ${activeTab === 'students' ? 'active' : ''}" data-clients-tab="students">Alumnos (${stList.length})</button>
                    <button type="button" class="ios-seg-btn ${activeTab === 'team' ? 'active' : ''}" data-clients-tab="team">Equipo (${team.length})</button>
                  </div>
-               </div>`
+                 <button type="button" class="btn-glass-accent" id="openClientModalBtn">
+                   <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
+                 </button>`
         : ''
       }
+            </div>
+          </div>
+        </div>
         <div class="row g-3 routines-animate" id="clientsGridContent">
           ${renderClientsInner(activeTab)}
         </div>
@@ -2815,21 +2814,23 @@
   function renderRoutines() {
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-          <div>
-            <h1 class="page-title">Rutinas y biblioteca visual</h1>
-            <p class="page-subtitle">Separadas por categoría con prioridad en demostraciones reales</p>
-          </div>
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <div class="ios-segmented ios-seg-3" id="routinesSeg" data-pos="${state.routinesMode === 'biblioteca' ? '2' : state.routinesMode === 'ejercicios' ? '1' : '0'}" style="min-width:320px;height:38px;">
-              <span class="ios-seg-thumb"></span>
-              <button type="button" class="ios-seg-btn ${state.routinesMode === 'rutinas' ? 'active' : ''}" data-rt-mode="rutinas">Rutinas (${state.db.routines.length})</button>
-              <button type="button" class="ios-seg-btn ${state.routinesMode === 'ejercicios' ? 'active' : ''}" data-rt-mode="ejercicios">Guiados (${state.db.exercises.length})</button>
-              <button type="button" class="ios-seg-btn ${state.routinesMode === 'biblioteca' ? 'active' : ''}" data-rt-mode="biblioteca">Catálogo</button>
+        <div class="hero-glass-banner hb-library mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h1 class="page-title">Rutinas y biblioteca visual</h1>
+              <p class="page-subtitle mb-0">Separadas por categoría con prioridad en demostraciones reales</p>
             </div>
-            <button type="button" class="btn-glass-accent" id="openAssignModalBtn">
-              <i data-lucide="send" style="width:15px;height:15px;"></i>Enviar a alumno
-            </button>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="ios-segmented ios-seg-3" id="routinesSeg" data-pos="${state.routinesMode === 'biblioteca' ? '2' : state.routinesMode === 'ejercicios' ? '1' : '0'}" style="min-width:300px;height:38px;">
+                <span class="ios-seg-thumb"></span>
+                <button type="button" class="ios-seg-btn ${state.routinesMode === 'rutinas' ? 'active' : ''}" data-rt-mode="rutinas">Rutinas (${state.db.routines.length})</button>
+                <button type="button" class="ios-seg-btn ${state.routinesMode === 'ejercicios' ? 'active' : ''}" data-rt-mode="ejercicios">Guiados (${state.db.exercises.length})</button>
+                <button type="button" class="ios-seg-btn ${state.routinesMode === 'biblioteca' ? 'active' : ''}" data-rt-mode="biblioteca">Catálogo</button>
+              </div>
+              <button type="button" class="btn-glass-accent" id="openAssignModalBtn">
+                <i data-lucide="send" style="width:15px;height:15px;"></i>Enviar a alumno
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2984,15 +2985,17 @@
 
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
-          <div>
-            <h1 class="page-title">${activeTab === 'recovery' ? 'Recuperación activa' : 'Cuerpo y recuperación'}</h1>
-            <p class="page-subtitle">${activeTab === 'recovery' ? 'Protocolos guiados conectados a la carga de tus rutinas' : '14 grupos musculares interactivos y protocolos de recuperación activa'}</p>
-          </div>
-          <div class="ios-segmented w-100" id="anatomySeg" data-pos="${activeTab === 'recovery' ? '1' : '0'}" style="max-width:340px;height:40px;">
-            <span class="ios-seg-thumb"></span>
-            <button type="button" class="ios-seg-btn ${activeTab === 'map' ? 'active' : ''}" data-anatomy-tab="map">Mapa corporal</button>
-            <button type="button" class="ios-seg-btn ${activeTab === 'recovery' ? 'active' : ''}" data-anatomy-tab="recovery">Recuperación</button>
+        <div class="hero-glass-banner hb-body mb-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h1 class="page-title">${activeTab === 'recovery' ? 'Recuperación activa' : 'Cuerpo y recuperación'}</h1>
+              <p class="page-subtitle mb-0">${activeTab === 'recovery' ? 'Protocolos guiados conectados a la carga de tus rutinas' : '14 grupos musculares interactivos y protocolos de recuperación activa'}</p>
+            </div>
+            <div class="ios-segmented" id="anatomySeg" data-pos="${activeTab === 'recovery' ? '1' : '0'}" style="min-width:260px;height:38px;">
+              <span class="ios-seg-thumb"></span>
+              <button type="button" class="ios-seg-btn ${activeTab === 'map' ? 'active' : ''}" data-anatomy-tab="map">Mapa corporal</button>
+              <button type="button" class="ios-seg-btn ${activeTab === 'recovery' ? 'active' : ''}" data-anatomy-tab="recovery">Recuperación</button>
+            </div>
           </div>
         </div>
 
@@ -3046,14 +3049,16 @@
 
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-          <div>
-            <h1 class="page-title">Carrera y cardio</h1>
-            <p class="page-subtitle">Cronómetro de precisión con milisegundos, ritmo y calorías</p>
-          </div>
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <button type="button" class="quiet-chip quiet-chip-positive font-mono-num border-0" style="cursor:pointer;" data-jump-tab="nutrition">−${getTodayBurnedKcal(state.user.id)} kcal activas · Nutrición</button>
-            <button type="button" class="quiet-chip quiet-chip-accent font-mono-num border-0" style="cursor:pointer;" data-jump-tab="tools">${totalKm.toFixed(1)} km · Progreso</button>
+        <div class="hero-glass-banner hb-cardio mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h1 class="page-title">Carrera y cardio</h1>
+              <p class="page-subtitle mb-0">Cronómetro de precisión con milisegundos, ritmo y calorías</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button type="button" class="quiet-chip quiet-chip-positive font-mono-num border-0" style="cursor:pointer;" data-jump-tab="nutrition">−${getTodayBurnedKcal(state.user.id)} kcal activas · Nutrición</button>
+              <button type="button" class="quiet-chip quiet-chip-accent font-mono-num border-0" style="cursor:pointer;" data-jump-tab="tools">${totalKm.toFixed(1)} km · Progreso</button>
+            </div>
           </div>
         </div>
 
@@ -3375,15 +3380,17 @@
 
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-          <div>
-            <h1 class="page-title">Alimentación diaria</h1>
-            <p class="page-subtitle">Conectada con tu gasto de rutinas y cardio de hoy</p>
-          </div>
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            ${burnedToday > 0 ? `<span class="quiet-chip quiet-chip-positive font-mono-num">−${burnedToday} kcal activas</span>` : ''}
-            <span class="quiet-chip font-mono-num">Restan ${remainingKcal} kcal</span>
-            <span class="quiet-chip quiet-chip-accent font-mono-num">${t.k} kcal hoy</span>
+        <div class="hero-glass-banner hb-nutrition mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h1 class="page-title">Alimentación diaria</h1>
+              <p class="page-subtitle mb-0">Conectada con tu gasto de rutinas y cardio de hoy</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              ${burnedToday > 0 ? `<span class="quiet-chip quiet-chip-positive font-mono-num">−${burnedToday} kcal activas</span>` : ''}
+              <span class="quiet-chip font-mono-num">Restan ${remainingKcal} kcal</span>
+              <span class="quiet-chip quiet-chip-accent font-mono-num">${t.k} kcal hoy</span>
+            </div>
           </div>
         </div>
 
@@ -3881,15 +3888,17 @@
       .filter((b) => (badgesFilter === 'unlocked' ? b.unlocked : badgesFilter === 'locked' ? !b.unlocked : true));
 
     const headerHtml = `
-      <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-        <div>
-          <h1 class="page-title">Progreso</h1>
-          <p class="page-subtitle">Resumen conectado de entrenamiento, cardio, alimentación y logros</p>
-        </div>
-        <div class="ios-segmented" id="progressSeg" data-pos="${subTab === 'badges' ? '1' : '0'}" role="tablist" aria-label="Secciones de progreso" style="min-width:210px;">
-          <span class="ios-seg-thumb"></span>
-          <button type="button" class="ios-seg-btn ${subTab === 'summary' ? 'active' : ''}" data-progress-sub="summary">Resumen</button>
-          <button type="button" class="ios-seg-btn ${subTab === 'badges' ? 'active' : ''}" data-progress-sub="badges">Logros (${unlockedCount}/${badges.length})</button>
+      <div class="hero-glass-banner hb-progress mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div>
+            <h1 class="page-title">Progreso</h1>
+            <p class="page-subtitle mb-0">Resumen conectado de entrenamiento, cardio, alimentación y logros</p>
+          </div>
+          <div class="ios-segmented" id="progressSeg" data-pos="${subTab === 'badges' ? '1' : '0'}" role="tablist" aria-label="Secciones de progreso" style="min-width:220px;height:38px;">
+            <span class="ios-seg-thumb"></span>
+            <button type="button" class="ios-seg-btn ${subTab === 'summary' ? 'active' : ''}" data-progress-sub="summary">Resumen</button>
+            <button type="button" class="ios-seg-btn ${subTab === 'badges' ? 'active' : ''}" data-progress-sub="badges">Logros (${unlockedCount}/${badges.length})</button>
+          </div>
         </div>
       </div>
     `;
@@ -4296,19 +4305,21 @@
 
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
-          <div>
-            <h1 class="page-title">Alertas de progreso</h1>
-            <p class="page-subtitle">Al abrir un alumno sus alertas se marcan como vistas automáticamente</p>
-          </div>
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <div class="d-inline-flex gap-1">
-              <button type="button" class="panel-filter-pill ${state.alertsFilter === 'all' ? 'is-active' : ''}" data-alerts-filter="all">Todas</button>
-              <button type="button" class="panel-filter-pill ${state.alertsFilter === 'unread' ? 'is-active' : ''}" data-alerts-filter="unread">
-                Sin leer <span class="panel-filter-count font-mono-num">${totalUnread}</span>
-              </button>
+        <div class="hero-glass-banner hb-alerts mb-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h1 class="page-title">Alertas de progreso</h1>
+              <p class="page-subtitle mb-0">Al abrir un alumno sus alertas se marcan como vistas automáticamente</p>
             </div>
-            ${totalUnread ? `<button type="button" class="btn-glass-secondary" id="markAllReadBtn">Limpiar alertas</button>` : ''}
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="d-inline-flex gap-1">
+                <button type="button" class="panel-filter-pill ${state.alertsFilter === 'all' ? 'is-active' : ''}" data-alerts-filter="all">Todas</button>
+                <button type="button" class="panel-filter-pill ${state.alertsFilter === 'unread' ? 'is-active' : ''}" data-alerts-filter="unread">
+                  Sin leer <span class="panel-filter-count font-mono-num">${totalUnread}</span>
+                </button>
+              </div>
+              ${totalUnread ? `<button type="button" class="btn-glass-secondary" id="markAllReadBtn">Limpiar alertas</button>` : ''}
+            </div>
           </div>
         </div>
 
