@@ -180,6 +180,7 @@ window.ProfitAPI = (function () {
       return {
         ...data,
         subscriptions: Array.isArray(data.subscriptions) ? data.subscriptions : [],
+        nutrition_today: Array.isArray(data.nutrition_today) ? data.nutrition_today : [],
         exercises: data.exercises && data.exercises.length ? data.exercises : (seed.exercises || []),
         routines: [...customRoutines, ...baseRoutines]
       };
@@ -630,6 +631,33 @@ window.ProfitAPI = (function () {
     return u;
   }
 
+  async function syncNutritionToday(payload) {
+    if (!useRustBackend) return null;
+    try {
+      const res = await fetch('/api/nutrition/sync', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function setStudentNutritionGoals(studentId, payload) {
+    if (!useRustBackend) return payload;
+    const res = await fetch(`/api/nutrition/${encodeURIComponent(studentId)}/goals`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No se pudo actualizar la meta nutricional');
+    return data;
+  }
+
   return {
     init,
     isRustConnected,
@@ -649,6 +677,8 @@ window.ProfitAPI = (function () {
     markAllRead,
     saveSubscription,
     renewSubscription,
-    deleteSubscription
+    deleteSubscription,
+    syncNutritionToday,
+    setStudentNutritionGoals
   };
 })();

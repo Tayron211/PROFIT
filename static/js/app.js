@@ -80,7 +80,7 @@
     selectedExerciseId: null,
     workoutDraft: {},
     restTimer: { seconds: 0, interval: null },
-    db: { users: [], exercises: [], routines: [], assignments: [], subscriptions: [], notifications: [] }
+    db: { users: [], exercises: [], routines: [], assignments: [], subscriptions: [], nutrition_today: [], notifications: [] }
   };
 
   let assignModal, clientModal, exerciseModal, profileModal, subscriptionModal, accessModal, coachStudentsModal;
@@ -412,6 +412,7 @@
         state.db.routines = fresh.routines || state.db.routines;
         state.db.assignments = fresh.assignments || state.db.assignments;
         state.db.subscriptions = fresh.subscriptions || state.db.subscriptions;
+        state.db.nutrition_today = fresh.nutrition_today || state.db.nutrition_today;
         state.db.notifications = fresh.notifications || state.db.notifications;
 
         const nowSub = fresh.user.role === 'student'
@@ -503,8 +504,14 @@
       routines: data.routines || [],
       assignments: data.assignments || [],
       subscriptions: data.subscriptions || [],
+      nutrition_today: data.nutrition_today || [],
       notifications: data.notifications || []
     };
+    if (data.user.role === 'student' && Array.isArray(data.nutrition_today) && data.nutrition_today[0] && window.GymMane?.GOALS) {
+      const myN = data.nutrition_today[0];
+      if (Number(myN.goal_kcal) > 0) window.GymMane.GOALS.k = Number(myN.goal_kcal);
+      if (Number(myN.goal_protein_g) > 0) window.GymMane.GOALS.p = Number(myN.goal_protein_g);
+    }
     if (window.ProfitChat && Array.isArray(data.messages)) {
       window.ProfitChat.syncFromServer(data.messages, data.user.id);
     }
@@ -1645,6 +1652,75 @@
     }
   }
 
+  function syncMyNutritionToCoach() {
+    if (!state.user || state.user.role !== 'student' || !window.ProfitAPI?.syncNutritionToday || !window.GymMane) return;
+    const log = window.GymMane.getLog(state.user.id);
+    const t = window.GymMane.totals(log);
+    const waterMl = getTodayWaterMl(state.user.id);
+    window.ProfitAPI.syncNutritionToday({
+      kcal: t.k || 0,
+      protein_g: t.p || 0,
+      carbs_g: t.c || 0,
+      fat_g: t.f || 0,
+      water_ml: waterMl || 0,
+      foods_count: log.length || 0
+    }).catch(() => {});
+  }
+
+  function renderCoachNutritionCard() {
+    const st = students();
+    if (!st.length) return '';
+    const map = new Map((state.db.nutrition_today || []).map((n) => [n.user_id, n]));
+    return `
+      <div class="glass-card p-3 p-md-4 mt-3" id="panelNutritionSection">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h2 class="fs-6 fw-medium m-0">Nutrición de alumnos hoy</h2>
+            <div class="text-muted-c" style="font-size:12px;">Seguimiento en vivo de calorías, proteína y agua registrada</div>
+          </div>
+          <span class="quiet-chip">${escapeHtml(localTodayIso())}</span>
+        </div>
+        <div class="row g-2">
+          ${st.map((u) => {
+            const n = map.get(u.id) || { kcal: 0, protein_g: 0, water_ml: 0, goal_kcal: 2200, goal_protein_g: 140, foods_count: 0 };
+            const kPct = Math.min(100, Math.round((Number(n.kcal || 0) / Math.max(1, Number(n.goal_kcal || 2200))) * 100));
+            const pPct = Math.min(100, Math.round((Number(n.protein_g || 0) / Math.max(1, Number(n.goal_protein_g || 140))) * 100));
+            const wL = (Number(n.water_ml || 0) / 1000).toFixed(1);
+            return `
+            <div class="col-md-6 col-xl-4">
+              <div class="glass-subcard p-3 h-100 d-flex flex-column gap-2">
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <img src="${userAvatarSrc(u)}" alt="" class="panel-row-avatar" />
+                    <span class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(u.name)}</span>
+                  </div>
+                  <button type="button" class="sub-row-btn flex-shrink-0" data-edit-nut-goal="${escapeHtml(u.id)}" data-nut-k="${Number(n.goal_kcal || 2200)}" data-nut-p="${Number(n.goal_protein_g || 140)}" data-nut-name="${escapeHtml(u.name)}">Meta</button>
+                </div>
+                <div>
+                  <div class="d-flex justify-content-between font-mono-num" style="font-size:11px;">
+                    <span class="text-muted-c">Calorías</span>
+                    <span>${n.kcal || 0} / ${n.goal_kcal || 2200} kcal</span>
+                  </div>
+                  <div class="glass-progress mt-1" style="height:5px;"><div class="glass-progress-bar ${kPct >= 100 ? 'done' : ''}" style="width:${kPct}%;"></div></div>
+                </div>
+                <div>
+                  <div class="d-flex justify-content-between font-mono-num" style="font-size:11px;">
+                    <span class="text-muted-c">Proteína</span>
+                    <span>${n.protein_g || 0} / ${n.goal_protein_g || 140} g</span>
+                  </div>
+                  <div class="glass-progress mt-1" style="height:5px;"><div class="glass-progress-bar ${pPct >= 100 ? 'done' : ''}" style="width:${pPct}%;background:var(--positive);"></div></div>
+                </div>
+                <div class="d-flex justify-content-between text-muted-c font-mono-num" style="font-size:11px;">
+                  <span>Agua: ${wL} L</span>
+                  <span>${n.foods_count || 0} comidas</span>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
   function renderCoachPanel() {
     const st = students();
     const today = localTodayIso();
@@ -1815,6 +1891,7 @@
         </div>
 
         ${isAdminRole() ? renderSubscriptionsCard() : ''}
+        ${renderCoachNutritionCard()}
       </div>
     `;
   }
@@ -5086,6 +5163,7 @@
               const updated = window.GymMane.addFood(state.user.id, food);
               state.lastAddedFoodUid = updated[0]?.uid || null;
               showToast('Alimento registrado', `${food.name} añadido a tu diario`);
+              syncMyNutritionToCoach();
               checkAndCelebrateNewBadges(true);
               renderView();
               state.lastAddedFoodUid = null;
@@ -5187,6 +5265,7 @@
         const cur = Math.max(0, Number(localStorage.getItem(key) ?? 1000));
         const next = Math.max(0, Math.min(6000, cur + Number(btn.dataset.waterDelta || 0)));
         localStorage.setItem(key, String(next));
+        syncMyNutritionToCoach();
         renderView();
       });
     });
@@ -5196,6 +5275,7 @@
       const updated = window.GymMane.addFood(state.user.id, shake);
       state.lastAddedFoodUid = updated[0]?.uid || null;
       showToast('Batido registrado', '32g de proteína añadidos a tu diario');
+      syncMyNutritionToCoach();
       renderView();
       state.lastAddedFoodUid = null;
     });
@@ -5207,6 +5287,7 @@
         const updated = window.GymMane.addFood(state.user.id, food);
         state.lastAddedFoodUid = updated[0]?.uid || null;
         showToast('Alimento registrado', `${food.name} añadido a tu diario`);
+        syncMyNutritionToCoach();
         renderView();
         state.lastAddedFoodUid = null;
       });
@@ -5220,10 +5301,12 @@
           row.classList.add('is-leaving');
           setTimeout(() => {
             window.GymMane.removeFood(state.user.id, uid);
+            syncMyNutritionToCoach();
             renderView();
           }, 220);
         } else {
           window.GymMane.removeFood(state.user.id, uid);
+          syncMyNutritionToCoach();
           renderView();
         }
       });
@@ -5247,6 +5330,31 @@
       });
     });
 
+    document.querySelectorAll('[data-edit-nut-goal]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sid = btn.dataset.editNutGoal;
+        const name = btn.dataset.nutName || 'Alumno';
+        const curK = btn.dataset.nutK || '2200';
+        const curP = btn.dataset.nutP || '140';
+        const kRaw = window.prompt(`Meta diaria de calorías (kcal) para ${name}:`, curK);
+        if (kRaw === null) return;
+        const pRaw = window.prompt(`Meta diaria de proteína (g) para ${name}:`, curP);
+        if (pRaw === null) return;
+        const goal_kcal = Math.max(800, Math.round(Number(kRaw) || 2200));
+        const goal_protein_g = Math.max(30, Math.round(Number(pRaw) || 140));
+        try {
+          const saved = await window.ProfitAPI.setStudentNutritionGoals(sid, { goal_kcal, goal_protein_g });
+          const idx = (state.db.nutrition_today || []).findIndex((x) => x.user_id === sid);
+          if (idx >= 0) state.db.nutrition_today[idx] = { ...state.db.nutrition_today[idx], ...saved };
+          else state.db.nutrition_today.push(saved);
+          showToast('Meta actualizada', `${name} · ${goal_kcal} kcal · ${goal_protein_g} g prot`);
+          renderView();
+        } catch (err) {
+          showToast('Error', err.message, true);
+        }
+      });
+    });
+
     document.querySelectorAll('[data-quick-food]').forEach((btn) => {
       btn.addEventListener('click', () => {
         try {
@@ -5254,6 +5362,7 @@
           const updated = window.GymMane.addFood(state.user.id, food);
           state.lastAddedFoodUid = updated[0]?.uid || null;
           showToast('Comida registrada', `${food.name} · ${food.k} kcal`);
+          syncMyNutritionToCoach();
           checkAndCelebrateNewBadges(true);
           renderView();
           state.lastAddedFoodUid = null;
@@ -5272,6 +5381,7 @@
       const updated = window.GymMane.addFood(state.user.id, food);
       state.lastAddedFoodUid = updated[0]?.uid || null;
       showToast('Comida agregada', `${name} · ${k} kcal`);
+      syncMyNutritionToCoach();
       checkAndCelebrateNewBadges(true);
       renderView();
       state.lastAddedFoodUid = null;

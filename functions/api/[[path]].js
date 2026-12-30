@@ -155,6 +155,30 @@ function formatDateSpanish(isoDate) {
   return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
+let nutritionTableReady = false;
+async function ensureNutritionTable(db) {
+  if (nutritionTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS nutrition_daily (
+        user_id TEXT NOT NULL,
+        date TEXT NOT NULL,
+        kcal INTEGER NOT NULL DEFAULT 0,
+        protein_g INTEGER NOT NULL DEFAULT 0,
+        carbs_g INTEGER NOT NULL DEFAULT 0,
+        fat_g INTEGER NOT NULL DEFAULT 0,
+        water_ml INTEGER NOT NULL DEFAULT 0,
+        foods_count INTEGER NOT NULL DEFAULT 0,
+        goal_kcal INTEGER NOT NULL DEFAULT 2200,
+        goal_protein_g INTEGER NOT NULL DEFAULT 140,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, date)
+      )`
+    )
+    .run();
+  nutritionTableReady = true;
+}
+
 let subscriptionsTableReady = false;
 async function ensureSubscriptionsTable(db) {
   if (subscriptionsTableReady) return;
@@ -574,19 +598,23 @@ export async function onRequest(context) {
       });
 
       await ensureSubscriptionsTable(db);
+      await ensureNutritionTable(db);
       await checkAndSendSubscriptionReminders(db);
+      const todayLima = localTodayLima();
 
       if (session.role === 'coach') {
         const usersRes = await db.prepare('SELECT * FROM users ORDER BY created_at DESC').all();
         const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
         const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' ORDER BY created_at DESC LIMIT 50").all();
         const subsRes = await db.prepare('SELECT * FROM subscriptions ORDER BY end_date ASC').all().catch(() => ({ results: [] }));
+        const nutRes = await db.prepare('SELECT * FROM nutrition_daily WHERE date = ?').bind(todayLima).all().catch(() => ({ results: [] }));
         return json({
           user: publicUser(currentRow),
           users: (usersRes.results || []).map(publicUser),
           assignments: (asgRes.results || []).map(parseAssignment),
           custom_routines: mappedCustomRoutines,
           subscriptions: subsRes.results || [],
+          nutrition_today: nutRes.results || [],
           notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
           messages: mappedMsgs
         });
@@ -600,6 +628,8 @@ export async function onRequest(context) {
         const myAsgs = (asgRes.results || []).filter((a) => myStudentIds.has(a.student_id)).map(parseAssignment);
         const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' ORDER BY created_at DESC LIMIT 50").all();
         const myNotifs = (notifRes.results || []).filter((n) => myStudentIds.has(n.user_id)).map((n) => ({ ...n, read: Boolean(n.read) }));
+        const nutRes = await db.prepare('SELECT * FROM nutrition_daily WHERE date = ?').bind(todayLima).all().catch(() => ({ results: [] }));
+        const myNut = (nutRes.results || []).filter((n) => myStudentIds.has(n.user_id));
         // El entrenador asistente NO recibe datos de suscripciones ni cobranza
         return json({
           user: publicUser(currentRow),
@@ -607,6 +637,7 @@ export async function onRequest(context) {
           assignments: myAsgs,
           custom_routines: mappedCustomRoutines,
           subscriptions: [],
+          nutrition_today: myNut,
           notifications: myNotifs,
           messages: mappedMsgs
         });
@@ -628,6 +659,11 @@ export async function onRequest(context) {
         .bind(session.user_id)
         .first()
         .catch(() => null);
+      const myNut = await db
+        .prepare('SELECT * FROM nutrition_daily WHERE user_id = ? AND date = ?')
+        .bind(session.user_id, todayLima)
+        .first()
+        .catch(() => null);
       const visibleUsers = [publicUser(currentRow)];
       if (coachRes && coachRes.id !== currentRow.id) visibleUsers.push(publicUser(coachRes));
       return json({
@@ -636,6 +672,7 @@ export async function onRequest(context) {
         assignments: (asgRes.results || []).map(parseAssignment),
         custom_routines: mappedCustomRoutines,
         subscriptions: mySub ? [mySub] : [],
+        nutrition_today: myNut ? [myNut] : [],
         notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
         messages: mappedMsgs
       });
@@ -1118,6 +1155,84 @@ export async function onRequest(context) {
       await ensureSubscriptionsTable(db);
       await db.prepare('DELETE FROM subscriptions WHERE student_id = ?').bind(decodeURIComponent(delSubMatch[1])).run();
       return json({ ok: true });
+    }
+
+    // 14. Sincronización de nutrición diaria Alumno ↔ Panel del Coach
+    if (path === '/api/nutrition/sync' && method === 'POST') {
+      await ensureNutritionTable(db);
+      const body = (await readJson(request)) || {};
+      const todayLima = localTodayLima();
+      const nowIso = new Date().toISOString();
+      const existing = await db
+        .prepare('SELECT goal_kcal, goal_protein_g FROM nutrition_daily WHERE user_id = ? AND date = ?')
+        .bind(session.user_id, todayLima)
+        .first();
+      const prevGoal = existing || (await db.prepare('SELECT goal_kcal, goal_protein_g FROM nutrition_daily WHERE user_id = ? ORDER BY date DESC LIMIT 1').bind(session.user_id).first());
+      const goalKcal = Number(prevGoal?.goal_kcal) || 2200;
+      const goalProt = Number(prevGoal?.goal_protein_g) || 140;
+
+      await db
+        .prepare(
+          `INSERT INTO nutrition_daily (user_id, date, kcal, protein_g, carbs_g, fat_g, water_ml, foods_count, goal_kcal, goal_protein_g, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, date) DO UPDATE SET
+             kcal = excluded.kcal,
+             protein_g = excluded.protein_g,
+             carbs_g = excluded.carbs_g,
+             fat_g = excluded.fat_g,
+             water_ml = excluded.water_ml,
+             foods_count = excluded.foods_count,
+             updated_at = excluded.updated_at`
+        )
+        .bind(
+          session.user_id,
+          todayLima,
+          Math.max(0, Math.round(Number(body.kcal) || 0)),
+          Math.max(0, Math.round(Number(body.protein_g) || 0)),
+          Math.max(0, Math.round(Number(body.carbs_g) || 0)),
+          Math.max(0, Math.round(Number(body.fat_g) || 0)),
+          Math.max(0, Math.round(Number(body.water_ml) || 0)),
+          Math.max(0, Math.round(Number(body.foods_count) || 0)),
+          goalKcal,
+          goalProt,
+          nowIso
+        )
+        .run();
+
+      const saved = await db.prepare('SELECT * FROM nutrition_daily WHERE user_id = ? AND date = ?').bind(session.user_id, todayLima).first();
+      return json(saved, 200);
+    }
+
+    const nutGoalMatch = path.match(/^\/api\/nutrition\/([^/]+)\/goals$/);
+    if (nutGoalMatch && method === 'PUT') {
+      if (!isCoachLikeRole(session.role)) return json({ error: 'No autorizado' }, 403);
+      await ensureNutritionTable(db);
+      const studentId = decodeURIComponent(nutGoalMatch[1]);
+      const student = await db.prepare('SELECT id, coach_id FROM users WHERE id = ?').bind(studentId).first();
+      if (!student) return json({ error: 'Alumno no encontrado' }, 404);
+      if (session.role === 'assistant' && student.coach_id !== session.user_id) {
+        return json({ error: 'Solo puedes editar metas de tus alumnos asignados' }, 403);
+      }
+      const body = (await readJson(request)) || {};
+      const goalKcal = Math.max(800, Math.min(8000, Math.round(Number(body.goal_kcal) || 2200)));
+      const goalProt = Math.max(30, Math.min(400, Math.round(Number(body.goal_protein_g) || 140)));
+      const todayLima = localTodayLima();
+      const nowIso = new Date().toISOString();
+
+      await db
+        .prepare(
+          `INSERT INTO nutrition_daily (user_id, date, kcal, protein_g, carbs_g, fat_g, water_ml, foods_count, goal_kcal, goal_protein_g, updated_at)
+           VALUES (?, ?, 0, 0, 0, 0, 0, 0, ?, ?, ?)
+           ON CONFLICT(user_id, date) DO UPDATE SET
+             goal_kcal = excluded.goal_kcal,
+             goal_protein_g = excluded.goal_protein_g,
+             updated_at = excluded.updated_at`
+        )
+        .bind(studentId, todayLima, goalKcal, goalProt, nowIso)
+        .run();
+
+      const saved = await db.prepare('SELECT * FROM nutrition_daily WHERE user_id = ? AND date = ?').bind(studentId, todayLima).first();
+      return json(saved, 200);
     }
 
     return json({ error: 'Ruta API no encontrada' }, 404);
