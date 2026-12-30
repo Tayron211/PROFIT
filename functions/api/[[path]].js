@@ -251,6 +251,17 @@ async function verifyPassword(password, expectedHashHex, saltHex) {
   return timingSafeEqual(fromHex(hash), fromHex(expectedHashHex));
 }
 
+function normalizePeruPhone(raw) {
+  const s = String(raw || '').trim();
+  const digits = s.replace(/\D+/g, '');
+  if (!digits) return '';
+  if (digits.length === 9 && digits.startsWith('9')) return `+51 ${digits}`;
+  if (digits.length === 11 && digits.startsWith('51')) return `+51 ${digits.slice(2)}`;
+  if (s.startsWith('+')) return `+${digits}`.slice(0, 30);
+  if (digits.length === 9) return `+51 ${digits}`;
+  return s.slice(0, 30);
+}
+
 function publicUser(row) {
   if (!row) return null;
   return {
@@ -701,7 +712,7 @@ export async function onRequest(context) {
 
       const name = String(body.name || '').trim().slice(0, 100);
       const email = String(body.email || '').trim().toLowerCase().slice(0, 120);
-      const phone = String(body.phone || '').trim().slice(0, 30);
+      const phone = normalizePeruPhone(body.phone || '');
       const phoneDigits = phone.replace(/\D+/g, '');
       const rawUser = await buildAutoUsername(db, name, email);
       const password = String(body.password || '');
@@ -1084,7 +1095,7 @@ export async function onRequest(context) {
 
       const name = String(body.name ?? existing.name).trim();
       const email = String(body.email ?? existing.email).trim().toLowerCase();
-      const phone = String(body.phone ?? existing.phone ?? '').trim().slice(0, 40);
+      const phone = normalizePeruPhone(body.phone ?? existing.phone ?? '').slice(0, 40);
       const address = String(body.address ?? existing.address ?? '').trim().slice(0, 160);
       const photoUrl = typeof body.photo_url === 'string' && body.photo_url.length < 400000 ? body.photo_url : existing.photo_url;
       const goal = session.role === 'coach' ? String(body.goal ?? existing.goal).trim().slice(0, 80) : existing.goal;
@@ -1141,7 +1152,7 @@ export async function onRequest(context) {
           `INSERT INTO users (id, username, email, name, role, coach_id, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
            VALUES (?, ?, ?, ?, 'student', 'u-hsalinas', ?, ?, ?, ?, ?, ?, 0, '', ?, ?)`
         )
-        .bind(id, rawUser, email, name, hash, salt, String(body.phone || ''), String(body.address || ''), goal, level, now, now)
+        .bind(id, rawUser, email, name, hash, salt, normalizePeruPhone(body.phone || ''), String(body.address || ''), goal, level, now, now)
         .run();
 
       const created = await db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();

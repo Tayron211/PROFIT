@@ -86,9 +86,19 @@
   let assignModal, clientModal, exerciseModal, profileModal, subscriptionModal, accessModal, coachStudentsModal;
   let pendingPhotoDataUrl = null;
 
-  function waUrl(phone) {
-    const digits = String(phone || '').replace(/\D+/g, '');
-    return digits ? `https://wa.me/${digits}` : '';
+  function normalizePeruPhoneDigits(phone) {
+    const raw = String(phone || '').trim();
+    const digits = raw.replace(/\D+/g, '');
+    if (!digits) return '';
+    if (digits.length === 9) return `51${digits}`;
+    if (digits.length === 11 && digits.startsWith('51')) return digits;
+    return digits;
+  }
+
+  function waUrl(phone, text) {
+    const digits = normalizePeruPhoneDigits(phone);
+    if (!digits) return '';
+    return text ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : `https://wa.me/${digits}`;
   }
 
   function userAvatarSrc(u) {
@@ -227,7 +237,10 @@
               </div>
               <div>
                 <label for="regPhone" class="section-label">Celular (WhatsApp)</label>
-                <input type="tel" id="regPhone" class="form-control form-control-glass w-100 font-mono-num" placeholder="+51 999 999 999" maxlength="30" autocomplete="tel" required />
+                <div class="input-group">
+                  <span class="input-group-text form-control-glass font-mono-num" style="border-right:0;">+51</span>
+                  <input type="tel" id="regPhone" class="form-control form-control-glass font-mono-num" placeholder="999 999 999" maxlength="20" autocomplete="tel-national" required />
+                </div>
               </div>
               <div>
                 <div class="d-flex justify-content-between align-items-center">
@@ -393,10 +406,12 @@
       const errBox = document.getElementById('regError');
       errBox.classList.add('d-none');
       try {
+        const rawRegPhone = String(document.getElementById('regPhone').value || '').trim();
+        const regPhoneDigits = normalizePeruPhoneDigits(rawRegPhone);
         const user = await window.ProfitAPI.register({
           name: document.getElementById('regName').value,
           email: document.getElementById('regEmail').value,
-          phone: document.getElementById('regPhone').value,
+          phone: regPhoneDigits ? `+${regPhoneDigits}` : rawRegPhone,
           password: document.getElementById('regPassword').value,
           website: document.getElementById('regWebsite')?.value || '',
           turnstile_token: regTurnstileToken || ''
@@ -1556,7 +1571,7 @@
             info.status === 'expired'
               ? `Hola ${firstName}, tu matrícula de PROFIT (${planLbl}${amtLine}) venció el ${endLbl} y tu cuenta se encuentra suspendida temporalmente.${yapeLine}`
               : `Hola ${firstName}, te recuerdo que tu matrícula de PROFIT (${planLbl}${amtLine}) vence el ${endLbl} (${info.text}).${yapeLine}`;
-          waRemindUrl = `https://wa.me/${stuDigits}?text=${encodeURIComponent(msg)}`;
+          waRemindUrl = waUrl(student.phone, msg);
         }
         return `
           <tr class="panel-row">
@@ -6885,9 +6900,9 @@
             await window.ProfitAPI.adminResetPassword(adminTargetId, newPw);
             const tName = pwBtn.dataset.adminTargetName || 'usuario';
             const tUser = pwBtn.dataset.adminTargetUser || '';
-            const tPhone = String(pwBtn.dataset.adminTargetPhone || '').replace(/\D+/g, '');
+            const tPhone = normalizePeruPhoneDigits(pwBtn.dataset.adminTargetPhone || '');
             const waText = `Hola ${tName}, tu nueva contraseña de PROFIT es: ${newPw}${tUser ? ` (usuario: ${tUser})` : ''}`;
-            const waHref = tPhone.length >= 9 ? `https://wa.me/${tPhone.startsWith('51') ? tPhone : '51' + tPhone}?text=${encodeURIComponent(waText)}` : '';
+            const waHref = tPhone.length >= 9 ? waUrl(tPhone, waText) : '';
             msgEl.style.color = 'var(--positive)';
             msgEl.innerHTML = waHref
               ? `Clave restablecida. <a href="${waHref}" target="_blank" rel="noopener" style="color:var(--positive);text-decoration:underline;">Enviar por WhatsApp</a>`
