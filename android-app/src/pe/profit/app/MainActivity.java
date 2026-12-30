@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "4.1.9";
+    private static final String APP_VERSION_NAME = "4.2.2";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -651,6 +651,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
+            try {
+                android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+                if (pInfo != null && pInfo.versionName != null && !pInfo.versionName.isEmpty()) {
+                    return pInfo.versionName;
+                }
+            } catch (Exception ignored) {}
             return APP_VERSION_NAME;
         }
 

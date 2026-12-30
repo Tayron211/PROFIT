@@ -1,15 +1,11 @@
 {
-  "version": "4.2.1",
-  "apkVersion": "4.2.1",
+  "version": "4.2.2",
+  "apkVersion": "4.2.2",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.2.1 · Turnstile, 360°, Gestos y Bloqueo de scroll",
+  "title": "PROFIT APK v4.2.2 · Fix definitivo de actualización OTA",
   "highlights": [
-    "Bloqueo estricto de scroll de fondo cuando hay modales u overlays abiertos en el APK.",
-    "Modal Liquid Glass para editar metas nutricionales (sin cuadros nativos del navegador).",
-    "Gesto swipe a la izquierda para cerrar el mini reproductor superior.",
-    "Corrección de parpadeo al cambiar entre Local, Spotify y YouTube.",
-    "Fix del botón 360° y auditoría de contraste en modo oscuro y claro.",
-    "Protección Cloudflare Turnstile activa en login y registro."
+    "Corregido el bucle de actualización OTA: ahora la app lee la versión instalada real desde Android (PackageManager).",
+    "Incluye bloqueo de scroll de fondo en modales, modal Liquid Glass de metas nutricionales, swipe-left en mini reproductor, fix del botón 360° y Turnstile."
   ]
 }
