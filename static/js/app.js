@@ -74,6 +74,8 @@
     subPage: 1,
     clientsTab: 'students', // 'students' | 'team'
     clientsSearch: '',
+    coachChatOpen: false,
+    chatListSearch: '',
     selectedExerciseId: null,
     workoutDraft: {},
     restTimer: { seconds: 0, interval: null },
@@ -3108,42 +3110,83 @@
       state.chatPeerId = peers[0]?.id || null;
     }
     const activePeer = peers.find((p) => p.id === state.chatPeerId);
-    if (activePeer) {
+    const showMobileThread = isCoach && state.coachChatOpen && !!activePeer;
+    if (activePeer && (!isCoach || window.innerWidth >= 768 || state.coachChatOpen)) {
       window.ProfitChat.markThreadRead(state.user.id, activePeer.id);
     }
     const thread = activePeer ? window.ProfitChat.getThread(state.user.id, activePeer.id) : [];
 
+    const cleanChatPreview = (raw) =>
+      String(raw || '')
+        .replace(/\[\[routine:[^|\]]+\|([^\]]+)\]\]/g, '')
+        .replace(/\[\[ex:[^|\]]+\|([^\]]+)\]\]/g, '@$1')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+
+    const coachPeerRows = isCoach
+      ? peers
+          .map((p) => {
+            const pThread = window.ProfitChat.getThread(state.user.id, p.id);
+            const lastMsg = pThread.length ? pThread[pThread.length - 1] : null;
+            const sortKey = lastMsg ? String(lastMsg.created_iso || lastMsg.created_at || '') : '';
+            return { p, lastMsg, sortKey, cnt: window.ProfitChat.unreadFrom(state.user.id, p.id) };
+          })
+          .sort((a, b) => {
+            if ((b.cnt > 0) !== (a.cnt > 0)) return b.cnt > 0 ? 1 : -1;
+            return b.sortKey.localeCompare(a.sortKey);
+          })
+          .filter(({ p, lastMsg }) => {
+            const q = String(state.chatListSearch || '').trim().toLowerCase();
+            if (!q) return true;
+            return String(p.name || '').toLowerCase().includes(q) || cleanChatPreview(lastMsg?.text).toLowerCase().includes(q);
+          })
+      : [];
+
     return `
       <div class="view-enter chat-shell">
-        <div class="mb-3">
+        <div class="mb-3 ${showMobileThread ? 'd-none d-md-block' : ''}">
           <h1 class="page-title">Mensajes</h1>
-          <p class="page-subtitle">${isCoach ? 'Conversaciones directas con tus alumnos' : 'Chat directo con tu entrenador'}</p>
+          <p class="page-subtitle">${isCoach ? 'Toca una conversación para abrir el chat completo' : 'Chat directo con tu entrenador'}</p>
         </div>
 
-        <div class="${isCoach ? 'coach-chat-split' : 'row g-3 chat-shell-student'}">
+        <div class="${isCoach ? `coach-chat-split ${showMobileThread ? 'is-thread-open' : ''}` : 'row g-3 chat-shell-student'}">
           ${
             isCoach
               ? `
-            <aside class="coach-chat-sidebar glass-card p-2 p-sm-3">
-              <div class="section-label mb-2 d-none d-sm-block">Alumnos</div>
-              <div class="coach-chat-peers">
-                ${peers
-                  .map((p) => {
-                    const cnt = window.ProfitChat.unreadFrom(state.user.id, p.id);
-                    const isSel = p.id === state.chatPeerId;
-                    const firstName = (p.name || 'Alumno').split(' ')[0];
-                    return `
-                    <button type="button" class="coach-peer-btn ${isSel ? 'is-active' : ''}" data-chat-peer="${p.id}" title="${escapeHtml(p.name)}">
-                      <span class="coach-peer-avatar-wrap">
-                        <img src="${userAvatarSrc(p)}" alt="${escapeHtml(p.name)}" class="coach-peer-avatar" />
-                        ${cnt ? `<span class="coach-peer-badge">${cnt > 9 ? '9+' : cnt}</span>` : ''}
-                      </span>
-                      <span class="coach-peer-name-full d-none d-sm-inline text-truncate">${escapeHtml(p.name)}</span>
-                      <span class="coach-peer-name-short d-sm-none text-truncate">${escapeHtml(firstName)}</span>
-                    </button>
-                  `;
-                  })
-                  .join('')}
+            <aside class="coach-chat-sidebar glass-card p-3">
+              <div class="position-relative mb-2">
+                <i data-lucide="search" class="panel-search-icon"></i>
+                <input type="search" id="chatListSearchInput" class="form-control-glass panel-search-input w-100" placeholder="Buscar conversación…" value="${escapeHtml(state.chatListSearch || '')}" autocomplete="off" />
+              </div>
+              <div class="coach-chat-peers" id="coachChatPeersList">
+                ${
+                  coachPeerRows.length
+                    ? coachPeerRows
+                        .map(({ p, lastMsg, cnt }) => {
+                          const previewTxt = lastMsg
+                            ? `${lastMsg.from_id === state.user.id ? 'Tú: ' : ''}${cleanChatPreview(lastMsg.text)}`
+                            : 'Sin mensajes todavía';
+                          const lastTime = lastMsg ? String(lastMsg.created_at || '') : '';
+                          return `
+                          <button type="button" class="coach-peer-btn ${p.id === state.chatPeerId ? 'is-active' : ''}" data-chat-peer="${p.id}">
+                            <span class="coach-peer-avatar-wrap">
+                              <img src="${userAvatarSrc(p)}" alt="${escapeHtml(p.name)}" class="coach-peer-avatar" />
+                            </span>
+                            <div class="coach-peer-body min-w-0 flex-grow-1">
+                              <div class="d-flex align-items-center justify-content-between gap-2">
+                                <span class="coach-peer-name-full text-truncate">${escapeHtml(p.name)}</span>
+                                <span class="coach-peer-time font-mono-num flex-shrink-0 ${cnt ? 'is-unread' : ''}">${escapeHtml(lastTime)}</span>
+                              </div>
+                              <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
+                                <span class="coach-peer-preview text-truncate">${escapeHtml(previewTxt)}</span>
+                                ${cnt ? `<span class="coach-peer-badge-inline flex-shrink-0">${cnt > 9 ? '9+' : cnt}</span>` : ''}
+                              </div>
+                            </div>
+                          </button>`;
+                        })
+                        .join('')
+                    : '<div class="text-muted-c text-center py-4" style="font-size:13px;">No se encontraron conversaciones.</div>'
+                }
               </div>
             </aside>
           `
@@ -3185,10 +3228,17 @@
                 activePeer
                   ? `
                 <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
-                  <div class="d-flex align-items-center gap-2">
-                    <img src="${userAvatarSrc(activePeer)}" alt="${escapeHtml(activePeer.name)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border);" />
-                    <div>
-                      <div class="fw-medium" style="font-size:14px;">${escapeHtml(activePeer.name)}</div>
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    ${
+                      isCoach
+                        ? `<button type="button" class="panel-row-action d-md-none flex-shrink-0" id="coachChatBackBtn" aria-label="Volver a la lista de chats">
+                             <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+                           </button>`
+                        : ''
+                    }
+                    <img src="${userAvatarSrc(activePeer)}" alt="${escapeHtml(activePeer.name)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border);flex-shrink:0;" />
+                    <div class="min-w-0">
+                      <div class="fw-medium text-truncate" style="font-size:14px;">${escapeHtml(activePeer.name)}</div>
                       <div class="text-muted-c" style="font-size:11px;">${isCoach ? 'Alumno' : 'Entrenador'}</div>
                     </div>
                   </div>
@@ -4210,6 +4260,7 @@
       const chatBtn = e.target.closest('[data-panel-chat]');
       if (chatBtn) {
         state.chatPeerId = chatBtn.dataset.panelChat;
+        state.coachChatOpen = true;
         navigateTo('messages');
         return;
       }
@@ -4657,8 +4708,26 @@
     document.querySelectorAll('[data-chat-peer]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.chatPeerId = btn.dataset.chatPeer;
+        state.coachChatOpen = true;
         renderView();
+        syncUnreadBadgesInPlace();
       });
+    });
+
+    document.getElementById('coachChatBackBtn')?.addEventListener('click', () => {
+      state.coachChatOpen = false;
+      renderView();
+    });
+
+    document.getElementById('chatListSearchInput')?.addEventListener('input', (e) => {
+      state.chatListSearch = e.target.value || '';
+      const pos = e.target.selectionStart || state.chatListSearch.length;
+      renderView();
+      const nextInp = document.getElementById('chatListSearchInput');
+      if (nextInp) {
+        nextInp.focus();
+        try { nextInp.setSelectionRange(pos, pos); } catch (_) {}
+      }
     });
 
     document.querySelectorAll('[data-alerts-filter]').forEach((btn) => {
@@ -4694,6 +4763,7 @@
     document.querySelectorAll('[data-reply-student]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.chatPeerId = btn.dataset.replyStudent;
+        state.coachChatOpen = true;
         navigateTo('messages');
       });
     });

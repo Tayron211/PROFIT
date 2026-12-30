@@ -3712,10 +3712,10 @@ html.is-apk-v2-insets .app-main {
   }
 }
 
-/* Coach side-by-side split chat (always lateral list + open chat on right) */
+/* Coach WhatsApp-style chat (2-column split on desktop, full-screen list ↔ thread on mobile) */
 .coach-chat-split {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
   gap: 12px;
   height: calc(100dvh - 140px);
   max-height: 900px;
@@ -3730,7 +3730,7 @@ html.is-apk-v2-insets .app-main {
 .coach-chat-peers {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;
@@ -3749,16 +3749,21 @@ html.is-apk-v2-insets .app-main {
 .coach-peer-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 10px 11px;
   border-radius: 12px;
   border: 1px solid transparent;
-  background: var(--glass-raised);
+  background: transparent;
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
-  transition: background 160ms ease, border-color 160ms ease;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+@media (hover: hover) {
+  .coach-peer-btn:hover {
+    background: var(--glass-raised);
+  }
 }
 .coach-peer-btn.is-active {
   background: var(--accent-soft);
@@ -3770,19 +3775,39 @@ html.is-apk-v2-insets .app-main {
   display: inline-flex;
 }
 .coach-peer-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
   object-fit: cover;
   display: block;
+  border: 1px solid var(--glass-border);
 }
-.coach-peer-badge {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+.coach-peer-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.coach-peer-name-full {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.coach-peer-time {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.coach-peer-time.is-unread {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.coach-peer-preview {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.coach-peer-badge-inline {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
   border-radius: 99px;
   background: var(--accent);
   color: #fff;
@@ -3793,30 +3818,31 @@ html.is-apk-v2-insets .app-main {
   justify-content: center;
   line-height: 1;
 }
-.coach-peer-name-full {
-  font-size: 13px;
-  font-weight: 500;
-  min-width: 0;
-}
-@media (max-width: 639.98px) {
+@media (max-width: 767.98px) {
   .coach-chat-split {
-    grid-template-columns: 74px minmax(0, 1fr);
-    gap: 8px;
+    display: flex;
+    flex-direction: column;
     height: calc(100dvh - 145px - env(safe-area-inset-bottom, 0px));
-    min-height: 390px;
+    min-height: 420px;
     margin-bottom: 12px;
   }
-  .coach-peer-btn {
-    flex-direction: column;
-    gap: 4px;
-    padding: 7px 4px;
-    text-align: center;
+  .coach-chat-split .coach-chat-sidebar {
+    flex: 1 1 auto;
+    width: 100%;
   }
-  .coach-peer-name-short {
-    font-size: 10.5px;
-    font-weight: 500;
-    max-width: 100%;
-    display: block;
+  .coach-chat-split .coach-chat-main {
+    display: none;
+  }
+  .coach-chat-split.is-thread-open .coach-chat-sidebar {
+    display: none;
+  }
+  .coach-chat-split.is-thread-open .coach-chat-main {
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+  }
+  .coach-chat-split.is-thread-open {
+    height: calc(100dvh - 115px - env(safe-area-inset-bottom, 0px));
   }
 }
 
