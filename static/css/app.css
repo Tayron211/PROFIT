@@ -5342,6 +5342,43 @@ html.is-apk-edge .toast-container-glass,
 html.is-android-apk .toast-container-glass {
   top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 78px) !important;
 }
+
+/* Cronómetros flotantes y activos más grandes y fáciles de pulsar en el APK */
+html.is-apk-edge .mw-rest-pill,
+html.is-android-apk .mw-rest-pill,
+html.is-apk-edge .rec-float-pill,
+html.is-android-apk .rec-float-pill {
+  padding: 11px 16px !important;
+  gap: 11px !important;
+  border-radius: 20px !important;
+  font-size: 14.5px !important;
+}
+html.is-apk-edge .rec-fp-title,
+html.is-android-apk .rec-fp-title {
+  font-size: 13.5px !important;
+  max-width: 145px !important;
+}
+html.is-apk-edge .rec-fp-clock,
+html.is-android-apk .rec-fp-clock,
+html.is-apk-edge .mw-rest-pill .font-mono-num,
+html.is-android-apk .mw-rest-pill .font-mono-num {
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+}
+html.is-apk-edge .mw-pill-btn,
+html.is-android-apk .mw-pill-btn {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 14px !important;
+}
+html.is-apk-edge #cardioClock,
+html.is-android-apk #cardioClock {
+  font-size: 52px !important;
+}
+html.is-apk-edge #recActiveClock,
+html.is-android-apk #recActiveClock {
+  font-size: 40px !important;
+}
 html.is-apk-edge body::after {
   content: "";
   position: fixed;
