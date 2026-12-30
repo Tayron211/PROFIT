@@ -2432,8 +2432,25 @@ window.ProfitMusic = (function () {
     onOpenMusicTab = fn;
   }
 
+  const OWNER_KEY = 'profit_music_owner_v1';
+
+  async function syncOwner(userId) {
+    const next = userId ? String(userId) : '';
+    let prev = '';
+    try { prev = localStorage.getItem(OWNER_KEY) || ''; } catch (_) {}
+    if (!next) {
+      await clearLocalLibrary();
+      try { localStorage.removeItem(OWNER_KEY); } catch (_) {}
+      return;
+    }
+    if (prev && prev !== next) {
+      await clearLocalLibrary();
+    }
+    try { localStorage.setItem(OWNER_KEY, next); } catch (_) {}
+  }
+
   function _heroLogoHtml() { return PROFIT_LOGO_HERO_SVG; }
   function _thumbLogoHtml() { return PROFIT_LOGO_THUMB_SVG; }
 
-  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover, _onNativeCoversBatch, _onNativeImportStart, _onNativeImportDone, _onNativeCoversFinished, _heroLogoHtml, _thumbLogoHtml };
+  return { renderView, bindView, updateMiniPill, syncHostLayout, setOpenTabHandler, handleOAuthCallback, importNativeTracks, clearLocalLibrary, syncOwner, play, pause, togglePlay, prev, next, _onNativeProgress, _onNativeEnded, _onNativeError, _onNativeCover, _onNativeCoversBatch, _onNativeImportStart, _onNativeImportDone, _onNativeCoversFinished, _heroLogoHtml, _thumbLogoHtml };
 })();

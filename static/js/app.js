@@ -672,6 +672,11 @@
         window.ProfitAndroid.setAuthToken(tok);
       }
     } catch (_) { }
+    try {
+      if (window.ProfitMusic && typeof window.ProfitMusic.syncOwner === 'function') {
+        window.ProfitMusic.syncOwner(data.user.id);
+      }
+    } catch (_) { }
     state.db = {
       users: data.users || [],
       exercises: data.exercises || [],
@@ -1061,6 +1066,12 @@
       if (window.ProfitAndroid && typeof window.ProfitAndroid.setAuthToken === 'function') {
         window.ProfitAndroid.setAuthToken('');
       }
+    } catch (_) { }
+    try {
+      if (window.ProfitMusic && typeof window.ProfitMusic.clearLocalLibrary === 'function') {
+        await window.ProfitMusic.clearLocalLibrary();
+      }
+      localStorage.removeItem('profit_music_owner_v1');
     } catch (_) { }
     await window.ProfitAPI.logout();
     state.user = null;
