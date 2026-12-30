@@ -19,28 +19,29 @@ window.ProfitAnatomy = (function () {
     return out;
   }
 
-  // Callout leader-line indicators (SVG coordinates matching BodyMuscles)
-  // Front body center X ≈ 15.75, Back body center X ≈ 52.25
+  // Callout leader-line indicators (SVG coordinates computed from BodyMuscles path centroids)
+  // Front body center X ≈ 15.85, Back body center X ≈ 52.5
   const FRONT_CALLOUTS = [
-    { id: 'shoulders', label: 'Hombros', side: 'left', ax: 10.2, ay: 19.5, tx: -1.5, ty: 18 },
-    { id: 'biceps', label: 'Bíceps', side: 'left', ax: 8.6, ay: 28.5, tx: -1.5, ty: 28.5 },
-    { id: 'core', label: 'Abdomen', side: 'left', ax: 14.3, ay: 37.5, tx: -1.5, ty: 39 },
-    { id: 'quads', label: 'Cuádriceps', side: 'left', ax: 12.6, ay: 58.5, tx: -1.5, ty: 58.5 },
-    { id: 'chest', label: 'Pecho', side: 'right', ax: 19.2, ay: 24.0, tx: 33.0, ty: 22.5 },
-    { id: 'forearms', label: 'Antebrazos', side: 'right', ax: 24.2, ay: 36.5, tx: 33.0, ty: 35.5 },
-    { id: 'obliques', label: 'Oblicuos', side: 'right', ax: 18.8, ay: 42.5, tx: 33.0, ty: 45.0 },
-    { id: 'calves', label: 'Gemelos', side: 'right', ax: 19.8, ay: 74.0, tx: 33.0, ty: 73.5 }
+    { id: 'shoulders', label: 'Hombros', side: 'left', ax: 7.1, ay: 18.8, tx: -1.5, ty: 17.5 },
+    { id: 'biceps', label: 'Bíceps', side: 'left', ax: 6.0, ay: 26.8, tx: -1.5, ty: 27.5 },
+    { id: 'core', label: 'Abdomen', side: 'left', ax: 14.1, ay: 38.5, tx: -1.5, ty: 39.5 },
+    { id: 'quads', label: 'Cuádriceps', side: 'left', ax: 9.8, ay: 52.0, tx: -1.5, ty: 53.0 },
+    { id: 'chest', label: 'Pecho', side: 'right', ax: 20.2, ay: 21.5, tx: 33.5, ty: 21.0 },
+    { id: 'obliques', label: 'Oblicuos', side: 'right', ax: 18.8, ay: 31.0, tx: 33.5, ty: 30.0 },
+    { id: 'forearms', label: 'Antebrazos', side: 'right', ax: 27.4, ay: 37.0, tx: 33.5, ty: 39.5 },
+    { id: 'calves', label: 'Gemelos', side: 'right', ax: 20.3, ay: 74.5, tx: 33.5, ty: 74.5 }
   ];
 
   const BACK_CALLOUTS = [
-    { id: 'upper_back', label: 'Espalda alta', side: 'left', ax: 48.5, ay: 22.0, tx: 34.5, ty: 20.5 },
-    { id: 'triceps', label: 'Tríceps', side: 'left', ax: 44.6, ay: 29.5, tx: 34.5, ty: 30.5 },
-    { id: 'lower_back', label: 'Lumbar', side: 'left', ax: 50.8, ay: 40.5, tx: 34.5, ty: 41.5 },
-    { id: 'hamstrings', label: 'Isquios', side: 'left', ax: 48.4, ay: 60.5, tx: 34.5, ty: 60.5 },
-    { id: 'shoulders', label: 'Hombros', side: 'right', ax: 58.2, ay: 19.5, tx: 70.0, ty: 18.5 },
-    { id: 'lats', label: 'Dorsales', side: 'right', ax: 56.8, ay: 31.0, tx: 70.0, ty: 31.5 },
-    { id: 'glutes', label: 'Glúteos', side: 'right', ax: 55.2, ay: 47.5, tx: 70.0, ty: 48.0 },
-    { id: 'calves', label: 'Gemelos', side: 'right', ax: 56.2, ay: 74.0, tx: 70.0, ty: 73.5 }
+    { id: 'upper_back', label: 'Espalda alta', side: 'left', ax: 48.7, ay: 19.5, tx: 34.5, ty: 17.5 },
+    { id: 'triceps', label: 'Tríceps', side: 'left', ax: 41.2, ay: 25.4, tx: 34.5, ty: 26.5 },
+    { id: 'forearms', label: 'Antebrazos', side: 'left', ax: 39.3, ay: 35.6, tx: 34.5, ty: 36.0 },
+    { id: 'lower_back', label: 'Lumbar', side: 'left', ax: 50.9, ay: 39.2, tx: 34.5, ty: 44.0 },
+    { id: 'hamstrings', label: 'Isquios', side: 'left', ax: 46.9, ay: 58.6, tx: 34.5, ty: 58.5 },
+    { id: 'shoulders', label: 'Hombros', side: 'right', ax: 63.2, ay: 17.8, tx: 70.5, ty: 17.5 },
+    { id: 'lats', label: 'Dorsales', side: 'right', ax: 56.7, ay: 27.0, tx: 70.5, ty: 27.0 },
+    { id: 'glutes', label: 'Glúteos', side: 'right', ax: 57.0, ay: 46.0, tx: 70.5, ty: 46.0 },
+    { id: 'calves', label: 'Gemelos', side: 'right', ax: 57.3, ay: 72.0, tx: 70.5, ty: 72.0 }
   ];
 
   function renderCallouts(callouts, selectedId, primarySet) {
