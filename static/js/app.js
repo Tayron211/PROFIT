@@ -1199,14 +1199,14 @@
         const pct = Number(a.progress_pct) || (a.status === 'completed' ? 100 : 0);
         return `
           <tr class="panel-row">
-            <td>
+            <td class="panel-cell-head">
               <div class="d-flex align-items-center gap-2 min-w-0">
                 <img src="${userAvatarSrc(studentObj)}" alt="" class="panel-row-avatar" />
                 <span class="fw-medium text-truncate">${escapeHtml(studentName)}</span>
               </div>
             </td>
-            <td class="text-secondary-c text-truncate" style="max-width:200px;">${escapeHtml(routineTitle)}</td>
-            <td>
+            <td data-label="Rutina" class="text-secondary-c text-truncate" style="max-width:200px;">${escapeHtml(routineTitle)}</td>
+            <td data-label="Progreso">
               <div class="d-flex align-items-center justify-content-end gap-2">
                 <div class="glass-progress flex-grow-1" style="max-width: 84px;">
                   <div class="glass-progress-bar ${a.status === 'completed' ? 'done' : ''}" style="width:${pct}%;"></div>
@@ -1214,14 +1214,14 @@
                 <span class="font-mono-num text-muted-c" style="font-size:12px;width:32px;text-align:right;">${pct}%</span>
               </div>
             </td>
-            <td class="text-end text-nowrap">
+            <td data-label="Estado" class="text-end text-nowrap">
               ${
                 a.status === 'completed'
                   ? `<span class="quiet-chip quiet-chip-positive"><span class="status-dot dot-positive"></span>Lista${a.completed_at ? ` · ${escapeHtml(formatShortDateTime(a.completed_at))}` : ''}</span>`
                   : `<span class="quiet-chip quiet-chip-warning"><span class="status-dot dot-warning"></span>Pendiente</span>`
               }
             </td>
-            <td class="text-end text-nowrap">
+            <td class="panel-cell-actions text-end text-nowrap">
               <div class="d-inline-flex align-items-center gap-1">
                 ${
                   a.student_id
@@ -1350,19 +1350,19 @@
         }
         return `
           <tr class="panel-row">
-            <td>
+            <td class="panel-cell-head">
               <div class="d-flex align-items-center gap-2 min-w-0">
                 <img src="${userAvatarSrc(student)}" alt="" class="panel-row-avatar" />
                 <span class="fw-medium text-truncate">${escapeHtml(student.name)}</span>
               </div>
             </td>
-            <td class="text-secondary-c text-nowrap" style="font-size:12.5px;">
+            <td data-label="Plan" class="text-secondary-c text-nowrap" style="font-size:12.5px;">
               ${sub ? `${escapeHtml(sub.plan_name || 'Mensual')}<span class="text-muted-c font-mono-num">${escapeHtml(amtText)}</span>` : '<span class="text-muted-c">—</span>'}
             </td>
-            <td class="text-secondary-c text-nowrap font-mono-num" style="font-size:12px;">
+            <td data-label="Pago" class="text-secondary-c text-nowrap font-mono-num" style="font-size:12px;">
               ${sub ? `${escapeHtml(formatShortDateOnly(sub.paid_date || sub.start_date))}` : '<span class="text-muted-c">—</span>'}
             </td>
-            <td class="text-nowrap">
+            <td data-label="Vencimiento" class="text-nowrap">
               ${
                 sub
                   ? `<div class="font-mono-num" style="font-size:12.5px;">${escapeHtml(formatShortDateOnly(sub.end_date))}</div>
@@ -1370,7 +1370,7 @@
                   : '<span class="text-muted-c">—</span>'
               }
             </td>
-            <td class="text-nowrap">
+            <td data-label="Estado" class="text-nowrap">
               <div class="d-flex flex-column align-items-start gap-1">
                 <span class="quiet-chip ${info.chipClass}">
                   ${info.dotClass ? `<span class="status-dot ${info.dotClass}"></span>` : ''}${escapeHtml(info.label)}
@@ -1385,7 +1385,7 @@
                 }
               </div>
             </td>
-            <td class="text-end text-nowrap">
+            <td class="panel-cell-actions text-end text-nowrap">
               <div class="d-inline-flex align-items-center gap-1">
                 ${
                   sub
@@ -1518,7 +1518,7 @@
             .join('')}
         </div>
         <div class="table-responsive">
-          <table class="glass-table align-middle">
+          <table class="glass-table align-middle panel-responsive-table">
             <thead>
               <tr>
                 <th>Alumno</th>
@@ -1725,7 +1725,7 @@
                 </div>
               </div>
               <div class="table-responsive">
-                <table class="glass-table align-middle">
+                <table class="glass-table align-middle panel-responsive-table">
                   <thead>
                     <tr>
                       <th>Alumno</th>
