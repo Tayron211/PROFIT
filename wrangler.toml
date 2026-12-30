@@ -6,11 +6,3 @@ pages_build_output_dir = "static"
 binding = "DB"
 database_name = "profit-db"
 database_id = "2b58e98a-572c-4ea3-9d11-aeadf4e5166d"
-
-[observability]
-enabled = true
-head_sampling_rate = 1
-
-[observability.traces]
-enabled = true
-head_sampling_rate = 0.2
