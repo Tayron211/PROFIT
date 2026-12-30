@@ -5171,6 +5171,32 @@
     document.getElementById('editGoal').value = target.goal || '';
     document.getElementById('editPhotoPreview').src = userAvatarSrc(target);
     document.getElementById('editCoachFields').classList.toggle('d-none', state.user.role !== 'coach' || target.role !== 'student');
+    const isSelf = target.id === state.user.id;
+    const isAdminOther = isAdminRole() && !isSelf;
+    const pwSec = document.getElementById('changePasswordSection');
+    const pwLbl = document.getElementById('pwSectionLabel');
+    const pwCurWrap = document.getElementById('pwCurrentWrap');
+    const pwNewWrap = document.getElementById('pwNewWrap');
+    const pwGenBtn = document.getElementById('pwGenBtn');
+    const pwBtn = document.getElementById('changePasswordBtn');
+    const pwFb = document.getElementById('pwFeedback');
+    const pwCur = document.getElementById('pwCurrent');
+    const pwNew = document.getElementById('pwNew');
+    if (pwCur) pwCur.value = '';
+    if (pwNew) { pwNew.value = ''; pwNew.type = 'password'; }
+    if (pwFb) { pwFb.classList.add('d-none'); pwFb.textContent = ''; }
+    if (pwSec) pwSec.classList.toggle('d-none', !isSelf && !isAdminOther);
+    if (pwCurWrap) pwCurWrap.classList.toggle('d-none', isAdminOther);
+    if (pwNewWrap) pwNewWrap.className = isAdminOther ? 'col-12' : 'col-6';
+    if (pwGenBtn) pwGenBtn.classList.toggle('d-none', !isAdminOther);
+    if (pwLbl) pwLbl.textContent = isAdminOther ? `Restablecer contraseña de ${target.name} (Admin)` : 'Cambiar contraseña';
+    if (pwBtn) {
+      pwBtn.textContent = isAdminOther ? 'Restablecer clave' : 'Actualizar contraseña';
+      pwBtn.dataset.adminTargetId = isAdminOther ? target.id : '';
+      pwBtn.dataset.adminTargetName = isAdminOther ? target.name : '';
+      pwBtn.dataset.adminTargetPhone = isAdminOther ? (target.phone || '') : '';
+      pwBtn.dataset.adminTargetUser = isAdminOther ? (target.username || target.email || '') : '';
+    }
     window.ProfitUI.renderSelect(document.getElementById('editLevelMount'), {
       id: 'editLevel',
       value: target.level || 'Intermedio',
@@ -6782,6 +6808,22 @@
       reader.readAsDataURL(file);
     });
 
+    const pwGenBtn = document.getElementById('pwGenBtn');
+    if (pwGenBtn && pwGenBtn.dataset.bound !== '1') {
+      pwGenBtn.dataset.bound = '1';
+      pwGenBtn.addEventListener('click', () => {
+        const newEl = document.getElementById('pwNew');
+        if (!newEl) return;
+        const arr = new Uint16Array(1);
+        window.crypto.getRandomValues(arr);
+        const num = String(1000 + (arr[0] % 9000));
+        newEl.value = `Profit${num}`;
+        newEl.type = 'text';
+        newEl.focus();
+        newEl.select();
+      });
+    }
+
     const pwBtn = document.getElementById('changePasswordBtn');
     if (pwBtn && pwBtn.dataset.bound !== '1') {
       pwBtn.dataset.bound = '1';
@@ -6789,19 +6831,36 @@
         const curEl = document.getElementById('pwCurrent');
         const newEl = document.getElementById('pwNew');
         const msgEl = document.getElementById('pwFeedback');
-        if (!curEl || !newEl || !msgEl) return;
+        if (!newEl || !msgEl) return;
+        const newPw = String(newEl.value || '');
+        const adminTargetId = pwBtn.dataset.adminTargetId || '';
         msgEl.classList.remove('d-none');
-        if (newEl.value.length < 6) {
+        if (newPw.length < 8 || !/[a-zA-Z]/.test(newPw) || !/[0-9]/.test(newPw)) {
           msgEl.style.color = 'var(--danger)';
-          msgEl.textContent = 'La nueva contraseña debe tener al menos 6 caracteres.';
+          msgEl.textContent = 'Usa mínimo 8 caracteres con al menos una letra y un número.';
           return;
         }
         try {
-          await window.ProfitAPI.changePassword(curEl.value, newEl.value);
-          curEl.value = '';
-          newEl.value = '';
-          msgEl.style.color = 'var(--positive)';
-          msgEl.textContent = 'Contraseña actualizada con seguridad.';
+          if (adminTargetId) {
+            await window.ProfitAPI.adminResetPassword(adminTargetId, newPw);
+            const tName = pwBtn.dataset.adminTargetName || 'usuario';
+            const tUser = pwBtn.dataset.adminTargetUser || '';
+            const tPhone = String(pwBtn.dataset.adminTargetPhone || '').replace(/\D+/g, '');
+            const waText = `Hola ${tName}, tu nueva contraseña de PROFIT es: ${newPw}${tUser ? ` (usuario: ${tUser})` : ''}`;
+            const waHref = tPhone.length >= 9 ? `https://wa.me/${tPhone.startsWith('51') ? tPhone : '51' + tPhone}?text=${encodeURIComponent(waText)}` : '';
+            msgEl.style.color = 'var(--positive)';
+            msgEl.innerHTML = waHref
+              ? `Clave restablecida. <a href="${waHref}" target="_blank" rel="noopener" style="color:var(--positive);text-decoration:underline;">Enviar por WhatsApp</a>`
+              : `Clave restablecida: <strong>${escapeHtml(newPw)}</strong>`;
+            showToast('Contraseña restablecida', `Ya puede ingresar con su nueva clave`, 'positive');
+          } else {
+            await window.ProfitAPI.changePassword(curEl?.value || '', newPw);
+            if (curEl) curEl.value = '';
+            newEl.value = '';
+            msgEl.style.color = 'var(--positive)';
+            msgEl.textContent = 'Contraseña actualizada con seguridad.';
+            showToast('Contraseña actualizada', 'Ya puedes ingresar con tu nueva clave', 'positive');
+          }
         } catch (err) {
           msgEl.style.color = 'var(--danger)';
           msgEl.textContent = err.message || 'No se pudo cambiar la contraseña.';

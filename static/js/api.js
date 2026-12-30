@@ -721,6 +721,18 @@ window.ProfitAPI = (function () {
     return data;
   }
 
+  async function adminResetPassword(userId, newPassword) {
+    if (!useRustBackend) return { ok: true };
+    const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/reset-password`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ new_password: newPassword })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'No se pudo restablecer la contraseña');
+    return data;
+  }
+
   return {
     init,
     isRustConnected,
@@ -728,6 +740,7 @@ window.ProfitAPI = (function () {
     login,
     register,
     changePassword,
+    adminResetPassword,
     logout,
     bootstrap,
     createClient,

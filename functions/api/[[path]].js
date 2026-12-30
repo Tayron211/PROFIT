@@ -881,8 +881,41 @@ export async function onRequest(context) {
         .run();
 
       await clearRateLimit(db, cpKey);
+      await clearRateLimit(db, `login:acct:${await sha256Hex(String(userRow.email || '').toLowerCase())}`);
+      await clearRateLimit(db, `login:acct:${await sha256Hex(String(userRow.username || '').toLowerCase())}`);
       await logSecurityEvent(db, 'password_changed', request, session.user_id);
       return json({ ok: true, message: 'Contraseña actualizada correctamente' });
+    }
+
+    // 5c. Restablecer contraseña de alumno o asistente (EXCLUSIVO Admin general: Coach Humberto)
+    const adminResetMatch = path.match(/^\/api\/admin\/users\/([^/]+)\/reset-password$/);
+    if (adminResetMatch && method === 'POST') {
+      if (!isAdminRole(session.role)) {
+        return json({ error: 'Solo el administrador general puede restablecer contraseñas' }, 403);
+      }
+      const targetId = decodeURIComponent(adminResetMatch[1]);
+      const targetRow = await db.prepare('SELECT id, username, email, name, role FROM users WHERE id = ?').bind(targetId).first();
+      if (!targetRow) return json({ error: 'Usuario no encontrado' }, 404);
+
+      const body = await readJson(request, 16384);
+      if (!body) return json({ error: 'Solicitud inválida' }, 400);
+      const newPassword = String(body.new_password || '');
+      const pwErr = validateStrongPassword(newPassword);
+      if (pwErr) return json({ error: pwErr }, 400);
+
+      const { hash, salt } = await hashPassword(newPassword);
+      const now = new Date().toISOString();
+      await db
+        .prepare('UPDATE users SET password_hash = ?, password_salt = ?, updated_at = ? WHERE id = ?')
+        .bind(hash, salt, now, targetId)
+        .run();
+
+      // Revoca sesiones activas del usuario y limpia posibles bloqueos de login
+      await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(targetId).run();
+      await clearRateLimit(db, `login:acct:${await sha256Hex(String(targetRow.email || '').toLowerCase())}`);
+      await clearRateLimit(db, `login:acct:${await sha256Hex(String(targetRow.username || '').toLowerCase())}`);
+      await logSecurityEvent(db, 'admin_password_reset', request, session.user_id, `target:${targetRow.username}`);
+      return json({ ok: true, message: `Contraseña actualizada para ${targetRow.name}` });
     }
 
     // 5b. Registro de eventos de seguridad (solo Admin general)
