@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#1e2d52"/>
+      <stop offset="100%" stop-color="#314a80"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="76%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#6366f1" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <rect width="1200" height="320" fill="url(#glow)"/>
+  <!-- Subtle perspective track arcs -->
+  <path d="M460 320 Q760 120 1200 210" fill="none" stroke="#7dd3fc" stroke-opacity="0.18" stroke-width="2.5"/>
+  <path d="M540 320 Q820 150 1200 245" fill="none" stroke="#818cf8" stroke-opacity="0.16" stroke-width="2"/>
+  <path d="M620 320 Q880 185 1200 278" fill="none" stroke="#7dd3fc" stroke-opacity="0.12" stroke-width="2"/>
+  <!-- Dynamic ECG heartbeat line -->
+  <path d="M620 164 H752 L778 134 L804 204 L836 86 L872 222 L900 140 L924 164 H1120" fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+  <circle cx="836" cy="86" r="6" fill="#e0f2fe"/>
+  <circle cx="1120" cy="164" r="5" fill="#38bdf8"/>
+</svg>

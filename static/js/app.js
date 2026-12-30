@@ -4121,9 +4121,9 @@
 
     return `
       <div class="view-enter chat-shell">
-        <div class="mb-3 ${showMobileThread ? 'd-none d-md-block' : ''}">
+        <div class="hero-glass-banner hb-chat is-compact mb-3 ${showMobileThread ? 'd-none d-md-block' : ''}">
           <h1 class="page-title">Mensajes</h1>
-          <p class="page-subtitle">${isCoach ? 'Toca una conversación para abrir el chat completo' : 'Chat directo con tu entrenador'}</p>
+          <p class="page-subtitle mb-0">${isCoach ? 'Toca una conversación para abrir el chat completo' : 'Chat directo con tu entrenador'}</p>
         </div>
 
         <div class="${isCoach ? `coach-chat-split ${showMobileThread ? 'is-thread-open' : ''}` : 'row g-3 chat-shell-student'}">

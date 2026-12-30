@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f1826"/>
+      <stop offset="55%" stop-color="#192a42"/>
+      <stop offset="100%" stop-color="#274366"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="76%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#3b82f6" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0f1826" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <rect width="1200" height="320" fill="url(#glow)"/>
+  <circle cx="910" cy="175" r="165" fill="none" stroke="#93c5fd" stroke-opacity="0.10" stroke-width="2"/>
+  <circle cx="910" cy="175" r="110" fill="none" stroke="#60a5fa" stroke-opacity="0.12" stroke-width="2"/>
+  <!-- Left member -->
+  <g transform="translate(768, 118)" fill="#93c5fd" opacity="0.46">
+    <circle cx="38" cy="30" r="22"/>
+    <path d="M0 108 C0 72, 76 72, 76 108 Z"/>
+  </g>
+  <!-- Right member -->
+  <g transform="translate(976, 118)" fill="#93c5fd" opacity="0.46">
+    <circle cx="38" cy="30" r="22"/>
+    <path d="M0 108 C0 72, 76 72, 76 108 Z"/>
+  </g>
+  <!-- Center lead member -->
+  <g transform="translate(860, 88)" fill="#dbeafe" opacity="0.80">
+    <circle cx="50" cy="36" r="28" fill="#60a5fa" fill-opacity="0.35" stroke="#dbeafe" stroke-width="4"/>
+    <path d="M0 142 C0 90, 100 90, 100 142 Z" fill="#60a5fa" fill-opacity="0.28" stroke="#dbeafe" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>
