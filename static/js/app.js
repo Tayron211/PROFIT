@@ -5884,13 +5884,17 @@
       });
     });
 
-    document.querySelectorAll('[data-open-360]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const sid = btn.dataset.open360;
-        const tab = btn.dataset.s360Tab || btn.dataset['360Tab'] || 'resumen';
+    if (!window.__profit360Delegated) {
+      window.__profit360Delegated = true;
+      document.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-open-360]') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        const sid = btn.getAttribute('data-open-360');
+        const tab = btn.getAttribute('data-s360-tab') || btn.getAttribute('data-360-tab') || 'resumen';
         if (sid) openStudent360Modal(sid, tab);
       });
-    });
+    }
 
     document.querySelectorAll('[data-edit-nut-goal]').forEach((btn) => {
       btn.addEventListener('click', async () => {
