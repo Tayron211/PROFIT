@@ -5311,8 +5311,27 @@ img {
   from { opacity: 0; transform: translateY(10px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+@keyframes shellFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes shellFadeOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+#rootMount.is-shell-entering {
+  animation: shellFadeIn 320ms var(--ease-enter) backwards;
+}
+#rootMount.is-shell-exiting {
+  animation: shellFadeOut 190ms var(--ease-exit) forwards;
+  pointer-events: none;
+}
 #appView.is-navigating .view-enter {
   animation: glassEnter 320ms var(--ease-enter) backwards;
+}
+#appView .glass-card,
+#appView .hero-glass-banner {
+  transition: opacity 220ms var(--ease-enter), border-color 180ms ease, background-color 180ms ease;
 }
 
 /* Animaciones suaves al abrir y retroceder en Chat (móvil / APK) */

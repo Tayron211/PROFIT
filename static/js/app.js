@@ -847,6 +847,13 @@
     const isCoach = isCoachLike();
     const isLight = (state.theme || 'dark') === 'light';
 
+    if (mount) {
+      mount.classList.remove('is-shell-exiting', 'is-shell-entering');
+      void mount.offsetWidth;
+      mount.classList.add('is-shell-entering');
+      setTimeout(() => mount.classList.remove('is-shell-entering'), 360);
+    }
+
     mount.innerHTML = `
       <!-- Barra superior unificada Liquid Glass (marca a la izquierda + único menú desplegable a la derecha) -->
       <header class="mobile-topbar d-flex align-items-center justify-content-between gap-2">
@@ -1090,10 +1097,22 @@
       }
     } catch (_) { }
     await window.ProfitAPI.logout();
+    const mount = document.getElementById('rootMount');
+    if (mount) {
+      mount.classList.remove('is-shell-entering');
+      mount.classList.add('is-shell-exiting');
+      await new Promise((resolve) => setTimeout(resolve, 185));
+    }
     state.user = null;
     state.onboardingPrompted = false;
     window.location.hash = '#/inicio';
     renderWelcome();
+    if (mount) {
+      mount.classList.remove('is-shell-exiting');
+      void mount.offsetWidth;
+      mount.classList.add('is-shell-entering');
+      setTimeout(() => mount.classList.remove('is-shell-entering'), 360);
+    }
   }
 
   let lastRenderedTab = null;
