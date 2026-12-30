@@ -5360,6 +5360,15 @@ img {
 .alert-user-card.is-open .alert-chevron {
   transform: rotate(180deg);
 }
+.alert-items-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.alert-item-row.is-hidden-cap {
+  display: none !important;
+}
 #appView .glass-card,
 #appView .hero-glass-banner {
   transition: opacity 220ms var(--ease-enter), border-color 180ms ease, background-color 180ms ease;

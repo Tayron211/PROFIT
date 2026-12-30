@@ -4492,14 +4492,24 @@
                   <div class="alert-accordion ${isOpen ? 'is-open' : ''}" data-alert-panel="${escapeHtml(g.sid)}">
                     <div class="alert-accordion-inner">
                     <div class="px-3 px-md-4 pb-3 pb-md-4 pt-2 border-top alert-expand-panel" style="border-color:var(--glass-border)!important;">
-                      <div class="d-flex flex-column gap-2 mb-3">
+                      ${(() => {
+                        const counts = { all: g.items.length, attendance: 0, workout_completed: 0, achievement: 0, recovery_completed: 0 };
+                        g.items.forEach((it) => { if (counts[it.type] !== undefined) counts[it.type]++; });
+                        const presentTypes = ['attendance', 'workout_completed', 'achievement', 'recovery_completed'].filter((t) => counts[t] > 0);
+                        if (presentTypes.length < 2) return '';
+                        const labels = { all: 'Todo', attendance: 'Asistencia', workout_completed: 'Rutinas', achievement: 'Logros', recovery_completed: 'Recuperación' };
+                        return `<div class="d-flex flex-wrap gap-1 mb-2" data-alert-type-bar="${escapeHtml(g.sid)}">
+                          ${['all', ...presentTypes].map((t) => `<button type="button" class="panel-filter-pill ${t === 'all' ? 'is-active' : ''}" style="font-size:11px;padding:3px 9px;" data-alert-subfilter="${t}" data-alert-subsid="${escapeHtml(g.sid)}">${labels[t]} <span class="panel-filter-count font-mono-num">${counts[t]}</span></button>`).join('')}
+                        </div>`;
+                      })()}
+                      <div class="d-flex flex-column gap-2 mb-3 alert-items-scroll" data-alert-items="${escapeHtml(g.sid)}">
                         ${g.items
-                  .map((n) => {
+                  .map((n, itemIdx) => {
                     const tm = typeMeta(n.type);
                     const isWorkout = n.type === 'workout_completed';
                     const dispTitle = tm.title || cleanTitle(n);
                     const dispTime = formatShortDateTime(n.created_at);
-                    const noteTxt = isWorkout ? cleanNote(n) : String(n.body || '').trim();
+                    let noteTxt = isWorkout ? cleanNote(n) : String(n.body || '').trim();
                     const hasStats = isWorkout && Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
                     let achThumbHtml = '';
                     if (n.type === 'achievement' && window.GymMane?.getBadgesWithStatus && window.GymMane?.makeBadgeSvg) {
@@ -4510,12 +4520,16 @@
                       const match =
                         catalog.find((b) => String(b.label || '').trim().toLowerCase() === badgeName) ||
                         (badgeReq ? catalog.find((b) => String(b.req || '').trim().toLowerCase() === badgeReq) : null);
+                      if (match && /^nuevo logro/i.test(noteTxt)) {
+                        noteTxt = `${match.label} · ${match.req}`;
+                      }
                       const icon = match ? match.icon : 'trophy';
                       const tier = match ? match.tier : 'gold';
                       achThumbHtml = `<div class="alert-ach-thumb flex-shrink-0 d-flex align-items-center justify-content-center" style="width:42px;height:42px;border-radius:12px;background:rgba(232,106,58,0.10);border:1px solid var(--accent-border);padding:3px;">${window.GymMane.makeBadgeSvg(icon, tier, true)}</div>`;
                     }
+                    const overCap = itemIdx >= 6;
                     return `
-                            <div class="glass-subcard p-3 d-flex align-items-start gap-2">
+                            <div class="glass-subcard p-3 d-flex align-items-start gap-2 alert-item-row ${overCap ? 'is-hidden-cap' : ''}" data-alert-type="${escapeHtml(n.type || 'other')}" data-alert-idx="${itemIdx}">
                               ${achThumbHtml}
                               <div class="flex-grow-1 min-w-0 d-flex flex-column gap-2">
                               <div class="d-flex align-items-center justify-content-between gap-2">
@@ -4540,6 +4554,7 @@
                   })
                   .join('')}
                       </div>
+                      ${g.items.length > 6 ? `<div class="text-center mb-2"><button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-alert-show-more="${escapeHtml(g.sid)}" data-alert-total="${g.items.length}">Ver más (+${g.items.length - 6})</button></div>` : ''}
                       <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn-glass-secondary px-3" style="height:34px;font-size:12.5px;" data-toggle-alert-user="${escapeHtml(g.sid)}">Cerrar</button>
                         <button type="button" class="btn-glass-accent px-3" style="height:34px;font-size:12.5px;" data-reply-student="${escapeHtml(g.sid)}">
@@ -5956,6 +5971,37 @@
             Promise.allSettled(unreadForStudent.map((n) => window.ProfitAPI.markRead(n.id))).catch(() => { });
           }
         }
+      });
+    });
+
+    document.querySelectorAll('[data-alert-subfilter]').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const sid = pill.getAttribute('data-alert-subsid');
+        const filterType = pill.getAttribute('data-alert-subfilter') || 'all';
+        const card = document.querySelector(`.alert-group-card[data-alert-card="${CSS.escape(sid)}"]`);
+        if (!card) return;
+        card.querySelectorAll('[data-alert-subfilter]').forEach((p) => p.classList.toggle('is-active', p === pill));
+        let shown = 0;
+        card.querySelectorAll('.alert-item-row').forEach((row) => {
+          const match = filterType === 'all' || row.getAttribute('data-alert-type') === filterType;
+          row.classList.toggle('is-hidden-cap', !match || (filterType === 'all' && shown >= 6 && !card.dataset.alertExpandedAll));
+          if (match) shown++;
+        });
+        const moreBtn = card.querySelector('[data-alert-show-more]');
+        if (moreBtn) {
+          moreBtn.style.display = filterType === 'all' && !card.dataset.alertExpandedAll && shown > 6 ? '' : 'none';
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-alert-show-more]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.getAttribute('data-alert-show-more');
+        const card = document.querySelector(`.alert-group-card[data-alert-card="${CSS.escape(sid)}"]`);
+        if (!card) return;
+        card.dataset.alertExpandedAll = '1';
+        card.querySelectorAll('.alert-item-row').forEach((row) => row.classList.remove('is-hidden-cap'));
+        btn.remove();
       });
     });
 
