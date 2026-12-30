@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "4.3.3";
+    private static final String APP_VERSION_NAME = "4.3.4";
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/4.1.9");
+        s.setUserAgentString(s.getUserAgentString() + " PROFIT-Android-APK/" + APP_VERSION_NAME);
 
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
@@ -209,6 +209,7 @@ public class MainActivity extends Activity {
         ));
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(false);
             rootLayout.setOnApplyWindowInsetsListener((v, insets) -> {
                 android.graphics.Insets sys = insets.getInsets(
                         WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()
@@ -247,11 +248,17 @@ public class MainActivity extends Activity {
         try {
             Window w = getWindow();
             w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            int barColor = Color.parseColor(isLight ? "#f4f5f8" : "#090a0d");
-            w.setStatusBarColor(barColor);
-            w.setNavigationBarColor(barColor);
-            if (rootLayout != null) rootLayout.setBackgroundColor(barColor);
-            if (webView != null) webView.setBackgroundColor(barColor);
+            w.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+            int topBarColor = Color.parseColor(isLight ? "#f4f5f8" : "#090a0d");
+            int navBarColor = Color.parseColor(isLight ? "#f4f5f8" : "#090a0d");
+            w.setStatusBarColor(topBarColor);
+            w.setNavigationBarColor(navBarColor);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                w.setStatusBarContrastEnforced(false);
+                w.setNavigationBarContrastEnforced(false);
+            }
+            if (rootLayout != null) rootLayout.setBackgroundColor(topBarColor);
+            if (webView != null) webView.setBackgroundColor(topBarColor);
             View decor = w.getDecorView();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.view.WindowInsetsController ctrl = decor != null ? decor.getWindowInsetsController() : null;

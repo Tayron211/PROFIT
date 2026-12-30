@@ -1,10 +1,10 @@
 {
-  "version": "4.3.3",
-  "apkVersion": "4.3.3",
+  "version": "4.3.4",
+  "apkVersion": "4.3.4",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.3.3 · Selectores más nítidos en toda la app",
+  "title": "PROFIT APK v4.3.4 · Status bar nativa integrada",
   "highlights": [
-    "Contraste y definición notablemente reforzados en todos los selectores segmentados (banners y vistas en modo oscuro y claro)."
+    "La barra de estado y de navegación de Android ahora adoptan exactamente el color de la app (#090a0d en oscuro / #f4f5f8 en claro) sin contraste forzado del sistema."
   ]
 }
