@@ -4466,7 +4466,7 @@
               ? `${g.items.length} ${g.items.length === 1 ? 'sesión' : 'sesiones'}`
               : `${g.items.length} ${g.items.length === 1 ? 'alerta' : 'alertas'}`;
             return `
-                <div class="glass-card overflow-hidden" style="${g.unread || isOpen ? 'border:1px solid var(--accent-border)!important;' : ''}">
+                <div class="glass-card overflow-hidden alert-group-card" data-alert-card="${escapeHtml(g.sid)}" style="${g.unread || isOpen ? 'border:1px solid var(--accent-border)!important;' : ''}">
                   <button type="button" class="alert-user-card w-100 text-start p-3 p-md-4 border-0 bg-transparent ${isOpen ? 'is-open' : ''}" data-toggle-alert-user="${escapeHtml(g.sid)}">
                     <div class="d-flex align-items-center justify-content-between gap-2">
                       <div class="d-flex align-items-center gap-3 min-w-0">
@@ -4484,13 +4484,13 @@
                         </div>
                       </div>
                       <span class="d-inline-flex align-items-center gap-1 flex-shrink-0" style="font-size:12px;color:var(--accent-text);font-weight:500;">
-                        <span class="d-none d-sm-inline">${isOpen ? 'Ocultar' : 'Ver detalle'}</span>
-                        <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" style="width:16px;height:16px;"></i>
+                        <span class="d-none d-sm-inline alert-toggle-label">${isOpen ? 'Ocultar' : 'Ver detalle'}</span>
+                        <i data-lucide="chevron-down" class="alert-chevron" style="width:16px;height:16px;"></i>
                       </span>
                     </div>
                   </button>
-                  ${isOpen
-                ? `
+                  <div class="alert-accordion ${isOpen ? 'is-open' : ''}" data-alert-panel="${escapeHtml(g.sid)}">
+                    <div class="alert-accordion-inner">
                     <div class="px-3 px-md-4 pb-3 pb-md-4 pt-2 border-top alert-expand-panel" style="border-color:var(--glass-border)!important;">
                       <div class="d-flex flex-column gap-2 mb-3">
                         ${g.items
@@ -4504,8 +4504,12 @@
                     let achThumbHtml = '';
                     if (n.type === 'achievement' && window.GymMane?.getBadgesWithStatus && window.GymMane?.makeBadgeSvg) {
                       const catalog = window.GymMane.getBadgesWithStatus(0, 0, 0, {});
-                      const badgeName = String(n.body || '').split('·')[0].trim().toLowerCase();
-                      const match = catalog.find((b) => String(b.label || '').trim().toLowerCase() === badgeName);
+                      const parts = String(n.body || '').split('·').map((s) => s.trim());
+                      const badgeName = (parts[0] || '').toLowerCase();
+                      const badgeReq = (parts.slice(1).join('·') || '').toLowerCase();
+                      const match =
+                        catalog.find((b) => String(b.label || '').trim().toLowerCase() === badgeName) ||
+                        (badgeReq ? catalog.find((b) => String(b.req || '').trim().toLowerCase() === badgeReq) : null);
                       const icon = match ? match.icon : 'trophy';
                       const tier = match ? match.tier : 'gold';
                       achThumbHtml = `<div class="alert-ach-thumb flex-shrink-0 d-flex align-items-center justify-content-center" style="width:42px;height:42px;border-radius:12px;background:rgba(232,106,58,0.10);border:1px solid var(--accent-border);padding:3px;">${window.GymMane.makeBadgeSvg(icon, tier, true)}</div>`;
@@ -4542,9 +4546,9 @@
                           <i data-lucide="message-square" style="width:14px;height:14px;"></i>Responder al chat
                         </button>
                       </div>
-                    </div>`
-                : ''
-              }
+                    </div>
+                    </div>
+                  </div>
                 </div>`;
           })
           .join('')}
@@ -5918,10 +5922,23 @@
     });
 
     document.querySelectorAll('[data-toggle-alert-user]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         const sid = btn.dataset.toggleAlertUser;
-        const willOpen = state.expandedAlertStudentId !== sid;
+        const prevSid = state.expandedAlertStudentId;
+        const willOpen = prevSid !== sid;
         state.expandedAlertStudentId = willOpen ? sid : null;
+
+        // Animar acordeón en el lugar (plegar el anterior y desplegar/plegar el actual sin parpadeo)
+        document.querySelectorAll('.alert-group-card').forEach((card) => {
+          const cid = card.getAttribute('data-alert-card');
+          const open = willOpen && cid === sid;
+          const panel = card.querySelector('.alert-accordion');
+          const headerBtn = card.querySelector('.alert-user-card');
+          const lbl = card.querySelector('.alert-toggle-label');
+          if (panel) panel.classList.toggle('is-open', open);
+          if (headerBtn) headerBtn.classList.toggle('is-open', open);
+          if (lbl) lbl.textContent = open ? 'Ocultar' : 'Ver detalle';
+        });
 
         // Auto-marcar como leídas al abrir las alertas de ese alumno
         if (willOpen) {
@@ -5930,13 +5947,15 @@
           );
           if (unreadForStudent.length) {
             unreadForStudent.forEach((n) => { n.read = true; });
+            const activeCard = document.querySelector(`.alert-group-card[data-alert-card="${CSS.escape(sid)}"]`);
+            activeCard?.querySelector('.count-pill')?.remove();
+            const dot = activeCard?.querySelector('.status-dot.dot-accent');
+            if (dot) { dot.classList.remove('dot-accent'); dot.classList.add('dot-positive'); }
             syncUnreadBadgesInPlace();
             // Persistir en D1 en segundo plano
             Promise.allSettled(unreadForStudent.map((n) => window.ProfitAPI.markRead(n.id))).catch(() => { });
           }
         }
-        renderView();
-        syncUnreadBadgesInPlace();
       });
     });
 

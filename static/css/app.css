@@ -5338,6 +5338,28 @@ img {
   margin: 0 !important;
   display: block;
 }
+
+/* Acordeón suave al desplegar y plegar alertas */
+.alert-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 300ms var(--ease-move), opacity 220ms var(--ease-enter);
+}
+.alert-accordion > .alert-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.alert-accordion.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.alert-user-card .alert-chevron {
+  transition: transform 260ms var(--ease-move);
+}
+.alert-user-card.is-open .alert-chevron {
+  transform: rotate(180deg);
+}
 #appView .glass-card,
 #appView .hero-glass-banner {
   transition: opacity 220ms var(--ease-enter), border-color 180ms ease, background-color 180ms ease;
