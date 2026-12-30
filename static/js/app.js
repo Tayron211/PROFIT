@@ -76,6 +76,7 @@
     clientsSearch: '',
     coachChatOpen: false,
     chatListSearch: '',
+    anatomyTab: 'map', // 'map' | 'recovery'
     selectedExerciseId: null,
     workoutDraft: {},
     restTimer: { seconds: 0, interval: null },
@@ -1103,7 +1104,7 @@
       else if (state.tab === 'routines') container.innerHTML = renderRoutines();
       else if (state.tab === 'anatomy') container.innerHTML = renderAnatomyView();
       else if (state.tab === 'nutrition') container.innerHTML = renderNutritionView();
-      else if (state.tab === 'recovery') container.innerHTML = renderRecoveryView();
+      else if (state.tab === 'recovery') { state.anatomyTab = 'recovery'; container.innerHTML = renderAnatomyView(); }
       else if (state.tab === 'badges') container.innerHTML = renderBadgesView();
       else if (state.tab === 'cardio') container.innerHTML = renderCardioView();
       else if (state.tab === 'tools') container.innerHTML = renderToolsView();
@@ -1139,7 +1140,7 @@
         }
       } else if (state.tab === 'anatomy') container.innerHTML = renderAnatomyView();
       else if (state.tab === 'nutrition') container.innerHTML = renderNutritionView();
-      else if (state.tab === 'recovery') container.innerHTML = renderRecoveryView();
+      else if (state.tab === 'recovery') { state.anatomyTab = 'recovery'; container.innerHTML = renderAnatomyView(); }
       else if (state.tab === 'badges') container.innerHTML = renderBadgesView();
       else if (state.tab === 'cardio') container.innerHTML = renderCardioView();
       else if (state.tab === 'messages') container.innerHTML = renderMessagesView();
@@ -2319,6 +2320,7 @@
   }
 
   function renderAnatomyView() {
+    const activeTab = state.anatomyTab === 'recovery' ? 'recovery' : 'map';
     const activeMuscle = window.PROFIT_MUSCLES[state.selectedMuscle] || window.PROFIT_MUSCLES.chest;
     const related = state.db.exercises.filter(
       (ex) => ex.primary_muscles.includes(activeMuscle.id) || ex.secondary_muscles.includes(activeMuscle.id)
@@ -2327,16 +2329,20 @@
 
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
           <div>
-            <h1 class="page-title">Mapa anatómico del cuerpo humano</h1>
-            <p class="page-subtitle">14 grupos musculares y 89 regiones interactivas · Selecciona una zona para explorar sus ejercicios</p>
+            <h1 class="page-title">${activeTab === 'recovery' ? 'Recuperación activa' : 'Cuerpo y recuperación'}</h1>
+            <p class="page-subtitle">${activeTab === 'recovery' ? 'Protocolos guiados conectados a la carga de tus rutinas' : '14 grupos musculares interactivos y protocolos de recuperación activa'}</p>
           </div>
-          <button type="button" class="btn-glass-secondary" style="height:34px;font-size:12.5px;" data-jump-tab="recovery">
-            <i data-lucide="wind" style="width:15px;height:15px;"></i>Recuperación activa
-          </button>
+          <div class="ios-segmented w-100" id="anatomySeg" data-pos="${activeTab === 'recovery' ? '1' : '0'}" style="max-width:340px;height:40px;">
+            <span class="ios-seg-thumb"></span>
+            <button type="button" class="ios-seg-btn ${activeTab === 'map' ? 'active' : ''}" data-anatomy-tab="map">Mapa corporal</button>
+            <button type="button" class="ios-seg-btn ${activeTab === 'recovery' ? 'active' : ''}" data-anatomy-tab="recovery">Recuperación</button>
+          </div>
         </div>
 
+        <div id="anatomyTabContent" class="routines-animate">
+          ${activeTab === 'recovery' ? renderRecoveryView(true) : `
         <div class="row g-3">
           <div class="col-xl-7">
             <div class="glass-card p-3 p-md-4 h-100">
@@ -2389,6 +2395,8 @@
             <span class="quiet-chip font-mono-num">cm</span>
           </div>
           ${window.MyWorkouts.renderMeasurementsGrid(state.user.id)}
+        </div>
+        `}
         </div>
       </div>
     `;
@@ -2564,7 +2572,7 @@
     recordRecoverySession(state.user.id, title, dur);
     if (window.MyWorkouts?.burst) window.MyWorkouts.burst();
     showToast('Recuperación completada', `${title} registrada en tu progreso de hoy`);
-    if (state.tab === 'recovery') renderView();
+    if (state.tab === 'recovery' || (state.tab === 'anatomy' && state.anatomyTab === 'recovery')) renderView();
   }
 
   function updateActiveRecoveryDom() {
@@ -2600,7 +2608,7 @@
       updateActiveRecoveryDom();
     }, 1000);
     showToast('Sesión iniciada', `${title} · ${Math.round(activeRecovery.totalSec / 60)} min`);
-    if (state.tab === 'recovery') renderView();
+    if (state.tab === 'recovery' || (state.tab === 'anatomy' && state.anatomyTab === 'recovery')) renderView();
   }
 
   function getTodayBurnedKcal(userId) {
@@ -2792,8 +2800,8 @@
     `;
   }
 
-  // ---- GymMane: Recuperación activa (sesiones guiadas reales + registro diario persistente) ----
-  function renderRecoveryView() {
+  // ---- GymMane: Recuperación activa (integrada en Cuerpo + sesiones guiadas reales) ----
+  function renderRecoveryView(embedded = false) {
     const recToday = getTodayRecoveryCount(state.user.id);
     const recLog = getTodayRecoveryLog(state.user.id);
     const totalMinToday = Math.round(recLog.reduce((s, r) => s + (Number(r.duration_sec) || 0), 0) / 60);
@@ -2811,7 +2819,12 @@
     const activeElapsed = isRunning ? Math.max(0, activeRecovery.totalSec - activeRecovery.leftSec) : 0;
 
     return `
-      <div class="view-enter">
+      <div class="${embedded ? '' : 'view-enter'}">
+        ${embedded ? `
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mb-3">
+          <span class="quiet-chip quiet-chip-positive font-mono-num">${recToday} ${recToday === 1 ? 'sesión' : 'sesiones'} · ${totalMinToday} min hoy</span>
+        </div>
+        ` : `
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
           <div>
             <h1 class="page-title">Recuperación activa</h1>
@@ -2819,9 +2832,10 @@
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="quiet-chip quiet-chip-positive font-mono-num">${recToday} ${recToday === 1 ? 'sesión' : 'sesiones'} · ${totalMinToday} min hoy</span>
-            <button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-jump-tab="anatomy">Ver mapa corporal</button>
+            <button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-anatomy-tab="map">Ver mapa corporal</button>
           </div>
         </div>
+        `}
 
         ${isRunning ? `
         <div class="glass-card p-3 p-md-4 mb-3" id="activeRecoveryCard" style="border-color:var(--accent-border)!important;">
@@ -5030,6 +5044,24 @@
           }, 220);
         } else {
           window.GymMane.removeFood(state.user.id, uid);
+          renderView();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-anatomy-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.anatomyTab === 'recovery' ? 'recovery' : 'map';
+        if (state.anatomyTab === next && state.tab === 'anatomy') return;
+        state.anatomyTab = next;
+        const seg = document.getElementById('anatomySeg');
+        if (seg) seg.dataset.pos = next === 'recovery' ? '1' : '0';
+        document.querySelectorAll('[data-anatomy-tab]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.anatomyTab === next);
+        });
+        if (state.tab !== 'anatomy') {
+          navigateTo('anatomy');
+        } else {
           renderView();
         }
       });
