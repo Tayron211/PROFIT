@@ -448,14 +448,18 @@ window.ProfitAPI = (function () {
     return u;
   }
 
-  async function register({ name, email, username, password, goal, level }) {
+  async function register({ name, email, phone, username, password, goal, level }) {
     const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
     const cleanUser = String(username || cleanEmail.split('@')[0] || '').trim().toLowerCase();
+    if (cleanPhone.replace(/\D+/g, '').length < 9) {
+      throw new Error('Ingresa un número de celular válido');
+    }
     if (useRustBackend) {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email: cleanEmail, username: cleanUser, password, goal, level })
+        body: JSON.stringify({ name, email: cleanEmail, phone: cleanPhone, username: cleanUser, password, goal, level })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'No se pudo crear la cuenta');
@@ -473,7 +477,8 @@ window.ProfitAPI = (function () {
       email: cleanEmail,
       name: String(name || '').trim(),
       role: 'student',
-      phone: '',
+      coach_id: 'u-coach',
+      phone: cleanPhone,
       address: '',
       goal: goal || 'Tonificar y salud',
       level: level || 'Principiante',

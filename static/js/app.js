@@ -200,6 +200,10 @@
                 <input type="email" id="regEmail" class="form-control form-control-glass w-100" placeholder="maria@correo.com" autocomplete="email" required />
               </div>
               <div>
+                <label for="regPhone" class="section-label">Celular (WhatsApp)</label>
+                <input type="tel" id="regPhone" class="form-control form-control-glass w-100 font-mono-num" placeholder="+51 999 999 999" autocomplete="tel" required />
+              </div>
+              <div>
                 <label for="regPassword" class="section-label">Contraseña (mín. 6 caracteres)</label>
                 <div class="position-relative">
                   <input type="password" id="regPassword" class="form-control form-control-glass w-100 pe-5" placeholder="••••••••" minlength="6" autocomplete="new-password" required />
@@ -281,6 +285,7 @@
         const user = await window.ProfitAPI.register({
           name: document.getElementById('regName').value,
           email: document.getElementById('regEmail').value,
+          phone: document.getElementById('regPhone').value,
           password: document.getElementById('regPassword').value
         });
         state.user = user;

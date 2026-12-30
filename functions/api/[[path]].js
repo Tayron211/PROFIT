@@ -402,6 +402,8 @@ export async function onRequest(context) {
 
       const name = String(body.name || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
+      const phone = String(body.phone || '').trim().slice(0, 30);
+      const phoneDigits = phone.replace(/\D+/g, '');
       const rawUser = await buildAutoUsername(db, name, email);
       const password = String(body.password || '');
       const goal = String(body.goal || 'Tonificar y salud').trim().slice(0, 80);
@@ -409,6 +411,7 @@ export async function onRequest(context) {
 
       if (name.length < 2) return json({ error: 'Ingresa tu nombre completo' }, 400);
       if (!email || !email.includes('@')) return json({ error: 'Ingresa un correo válido' }, 400);
+      if (phoneDigits.length < 9) return json({ error: 'Ingresa un número de celular válido' }, 400);
       if (rawUser.length < 3) return json({ error: 'El usuario debe tener al menos 3 caracteres' }, 400);
       if (password.length < 6) return json({ error: 'La contraseña debe tener al menos 6 caracteres' }, 400);
 
@@ -426,10 +429,10 @@ export async function onRequest(context) {
 
       await db
         .prepare(
-          `INSERT INTO users (id, username, email, name, role, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'student', ?, ?, '', '', ?, ?, 0, '', ?, ?)`
+          `INSERT INTO users (id, username, email, name, role, coach_id, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'student', 'u-coach', ?, ?, ?, '', ?, ?, 0, '', ?, ?)`
         )
-        .bind(id, rawUser, email, name, hash, salt, goal, level, now, now)
+        .bind(id, rawUser, email, name, hash, salt, phone, goal, level, now, now)
         .run();
 
       const token = await createSession(db, id, 'student');
