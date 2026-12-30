@@ -697,6 +697,25 @@
     requestPushOnce();
     startLiveSync();
     checkAndCelebrateNewBadges(false);
+    // Precargar banners para evitar parpadeo o aparición brusca al cambiar de apartado
+    if (!window.__profitBannersPreloaded) {
+      window.__profitBannersPreloaded = true;
+      [
+        'assets/banners/banner_alerts.svg',
+        'assets/banners/banner_body.jpg',
+        'assets/banners/banner_cardio.svg',
+        'assets/banners/banner_chat.svg',
+        'assets/banners/banner_clients.svg',
+        'assets/banners/banner_music.svg',
+        'assets/banners/banner_nutrition.jpg',
+        'assets/banners/banner_progress.svg',
+        'assets/gymmane/img/banner_default.jpg'
+      ].forEach((src) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+      });
+    }
   }
 
   // Sidebar escritorio & Navbar inferior: SOLO entrenamiento y ejercicios (cero mezcla con administración)
