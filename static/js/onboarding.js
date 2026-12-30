@@ -124,6 +124,7 @@ window.ProfitOnboarding = (function () {
   }
 
   function open(user, onComplete, allExercises = []) {
+    if (!user || document.querySelector('.ob-overlay')) return;
     const existing = load(user.id) || {};
     let step = 0;
     let builtPlan = null;
@@ -144,7 +145,7 @@ window.ProfitOnboarding = (function () {
     const close = (result) => {
       overlay.classList.add('is-leaving');
       setTimeout(() => {
-        overlay.remove();
+        document.querySelectorAll('.ob-overlay').forEach((el) => el.remove());
         document.body.classList.remove('modal-open');
         if (onComplete) onComplete(result);
       }, 240);
