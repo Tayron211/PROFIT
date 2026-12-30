@@ -2319,39 +2319,11 @@
     `;
   }
 
-  function renderAnatomyView() {
-    const activeTab = state.anatomyTab === 'recovery' ? 'recovery' : 'map';
-    const activeMuscle = window.PROFIT_MUSCLES[state.selectedMuscle] || window.PROFIT_MUSCLES.chest;
+  function renderAnatomyDetailInner(activeMuscle) {
     const related = state.db.exercises.filter(
       (ex) => ex.primary_muscles.includes(activeMuscle.id) || ex.secondary_muscles.includes(activeMuscle.id)
     );
-    const list = Object.values(window.PROFIT_MUSCLES);
-
     return `
-      <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
-          <div>
-            <h1 class="page-title">${activeTab === 'recovery' ? 'Recuperación activa' : 'Cuerpo y recuperación'}</h1>
-            <p class="page-subtitle">${activeTab === 'recovery' ? 'Protocolos guiados conectados a la carga de tus rutinas' : '14 grupos musculares interactivos y protocolos de recuperación activa'}</p>
-          </div>
-          <div class="ios-segmented w-100" id="anatomySeg" data-pos="${activeTab === 'recovery' ? '1' : '0'}" style="max-width:340px;height:40px;">
-            <span class="ios-seg-thumb"></span>
-            <button type="button" class="ios-seg-btn ${activeTab === 'map' ? 'active' : ''}" data-anatomy-tab="map">Mapa corporal</button>
-            <button type="button" class="ios-seg-btn ${activeTab === 'recovery' ? 'active' : ''}" data-anatomy-tab="recovery">Recuperación</button>
-          </div>
-        </div>
-
-        <div id="anatomyTabContent" class="routines-animate">
-          ${activeTab === 'recovery' ? renderRecoveryView(true) : `
-        <div class="row g-3">
-          <div class="col-xl-7">
-            <div class="glass-card p-3 p-md-4 h-100">
-              ${window.ProfitAnatomy.render({ primary: [activeMuscle.id], selected: activeMuscle.id, large: true, side: state.anatomySide || 'front' })}
-            </div>
-          </div>
-
-          <div class="col-xl-5">
-            <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column">
               <span class="quiet-chip quiet-chip-accent align-self-start mb-2">Zona seleccionada</span>
               <h2 class="fs-3 fw-medium mb-2">${escapeHtml(activeMuscle.name)}</h2>
               <p class="text-secondary-c mb-3" style="font-size:14px;">${escapeHtml(activeMuscle.benefit)}</p>
@@ -2381,7 +2353,39 @@
                     )
                     .join('') || '<div class="text-muted-c">Sin ejercicios asociados</div>'
                 }
-              </div>
+              </div>`;
+  }
+
+  function renderAnatomyView() {
+    const activeTab = state.anatomyTab === 'recovery' ? 'recovery' : 'map';
+    const activeMuscle = window.PROFIT_MUSCLES[state.selectedMuscle] || window.PROFIT_MUSCLES.chest;
+
+    return `
+      <div class="view-enter">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+          <div>
+            <h1 class="page-title">${activeTab === 'recovery' ? 'Recuperación activa' : 'Cuerpo y recuperación'}</h1>
+            <p class="page-subtitle">${activeTab === 'recovery' ? 'Protocolos guiados conectados a la carga de tus rutinas' : '14 grupos musculares interactivos y protocolos de recuperación activa'}</p>
+          </div>
+          <div class="ios-segmented w-100" id="anatomySeg" data-pos="${activeTab === 'recovery' ? '1' : '0'}" style="max-width:340px;height:40px;">
+            <span class="ios-seg-thumb"></span>
+            <button type="button" class="ios-seg-btn ${activeTab === 'map' ? 'active' : ''}" data-anatomy-tab="map">Mapa corporal</button>
+            <button type="button" class="ios-seg-btn ${activeTab === 'recovery' ? 'active' : ''}" data-anatomy-tab="recovery">Recuperación</button>
+          </div>
+        </div>
+
+        <div id="anatomyTabContent">
+          ${activeTab === 'recovery' ? renderRecoveryView(true) : `
+        <div class="row g-3">
+          <div class="col-xl-7">
+            <div class="glass-card p-3 p-md-4 h-100" id="anatomyBodyMount">
+              ${window.ProfitAnatomy.render({ primary: [activeMuscle.id], selected: activeMuscle.id, large: true, side: state.anatomySide || 'front' })}
+            </div>
+          </div>
+
+          <div class="col-xl-5">
+            <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column" id="anatomyDetailMount">
+              ${renderAnatomyDetailInner(activeMuscle)}
             </div>
           </div>
         </div>
@@ -4618,20 +4622,63 @@
       el.addEventListener('click', () => openExerciseModal(el.dataset.openEx, el.dataset.openRt || null));
     });
 
-    document.querySelectorAll('[data-flip-anatomy]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.anatomySide = (state.anatomySide || 'front') === 'front' ? 'back' : 'front';
-        renderView();
-      });
-    });
+    const updateMuscleInPlace = (muscleId) => {
+      const activeMuscle = window.PROFIT_MUSCLES[muscleId];
+      if (!activeMuscle) return;
+      state.selectedMuscle = muscleId;
+      const bodyMount = document.getElementById('anatomyBodyMount');
+      if (bodyMount) {
+        const anatIds = new Set(activeMuscle.anatomical || []);
+        bodyMount.querySelectorAll('.bm-path').forEach((p) => {
+          const hit = anatIds.has(p.dataset.bmId);
+          p.classList.toggle('bm-selected', hit);
+          p.classList.toggle('bm-primary', false);
+          p.classList.toggle('bm-secondary', false);
+        });
+        bodyMount.querySelectorAll('.bm-callout').forEach((g) => {
+          const hit = g.dataset.muscle === muscleId;
+          g.classList.toggle('is-active', hit);
+          g.classList.toggle('is-selected', hit);
+        });
+      }
+      const detailMount = document.getElementById('anatomyDetailMount');
+      if (detailMount) {
+        detailMount.innerHTML = renderAnatomyDetailInner(activeMuscle);
+        detailMount.querySelectorAll('[data-open-ex]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.selectedExerciseId = b.dataset.openEx;
+            state.exModalMediaMode = null;
+            renderExerciseModalContent();
+            exerciseModal?.show();
+          });
+        });
+      }
+    };
 
-    document.querySelectorAll('[data-muscle], [data-muscle-pick]').forEach((el) => {
-      el.addEventListener('click', () => {
-        const id = el.dataset.muscle || el.dataset.musclePick;
-        if (id && window.PROFIT_MUSCLES[id]) {
-          state.selectedMuscle = id;
-          renderView();
+    const bodyMountEl = document.getElementById('anatomyBodyMount');
+    if (bodyMountEl && bodyMountEl.dataset.bound !== '1') {
+      bodyMountEl.dataset.bound = '1';
+      bodyMountEl.addEventListener('click', (e) => {
+        const flipBtn = e.target.closest('[data-flip-anatomy]');
+        if (flipBtn) {
+          state.anatomySide = (state.anatomySide || 'front') === 'front' ? 'back' : 'front';
+          const activeMuscle = window.PROFIT_MUSCLES[state.selectedMuscle] || window.PROFIT_MUSCLES.chest;
+          bodyMountEl.innerHTML = window.ProfitAnatomy.render({ primary: [activeMuscle.id], selected: activeMuscle.id, large: true, side: state.anatomySide });
+          if (window.lucide) window.lucide.createIcons();
+          return;
         }
+        const muscleEl = e.target.closest('[data-muscle]');
+        if (muscleEl) {
+          const id = muscleEl.dataset.muscle;
+          if (id && window.PROFIT_MUSCLES[id]) updateMuscleInPlace(id);
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-muscle-pick]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.musclePick;
+        if (id && window.PROFIT_MUSCLES[id]) updateMuscleInPlace(id);
       });
     });
 
