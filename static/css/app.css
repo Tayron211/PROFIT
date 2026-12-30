@@ -4399,8 +4399,7 @@ html.is-splash-active #welcomeMount {
 
 /* Smooth entrance transition when entering the Music player view */
 .music-view-enter {
-  animation: musicViewIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: musicViewIn 340ms var(--ease-enter) backwards;
 }
 
 .profit-signature {
@@ -5336,8 +5335,6 @@ img {
   width: 50px !important;
   height: 50px !important;
   border-radius: 14px !important;
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
 }
 .alert-ach-thumb svg {
   width: 42px !important;
@@ -5346,16 +5343,14 @@ img {
   display: block;
 }
 
-/* Legibilidad mejorada + look glass blur en Alertas */
+/* Legibilidad mejorada + glass limpio sin costuras GPU en Alertas */
 .alert-item-row {
   background: rgba(255, 255, 255, 0.045) !important;
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
-  border: 1px solid var(--glass-border-strong) !important;
+  border: 1px solid var(--glass-border) !important;
 }
 [data-theme="light"] .alert-item-row {
-  background: rgba(255, 255, 255, 0.78) !important;
-  border-color: rgba(16, 18, 24, 0.14) !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(15, 23, 42, 0.09) !important;
 }
 .alert-item-row .alert-row-title {
   font-size: 14.5px !important;
@@ -5378,20 +5373,23 @@ img {
   padding: 6px 13px !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
-  backdrop-filter: blur(12px) saturate(135%);
-  -webkit-backdrop-filter: blur(12px) saturate(135%);
 }
 [data-alert-type-bar] .panel-filter-count {
   font-size: 11.5px !important;
   opacity: 0.92 !important;
 }
 
-/* Acordeón suave al desplegar y plegar alertas */
+/* Acordeón suave al desplegar y plegar alertas (sin backdrop-filter interno ni costuras oscuras) */
+.alert-group-card {
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 18px;
+}
 .alert-accordion {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows 300ms var(--ease-move), opacity 220ms var(--ease-enter);
+  transition: grid-template-rows 280ms var(--ease-move), opacity 200ms var(--ease-enter);
 }
 .alert-accordion > .alert-accordion-inner {
   overflow: hidden;
