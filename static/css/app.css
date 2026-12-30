@@ -4983,3 +4983,38 @@ body.profit-scroll-lock {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }
+
+/* Pastilla flotante persistente de Recuperación activa */
+.rec-float-pill {
+  max-width: calc(100vw - 24px);
+  padding: 7px 10px 7px 12px;
+  gap: 8px;
+  animation: mwPillIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rec-fp-jump {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  cursor: pointer;
+}
+.rec-fp-title {
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec-fp-clock {
+  font-size: 13px;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.rec-fp-done {
+  color: var(--positive) !important;
+}

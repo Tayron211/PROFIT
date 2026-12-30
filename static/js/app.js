@@ -3128,6 +3128,66 @@
     return cycle === 0 ? 'Mantén la postura y relaja los hombros' : 'Cambia de lado o ajusta la tensión suavemente';
   }
 
+  function removeFloatingRecoveryPill() {
+    const pill = document.getElementById('recFloatingPill');
+    if (!pill) return;
+    pill.classList.add('is-leaving');
+    setTimeout(() => pill.remove(), 200);
+  }
+
+  function ensureFloatingRecoveryPill() {
+    if (!activeRecovery.interval && !activeRecovery.leftSec) {
+      removeFloatingRecoveryPill();
+      return;
+    }
+    let pill = document.getElementById('recFloatingPill');
+    if (!pill) {
+      pill = document.createElement('div');
+      pill.id = 'recFloatingPill';
+      pill.className = 'mw-rest-pill rec-float-pill';
+      pill.innerHTML = `
+        <button type="button" class="rec-fp-jump" id="recFpJump" aria-label="Ir a recuperación">
+          <span class="status-dot dot-accent" id="recFpDot"></span>
+          <span class="rec-fp-title" id="recFpTitle"></span>
+          <span class="font-mono-num fw-semibold rec-fp-clock" id="recFpClock">00:00</span>
+        </button>
+        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+          <button type="button" class="mw-pill-btn" id="recFpPause" aria-label="Pausar o reanudar">❚❚</button>
+          <button type="button" class="mw-pill-btn rec-fp-done" id="recFpDone" aria-label="Completar ahora">✓</button>
+          <button type="button" class="mw-pill-btn" id="recFpClose" aria-label="Cancelar sesión">×</button>
+        </div>`;
+      document.body.appendChild(pill);
+      pill.querySelector('#recFpJump')?.addEventListener('click', () => {
+        state.tab = 'anatomy';
+        state.anatomyTab = 'recovery';
+        history.replaceState(null, '', '#/cuerpo');
+        renderAppShell();
+      });
+      pill.querySelector('#recFpPause')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeRecovery.paused = !activeRecovery.paused;
+        updateActiveRecoveryDom();
+      });
+      pill.querySelector('#recFpDone')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        completeActiveRecovery();
+      });
+      pill.querySelector('#recFpClose')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stopRecoveryTimer();
+        if (state.tab === 'recovery' || (state.tab === 'anatomy' && state.anatomyTab === 'recovery')) renderView();
+      });
+    }
+    const titleEl = document.getElementById('recFpTitle');
+    const clockEl = document.getElementById('recFpClock');
+    const pauseEl = document.getElementById('recFpPause');
+    const dotEl = document.getElementById('recFpDot');
+    if (titleEl) titleEl.textContent = activeRecovery.title || 'Recuperación';
+    if (clockEl) clockEl.textContent = formatClock(activeRecovery.leftSec);
+    if (pauseEl) pauseEl.textContent = activeRecovery.paused ? '▶' : '❚❚';
+    if (dotEl) dotEl.style.opacity = activeRecovery.paused ? '0.4' : '1';
+  }
+
   function stopRecoveryTimer() {
     if (activeRecovery.interval) {
       clearInterval(activeRecovery.interval);
@@ -3137,6 +3197,7 @@
     activeRecovery.totalSec = 0;
     activeRecovery.leftSec = 0;
     activeRecovery.paused = false;
+    removeFloatingRecoveryPill();
   }
 
   function completeActiveRecovery() {
@@ -3168,6 +3229,7 @@
       cue.textContent = activeRecovery.paused ? 'Sesión en pausa' : recoveryCue(activeRecovery.title, elapsed);
     }
     if (pauseBtn) pauseBtn.textContent = activeRecovery.paused ? 'Reanudar' : 'Pausar';
+    ensureFloatingRecoveryPill();
   }
 
   function startRecoverySession(title, sec) {
@@ -3185,6 +3247,7 @@
       }
       updateActiveRecoveryDom();
     }, 1000);
+    ensureFloatingRecoveryPill();
     showToast('Sesión iniciada', `${title} · ${Math.round(activeRecovery.totalSec / 60)} min`);
     if (state.tab === 'recovery' || (state.tab === 'anatomy' && state.anatomyTab === 'recovery')) renderView();
   }
