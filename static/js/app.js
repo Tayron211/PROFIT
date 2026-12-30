@@ -2055,27 +2055,105 @@
           window.location.hash = '#/chat';
           renderAppShell();
         } else if (act === 'goals') {
-          const kStr = prompt(`Meta diaria de calorías (kcal) para ${student.name}:`, String(summary.goal_kcal || 2200));
-          if (kStr === null) return;
-          const pStr = prompt(`Meta diaria de proteína (g) para ${student.name}:`, String(summary.goal_protein_g || 140));
-          if (pStr === null) return;
-          try {
-            const saved = await window.ProfitAPI.setStudentNutritionGoals(student.id, {
-              goal_kcal: Number(kStr),
-              goal_protein_g: Number(pStr)
-            });
-            const idx = (state.db.nutrition_today || []).findIndex((x) => x.user_id === student.id);
-            if (idx >= 0) state.db.nutrition_today[idx] = { ...state.db.nutrition_today[idx], ...saved };
-            else state.db.nutrition_today.push(saved);
-            showToast('Metas actualizadas', `${student.name}: ${saved.goal_kcal} kcal · ${saved.goal_protein_g}g proteína`, 'positive');
+          openNutritionGoalModal(student.id, student.name, summary.goal_kcal || 2200, summary.goal_protein_g || 140, () => {
             openStudent360Modal(student.id, 'nutricion');
             if (state.tab === 'panel') renderView();
-          } catch (err) {
-            showToast('Error', err.message || 'No se pudo actualizar', 'warning');
-          }
+          });
         }
       });
     });
+  }
+
+  let nutGoalModalEl = null;
+  let nutGoalModalInst = null;
+  let nutGoalCallback = null;
+  let nutGoalStudentId = '';
+  let nutGoalStudentName = '';
+
+  function openNutritionGoalModal(studentId, name, curK, curP, onSaved = null) {
+    nutGoalStudentId = studentId;
+    nutGoalStudentName = name || 'Alumno';
+    nutGoalCallback = onSaved;
+    if (!nutGoalModalEl) {
+      const el = document.createElement('div');
+      el.className = 'modal fade modal-glass';
+      el.id = 'nutGoalModal';
+      el.tabIndex = -1;
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = `
+        <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+          <form class="modal-content" id="nutGoalForm">
+            <div class="modal-header border-bottom" style="border-color:var(--glass-border)!important;">
+              <div class="min-w-0">
+                <h5 class="modal-title fw-semibold m-0" style="font-size:15.5px;">Metas nutricionales</h5>
+                <div class="text-muted-c text-truncate" id="nutGoalSub" style="font-size:12px;"></div>
+              </div>
+              <button type="button" class="modal-close-btn flex-shrink-0" data-bs-dismiss="modal" aria-label="Cerrar">
+                <i data-lucide="x" style="width:16px;height:16px;"></i>
+              </button>
+            </div>
+            <div class="modal-body p-3 p-md-4 d-flex flex-column gap-3">
+              <div class="d-flex flex-wrap gap-1">
+                <button type="button" class="quiet-chip border-0" style="cursor:pointer;font-size:11px;" data-nut-preset="1800|140">Déficit · 1800</button>
+                <button type="button" class="quiet-chip border-0" style="cursor:pointer;font-size:11px;" data-nut-preset="2200|150">Mantenimiento · 2200</button>
+                <button type="button" class="quiet-chip border-0" style="cursor:pointer;font-size:11px;" data-nut-preset="2800|170">Volumen · 2800</button>
+              </div>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="section-label mb-1" for="nutGoalKcalInput">Calorías / día (kcal)</label>
+                  <input type="number" id="nutGoalKcalInput" class="form-control form-control-glass font-mono-num" min="800" max="8000" step="50" required />
+                </div>
+                <div class="col-6">
+                  <label class="section-label mb-1" for="nutGoalProtInput">Proteína / día (g)</label>
+                  <input type="number" id="nutGoalProtInput" class="form-control form-control-glass font-mono-num" min="30" max="400" step="5" required />
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer border-top" style="border-color:var(--glass-border)!important;">
+              <button type="button" class="btn-glass-secondary" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn-glass-accent px-3">Guardar metas</button>
+            </div>
+          </form>
+        </div>`;
+      document.body.appendChild(el);
+      nutGoalModalEl = el;
+      if (window.lucide) window.lucide.createIcons({ nodes: [el] });
+      if (window.bootstrap?.Modal) nutGoalModalInst = new window.bootstrap.Modal(el);
+      el.querySelectorAll('[data-nut-preset]').forEach((pb) => {
+        pb.addEventListener('click', () => {
+          const [k, p] = pb.dataset.nutPreset.split('|');
+          const ki = document.getElementById('nutGoalKcalInput');
+          const pi = document.getElementById('nutGoalProtInput');
+          if (ki) ki.value = k;
+          if (pi) pi.value = p;
+        });
+      });
+      el.querySelector('#nutGoalForm')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const goal_kcal = Math.max(800, Math.min(8000, Math.round(Number(document.getElementById('nutGoalKcalInput')?.value) || 2200)));
+        const goal_protein_g = Math.max(30, Math.min(400, Math.round(Number(document.getElementById('nutGoalProtInput')?.value) || 140)));
+        try {
+          const saved = await window.ProfitAPI.setStudentNutritionGoals(nutGoalStudentId, { goal_kcal, goal_protein_g });
+          const idx = (state.db.nutrition_today || []).findIndex((x) => x.user_id === nutGoalStudentId);
+          if (idx >= 0) state.db.nutrition_today[idx] = { ...state.db.nutrition_today[idx], ...saved };
+          else state.db.nutrition_today.push(saved);
+          showToast('Metas actualizadas', `${nutGoalStudentName} · ${goal_kcal} kcal · ${goal_protein_g} g prot`, 'positive');
+          nutGoalModalInst?.hide();
+          if (typeof nutGoalCallback === 'function') nutGoalCallback(saved);
+          else renderView();
+        } catch (err) {
+          showToast('Error', err.message || 'No se pudo actualizar la meta', 'warning');
+        }
+      });
+    }
+    const sub = document.getElementById('nutGoalSub');
+    const ki = document.getElementById('nutGoalKcalInput');
+    const pi = document.getElementById('nutGoalProtInput');
+    if (sub) sub.textContent = nutGoalStudentName;
+    if (ki) ki.value = String(Math.round(Number(curK) || 2200));
+    if (pi) pi.value = String(Math.round(Number(curP) || 140));
+    nutGoalModalInst?.show();
+    setTimeout(() => ki?.focus(), 200);
   }
 
   async function openStudent360Modal(studentId, initialTab = 'resumen') {
@@ -5900,27 +5978,13 @@
     }
 
     document.querySelectorAll('[data-edit-nut-goal]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const sid = btn.dataset.editNutGoal;
-        const name = btn.dataset.nutName || 'Alumno';
-        const curK = btn.dataset.nutK || '2200';
-        const curP = btn.dataset.nutP || '140';
-        const kRaw = window.prompt(`Meta diaria de calorías (kcal) para ${name}:`, curK);
-        if (kRaw === null) return;
-        const pRaw = window.prompt(`Meta diaria de proteína (g) para ${name}:`, curP);
-        if (pRaw === null) return;
-        const goal_kcal = Math.max(800, Math.round(Number(kRaw) || 2200));
-        const goal_protein_g = Math.max(30, Math.round(Number(pRaw) || 140));
-        try {
-          const saved = await window.ProfitAPI.setStudentNutritionGoals(sid, { goal_kcal, goal_protein_g });
-          const idx = (state.db.nutrition_today || []).findIndex((x) => x.user_id === sid);
-          if (idx >= 0) state.db.nutrition_today[idx] = { ...state.db.nutrition_today[idx], ...saved };
-          else state.db.nutrition_today.push(saved);
-          showToast('Meta actualizada', `${name} · ${goal_kcal} kcal · ${goal_protein_g} g prot`);
-          renderView();
-        } catch (err) {
-          showToast('Error', err.message, true);
-        }
+      btn.addEventListener('click', () => {
+        openNutritionGoalModal(
+          btn.dataset.editNutGoal,
+          btn.dataset.nutName || 'Alumno',
+          btn.dataset.nutK || 2200,
+          btn.dataset.nutP || 140
+        );
       });
     });
 
