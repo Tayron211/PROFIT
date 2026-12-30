@@ -360,20 +360,20 @@
       } else if ('Notification' in window && Notification.permission === 'granted') {
         new Notification(title, { body, icon: 'assets/profit-192.png', tag: `profit-${Date.now()}` });
       }
-    } catch (_) {}
+    } catch (_) { }
     try {
       const a = new Audio('assets/audio/rest_over.wav');
       a.volume = 0.45;
-      a.play().catch(() => {});
-    } catch (_) {}
+      a.play().catch(() => { });
+    } catch (_) { }
   }
 
   function requestPushOnce() {
     try {
       if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {});
+        Notification.requestPermission().catch(() => { });
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   function stopLiveSync() {
@@ -479,7 +479,7 @@
           }
           syncUnreadBadgesInPlace();
         }
-      } catch (_) {}
+      } catch (_) { }
     }, 3000);
   }
 
@@ -496,7 +496,7 @@
         const tok = localStorage.getItem('profit_session_token_v6') || '';
         window.ProfitAndroid.setAuthToken(tok);
       }
-    } catch (_) {}
+    } catch (_) { }
     state.db = {
       users: data.users || [],
       exercises: data.exercises || [],
@@ -555,7 +555,7 @@
       if (window.ProfitAndroid && typeof window.ProfitAndroid.setSystemBarTheme === 'function') {
         window.ProfitAndroid.setSystemBarTheme(t);
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   function primaryMobileItems() {
@@ -686,21 +686,20 @@
           <span>Mi perfil</span>
         </button>
         ${extraItems
-          .map(
-            (it) => `
+        .map(
+          (it) => `
           <button type="button" class="profile-pop-item ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
             <i data-lucide="${it.icon}"></i>
             <span>${it.label}</span>
             ${it.badge ? `<span class="count-pill">${it.badge}</span>` : ''}
           </button>
         `
-          )
-          .join('')}
+        )
+        .join('')}
         <div class="border-top mt-1 pt-1" style="border-color:var(--glass-border)!important;">
-          ${
-            (typeof window.ProfitAndroid !== 'undefined' || /PROFIT-Android-APK/i.test(navigator.userAgent || ''))
-              ? ''
-              : `<div class="d-grid gap-1 mb-1 apk-hide-install" style="grid-template-columns:1fr 1fr;">
+          ${(typeof window.ProfitAndroid !== 'undefined' || /PROFIT-Android-APK/i.test(navigator.userAgent || ''))
+        ? ''
+        : `<div class="d-grid gap-1 mb-1 apk-hide-install" style="grid-template-columns:1fr 1fr;">
             <a href="https://profit-pe.pages.dev/downloads/PROFIT.apk" download="PROFIT.apk" class="profile-pop-item justify-content-center text-decoration-none m-0 px-2" style="font-size:12.5px;height:34px;background:var(--glass-raised);" id="downloadApkBtn">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="flex-shrink:0;color:#3ddc84;" aria-hidden="true"><path d="M17.523 15.341a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm-11.046 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.138 8.95C15.616 8.257 13.868 7.87 12 7.87s-3.616.387-5.138 1.08L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.343-4.103-2.688-7.575-6.118-9.44z"/></svg>
               <span>Android</span>
@@ -710,7 +709,7 @@
               <span>iOS</span>
             </button>
           </div>`
-          }
+      }
           <div class="profile-pop-item justify-content-between" style="cursor:default;">
             <span class="d-inline-flex align-items-center gap-2">
               <i data-lucide="${isLight ? 'sun' : 'moon'}"></i>
@@ -737,16 +736,16 @@
       <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Navegación principal">
         <span class="nav-pill-slider" id="navPillSlider"></span>
         ${mobileItems
-          .map(
-            (it) => `
+        .map(
+          (it) => `
           <button type="button" class="mobile-nav-btn ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
             ${it.badge ? '<span class="mobile-dot-badge"></span>' : ''}
             <i data-lucide="${it.icon}"></i>
             <span>${it.label}</span>
           </button>
         `
-          )
-          .join('')}
+        )
+        .join('')}
       </nav>
     `;
 
@@ -909,7 +908,7 @@
         state.cardioAccumulatedMs = Number(saved.accumulatedMs || 0);
         state.cardioMode = saved.mode || 'Exterior';
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   function getCardioElapsedMs() {
@@ -932,7 +931,7 @@
         tag: 'profit-cardio-active',
         silent: true
       });
-    } catch (_) {}
+    } catch (_) { }
   }
 
   function syncMiniCardioPill() {
@@ -1006,7 +1005,7 @@
       }
     } else {
       if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {});
+        Notification.requestPermission().catch(() => { });
       }
       state.cardioStartEpoch = Date.now();
       state.cardioRunning = true;
@@ -1017,59 +1016,59 @@
   }
 
   function applyPersonalPlan(res) {
-      if (!res || !res.plan) return;
-      if (res.envFilter) state.envFilter = res.envFilter;
-      const rtId = `rt-personal-${state.user.id}`;
-      const newRt = {
-        id: rtId,
-        title: res.plan.title,
-        focus: res.plan.focus,
-        home: !!res.plan.home,
-        duration_min: res.plan.duration_min,
-        difficulty: res.plan.difficulty,
-        description: res.plan.description,
-        target_muscles: res.plan.target_muscles || [],
-        benefits: res.plan.benefits || [],
-        exercises: res.plan.exercises || [],
-        created_by: state.user.id
+    if (!res || !res.plan) return;
+    if (res.envFilter) state.envFilter = res.envFilter;
+    const rtId = `rt-personal-${state.user.id}`;
+    const newRt = {
+      id: rtId,
+      title: res.plan.title,
+      focus: res.plan.focus,
+      home: !!res.plan.home,
+      duration_min: res.plan.duration_min,
+      difficulty: res.plan.difficulty,
+      description: res.plan.description,
+      target_muscles: res.plan.target_muscles || [],
+      benefits: res.plan.benefits || [],
+      exercises: res.plan.exercises || [],
+      created_by: state.user.id
+    };
+    const existingIdx = state.db.routines.findIndex((r) => r.id === rtId);
+    if (existingIdx >= 0) state.db.routines[existingIdx] = newRt;
+    else state.db.routines.unshift(newRt);
+
+    // Si es alumno, dejar su nueva rutina personalizada como activa para hoy
+    if (state.user.role === 'student') {
+      const asgId = `asg-personal-${state.user.id}`;
+      const today = getTodayKey();
+      const newAsg = {
+        id: asgId,
+        student_id: state.user.id,
+        student_name: state.user.name,
+        routine_id: rtId,
+        routine_title: newRt.title,
+        assigned_date: today,
+        coach_note: newRt.description,
+        status: 'pending',
+        progress_pct: 0,
+        completed_at: null
       };
-      const existingIdx = state.db.routines.findIndex((r) => r.id === rtId);
-      if (existingIdx >= 0) state.db.routines[existingIdx] = newRt;
-      else state.db.routines.unshift(newRt);
-
-      // Si es alumno, dejar su nueva rutina personalizada como activa para hoy
-      if (state.user.role === 'student') {
-        const asgId = `asg-personal-${state.user.id}`;
-        const today = getTodayKey();
-        const newAsg = {
-          id: asgId,
-          student_id: state.user.id,
-          student_name: state.user.name,
-          routine_id: rtId,
-          routine_title: newRt.title,
-          assigned_date: today,
-          coach_note: newRt.description,
-          status: 'pending',
-          progress_pct: 0,
-          completed_at: null
-        };
-        const aIdx = state.db.assignments.findIndex((a) => a.id === asgId);
-        if (aIdx >= 0) state.db.assignments[aIdx] = newAsg;
-        else state.db.assignments.unshift(newAsg);
-      }
-
-      try {
-        const raw = localStorage.getItem('profit_gym_rbac_v7');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          parsed.routines = state.db.routines;
-          parsed.assignments = state.db.assignments;
-          localStorage.setItem('profit_gym_rbac_v7', JSON.stringify(parsed));
-        }
-      } catch (_) {}
-
-      showToast('Plan creado', `${newRt.title} · ${newRt.exercises.length} ejercicios`);
+      const aIdx = state.db.assignments.findIndex((a) => a.id === asgId);
+      if (aIdx >= 0) state.db.assignments[aIdx] = newAsg;
+      else state.db.assignments.unshift(newAsg);
     }
+
+    try {
+      const raw = localStorage.getItem('profit_gym_rbac_v7');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        parsed.routines = state.db.routines;
+        parsed.assignments = state.db.assignments;
+        localStorage.setItem('profit_gym_rbac_v7', JSON.stringify(parsed));
+      }
+    } catch (_) { }
+
+    showToast('Plan creado', `${newRt.title} · ${newRt.exercises.length} ejercicios`);
+  }
   window.__profitApplyPlan = applyPersonalPlan;
 
   // Aplicar metas y filtro guardados del cuestionario inicial; abrirlo si es la primera vez
@@ -1252,24 +1251,22 @@
               </div>
             </td>
             <td data-label="Estado" class="text-end text-nowrap">
-              ${
-                a.status === 'completed'
-                  ? `<span class="quiet-chip quiet-chip-positive"><span class="status-dot dot-positive"></span>Lista${a.completed_at ? ` · ${escapeHtml(formatShortDateTime(a.completed_at))}` : ''}</span>`
-                  : `<span class="quiet-chip quiet-chip-warning"><span class="status-dot dot-warning"></span>Pendiente</span>`
-              }
+              ${a.status === 'completed'
+            ? `<span class="quiet-chip quiet-chip-positive"><span class="status-dot dot-positive"></span>Lista${a.completed_at ? ` · ${escapeHtml(formatShortDateTime(a.completed_at))}` : ''}</span>`
+            : `<span class="quiet-chip quiet-chip-warning"><span class="status-dot dot-warning"></span>Pendiente</span>`
+          }
             </td>
             <td class="panel-cell-actions text-end text-nowrap">
               <div class="d-inline-flex align-items-center gap-1">
-                ${
-                  a.student_id
-                    ? `<button type="button" class="panel-row-action" data-panel-chat="${escapeHtml(a.student_id)}" aria-label="Abrir chat con ${escapeHtml(studentName)}">
+                ${a.student_id
+            ? `<button type="button" class="panel-row-action" data-panel-chat="${escapeHtml(a.student_id)}" aria-label="Abrir chat con ${escapeHtml(studentName)}">
                         <i data-lucide="message-square" style="width:14px;height:14px;"></i>
                       </button>
                       <button type="button" class="panel-row-action" data-quick-assign="${escapeHtml(a.student_id)}" aria-label="Asignar nueva rutina a ${escapeHtml(studentName)}">
                         <i data-lucide="send" style="width:14px;height:14px;"></i>
                       </button>`
-                    : ''
-                }
+            : ''
+          }
               </div>
             </td>
           </tr>
@@ -1405,46 +1402,42 @@
               ${sub ? `${escapeHtml(formatShortDateOnly(sub.paid_date || sub.start_date))}` : '<span class="text-muted-c">—</span>'}
             </td>
             <td data-label="Vencimiento" class="text-nowrap">
-              ${
-                sub
-                  ? `<div class="font-mono-num" style="font-size:12.5px;">${escapeHtml(formatShortDateOnly(sub.end_date))}</div>
+              ${sub
+            ? `<div class="font-mono-num" style="font-size:12.5px;">${escapeHtml(formatShortDateOnly(sub.end_date))}</div>
                      <div class="text-muted-c" style="font-size:11px;">${escapeHtml(info.text)}</div>`
-                  : '<span class="text-muted-c">—</span>'
-              }
+            : '<span class="text-muted-c">—</span>'
+          }
             </td>
             <td data-label="Estado" class="text-nowrap">
               <div class="d-flex flex-column align-items-start gap-1">
                 <span class="quiet-chip ${info.chipClass}">
                   ${info.dotClass ? `<span class="status-dot ${info.dotClass}"></span>` : ''}${escapeHtml(info.label)}
                 </span>
-                ${
-                  sub
-                    ? `<div class="d-inline-flex gap-1">
+                ${sub
+            ? `<div class="d-inline-flex gap-1">
                          <span class="sub-remind-chip ${sent10 ? 'is-sent' : ''}">10d ${sent10 ? '✓' : '·'}</span>
                          <span class="sub-remind-chip ${sent3 ? 'is-sent' : ''}">3d ${sent3 ? '✓' : '·'}</span>
                        </div>`
-                    : ''
-                }
+            : ''
+          }
               </div>
             </td>
             <td class="panel-cell-actions text-end text-nowrap">
               <div class="d-inline-flex align-items-center gap-1">
-                ${
-                  sub
-                    ? `<button type="button" class="sub-row-btn" data-sub-renew="${escapeHtml(student.id)}">
+                ${sub
+            ? `<button type="button" class="sub-row-btn" data-sub-renew="${escapeHtml(student.id)}">
                          <i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>Renovar
                        </button>
-                       ${
-                         waRemindUrl
-                           ? `<a href="${waRemindUrl}" target="_blank" rel="noopener" class="panel-row-action sub-wa-btn" aria-label="Recordar por WhatsApp a ${escapeHtml(student.name)}">
+                       ${waRemindUrl
+              ? `<a href="${waRemindUrl}" target="_blank" rel="noopener" class="panel-row-action sub-wa-btn" aria-label="Recordar por WhatsApp a ${escapeHtml(student.name)}">
                                 <i data-lucide="message-circle" style="width:14px;height:14px;"></i>
                               </a>`
-                           : `<button type="button" class="panel-row-action sub-wa-btn" data-sub-wa-missing="${escapeHtml(student.name)}" aria-label="Recordar por WhatsApp a ${escapeHtml(student.name)}">
+              : `<button type="button" class="panel-row-action sub-wa-btn" data-sub-wa-missing="${escapeHtml(student.name)}" aria-label="Recordar por WhatsApp a ${escapeHtml(student.name)}">
                                 <i data-lucide="message-circle" style="width:14px;height:14px;"></i>
                               </button>`
-                       }`
-                    : ''
-                }
+            }`
+            : ''
+          }
                 <button type="button" class="panel-row-action" data-sub-edit="${escapeHtml(student.id)}" aria-label="${sub ? 'Editar' : 'Matricular'} a ${escapeHtml(student.name)}">
                   <i data-lucide="${sub ? 'pencil' : 'calendar-plus'}" style="width:14px;height:14px;"></i>
                 </button>
@@ -1487,13 +1480,12 @@
             <div class="text-muted-c" style="font-size:11.5px;">Titular: ${escapeHtml(coach?.name || 'Tu entrenador')}</div>
             <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
               <span class="font-mono-num fw-semibold" style="font-size:17px;" id="yapeNumberDisplay">${escapeHtml(yapeDisplay)}</span>
-              ${
-                rawPhone
-                  ? `<button type="button" class="sub-row-btn" id="copyYapeBtn" data-yape-num="${escapeHtml(rawPhone)}">
+              ${rawPhone
+        ? `<button type="button" class="sub-row-btn" id="copyYapeBtn" data-yape-num="${escapeHtml(rawPhone)}">
                        <i data-lucide="copy" style="width:13px;height:13px;"></i>Copiar
                      </button>`
-                  : ''
-              }
+        : ''
+      }
             </div>
           </div>
 
@@ -1505,13 +1497,12 @@
               <button type="button" class="btn-glass-secondary flex-grow-1 justify-content-center" data-inline-tab="messages">
                 <i data-lucide="message-square" style="width:15px;height:15px;"></i>Enviar comprobante
               </button>
-              ${
-                waLink
-                  ? `<a href="${waLink}" target="_blank" rel="noopener" class="btn-glass-secondary flex-grow-1 justify-content-center text-decoration-none">
+              ${waLink
+        ? `<a href="${waLink}" target="_blank" rel="noopener" class="btn-glass-secondary flex-grow-1 justify-content-center text-decoration-none">
                        <i data-lucide="external-link" style="width:15px;height:15px;"></i>WhatsApp
                      </a>`
-                  : ''
-              }
+        : ''
+      }
             </div>
           </div>
           <div class="text-muted-c mt-3" style="font-size:11.5px;">
@@ -1550,14 +1541,14 @@
         </div>
         <div class="d-flex flex-wrap gap-1 mb-3">
           ${filters
-            .map(
-              (f) => `
+        .map(
+          (f) => `
             <button type="button" class="panel-filter-pill ${state.subFilter === f.key ? 'is-active' : ''}" data-sub-filter="${f.key}">
               <span>${f.label}</span>
               <span class="panel-filter-count font-mono-num">${f.count}</span>
             </button>`
-            )
-            .join('')}
+        )
+        .join('')}
         </div>
         <div class="table-responsive">
           <table class="glass-table align-middle panel-responsive-table">
@@ -1683,13 +1674,12 @@
               <p class="page-subtitle">${isAdminRole() ? 'Administra alumnos, rutinas, privilegios y cobranza en tiempo real' : 'Asigna rutinas y sigue el progreso de tus alumnos asignados'}</p>
             </div>
             <div class="d-flex gap-2">
-              ${
-                isAdminRole()
-                  ? `<button type="button" class="btn-glass-secondary" id="openClientModalBtn">
+              ${isAdminRole()
+        ? `<button type="button" class="btn-glass-secondary" id="openClientModalBtn">
                        <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
                      </button>`
-                  : ''
-              }
+        : ''
+      }
               <button type="button" class="btn-glass-accent" id="openAssignModalBtn">
                 <i data-lucide="send" style="width:15px;height:15px;"></i>Asignar rutina
               </button>
@@ -1752,15 +1742,15 @@
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div class="d-flex flex-wrap gap-1" role="tablist" aria-label="Filtrar rutinas">
                   ${filterBtns
-                    .map(
-                      (f) => `
+        .map(
+          (f) => `
                     <button type="button" class="panel-filter-pill ${state.panelFilter === f.key ? 'is-active' : ''}" data-panel-filter="${f.key}">
                       <span>${f.label}</span>
                       <span class="panel-filter-count font-mono-num">${f.count}</span>
                     </button>
                   `
-                    )
-                    .join('')}
+        )
+        .join('')}
                 </div>
                 <div class="position-relative panel-search-wrap">
                   <i data-lucide="search" class="panel-search-icon"></i>
@@ -1792,22 +1782,20 @@
               <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
                 <h2 class="fs-6 fw-medium m-0">Alertas recientes</h2>
                 <div class="d-flex align-items-center gap-2">
-                  ${
-                    unread
-                      ? `<button type="button" class="btn btn-link p-0 text-decoration-none text-muted-c" style="font-size:12px;" id="panelMarkAllReadBtn">Marcar todas</button>`
-                      : ''
-                  }
+                  ${unread
+        ? `<button type="button" class="btn btn-link p-0 text-decoration-none text-muted-c" style="font-size:12px;" id="panelMarkAllReadBtn">Marcar todas</button>`
+        : ''
+      }
                   <button type="button" class="btn btn-link p-0 text-decoration-none" style="font-size:12px;color:var(--accent-text);" id="panelViewAllAlertsBtn">Ver todas</button>
                 </div>
               </div>
               <div class="d-flex flex-column gap-2">
-                ${
-                  state.db.notifications
-                    .slice(0, 5)
-                    .map((n) => {
-                      const cleanNote = String(n.body || '').trim();
-                      const showNote = cleanNote && !/^sesi[óo]n finalizada correctamente\.?$/i.test(cleanNote);
-                      return `
+                ${state.db.notifications
+        .slice(0, 5)
+        .map((n) => {
+          const cleanNote = String(n.body || '').trim();
+          const showNote = cleanNote && !/^sesi[óo]n finalizada correctamente\.?$/i.test(cleanNote);
+          return `
                     <button type="button" class="glass-subcard panel-alert-btn p-3 w-100 text-start ${!n.read ? 'is-unread' : ''}" data-panel-alert-id="${escapeHtml(n.id)}">
                       <div class="d-flex align-items-center justify-content-between gap-2">
                         <span class="fw-medium d-inline-flex align-items-center gap-2 text-truncate" style="font-size:13px;">
@@ -1818,9 +1806,9 @@
                       ${showNote ? `<div class="text-secondary-c mt-1 text-truncate" style="font-size:12px;">${escapeHtml(cleanNote)}</div>` : ''}
                       ${n.summary ? `<div class="text-muted-c font-mono-num mt-1" style="font-size:11px;">${escapeHtml(n.summary)}</div>` : ''}
                     </button>`;
-                    })
-                    .join('') || '<div class="text-muted-c text-center py-4">Sin alertas recientes</div>'
-                }
+        })
+        .join('') || '<div class="text-muted-c text-center py-4">Sin alertas recientes</div>'
+      }
               </div>
             </div>
           </div>
@@ -1928,34 +1916,31 @@
                 </div>
                 <span class="quiet-chip ${isHead ? 'quiet-chip-accent' : ''}">${isHead ? 'Admin' : 'Asistente'}</span>
               </div>
-              ${
-                c.phone
-                  ? `<a href="${waUrl(c.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
+              ${c.phone
+              ? `<a href="${waUrl(c.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
                       <i data-lucide="message-circle" style="width:13px;height:13px;"></i>
                       <span class="font-mono-num">${escapeHtml(c.phone)}</span>
                     </a>`
-                  : ''
-              }
+              : ''
+            }
               <div class="text-muted-c mb-2" style="font-size:12px;">
                 ${assigned.length} ${assigned.length === 1 ? 'alumno asignado' : 'alumnos asignados'}
               </div>
               <div class="d-flex flex-wrap gap-1 mb-3">
-                ${
-                  assigned.length
-                    ? assigned.map((s) => `<span class="quiet-chip" style="font-size:11px;">${escapeHtml(s.name)}</span>`).join('')
-                    : '<span class="text-muted-c" style="font-size:12px;">Sin alumnos asignados</span>'
-                }
+                ${assigned.length
+              ? assigned.map((s) => `<span class="quiet-chip" style="font-size:11px;">${escapeHtml(s.name)}</span>`).join('')
+              : '<span class="text-muted-c" style="font-size:12px;">Sin alumnos asignados</span>'
+            }
               </div>
               <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
                 <span class="text-muted-c" style="font-size:11.5px;">${isHead ? 'Acceso total y cobranza' : 'Solo rutinas asignadas'}</span>
                 <div class="d-flex gap-1">
-                  ${
-                    !isHead
-                      ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${escapeHtml(c.id)}" aria-label="Privilegios de ${escapeHtml(c.name)}">
+                  ${!isHead
+              ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${escapeHtml(c.id)}" aria-label="Privilegios de ${escapeHtml(c.name)}">
                            <i data-lucide="shield" style="width:14px;height:14px;"></i>
                          </button>`
-                      : ''
-                  }
+              : ''
+            }
                   <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${escapeHtml(c.id)}" aria-label="Editar ${escapeHtml(c.name)}">
                     <i data-lucide="pencil" style="width:14px;height:14px;"></i>
                   </button>
@@ -2004,24 +1989,21 @@
               <span class="quiet-chip">${escapeHtml(s.level)}</span>
             </div>
             <div class="text-secondary-c mb-2" style="font-size:13px;">${escapeHtml(s.goal)}</div>
-            ${
-              admin && assignedCoach
-                ? `<div class="text-muted-c mb-2 d-flex align-items-center gap-1" style="font-size:11.5px;"><i data-lucide="user-check" style="width:12px;height:12px;color:var(--accent-text);"></i><span>${escapeHtml(coachDisplayName(assignedCoach))}</span></div>`
-                : ''
-            }
-            ${
-              s.phone
-                ? `<a href="${waUrl(s.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
+            ${admin && assignedCoach
+            ? `<div class="text-muted-c mb-2 d-flex align-items-center gap-1" style="font-size:11.5px;"><i data-lucide="user-check" style="width:12px;height:12px;color:var(--accent-text);"></i><span>${escapeHtml(coachDisplayName(assignedCoach))}</span></div>`
+            : ''
+          }
+            ${s.phone
+            ? `<a href="${waUrl(s.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
                     <i data-lucide="message-circle" style="width:13px;height:13px;"></i>
                     <span class="font-mono-num">${escapeHtml(s.phone)}</span>
                   </a>`
-                : `<div class="text-muted-c mb-2" style="font-size:12px;">Sin número registrado</div>`
-            }
-            ${
-              s.address
-                ? `<div class="text-muted-c mb-3 d-flex align-items-center gap-1" style="font-size:12px;"><i data-lucide="map-pin" style="width:12px;height:12px;flex-shrink:0;"></i><span class="text-truncate">${escapeHtml(s.address)}</span></div>`
-                : ''
-            }
+            : `<div class="text-muted-c mb-2" style="font-size:12px;">Sin número registrado</div>`
+          }
+            ${s.address
+            ? `<div class="text-muted-c mb-3 d-flex align-items-center gap-1" style="font-size:12px;"><i data-lucide="map-pin" style="width:12px;height:12px;flex-shrink:0;"></i><span class="text-truncate">${escapeHtml(s.address)}</span></div>`
+            : ''
+          }
             <div class="d-flex align-items-center justify-content-between mb-1" style="font-size:12px;">
               <span class="text-muted-c">Meta semanal</span>
               <span class="font-mono-num">${wkDone}/${wkTarget} sesiones</span>
@@ -2032,9 +2014,8 @@
             <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
               <span class="font-mono-num text-muted-c" style="font-size:12px;">Racha ${Number(s.streak_days) || 0} días</span>
               <div class="d-flex gap-1">
-                ${
-                  admin
-                    ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${s.id}" aria-label="Privilegios y entrenador">
+                ${admin
+            ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${s.id}" aria-label="Privilegios y entrenador">
                          <i data-lucide="shield" style="width:14px;height:14px;"></i>
                        </button>
                        <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${s.id}" aria-label="Editar perfil">
@@ -2043,8 +2024,8 @@
                        <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;color:var(--danger);border-color:rgba(248,113,113,0.28);" data-del-client="${s.id}" data-del-name="${escapeHtml(s.name)}" aria-label="Eliminar alumno">
                          <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
                        </button>`
-                    : ''
-                }
+            : ''
+          }
                 <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-quick-assign="${s.id}">Asignar</button>
               </div>
             </div>
@@ -2066,25 +2047,23 @@
             <h1 class="page-title">${admin ? 'Alumnos y equipo' : 'Mis alumnos'}</h1>
             <p class="page-subtitle">${admin ? 'Gestiona alumnos, entrenadores asistentes y sus privilegios' : 'Alumnos asignados a tu cargo'}</p>
           </div>
-          ${
-            admin
-              ? `<button type="button" class="btn-glass-accent" id="openClientModalBtn">
+          ${admin
+        ? `<button type="button" class="btn-glass-accent" id="openClientModalBtn">
                    <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
                  </button>`
-              : ''
-          }
+        : ''
+      }
         </div>
-        ${
-          admin
-            ? `<div class="mb-4">
+        ${admin
+        ? `<div class="mb-4">
                  <div class="ios-segmented w-100" id="clientsSeg" data-pos="${activeTab === 'team' ? '1' : '0'}" style="max-width:340px;height:40px;">
                    <span class="ios-seg-thumb"></span>
                    <button type="button" class="ios-seg-btn ${activeTab === 'students' ? 'active' : ''}" data-clients-tab="students">Alumnos (${stList.length})</button>
                    <button type="button" class="ios-seg-btn ${activeTab === 'team' ? 'active' : ''}" data-clients-tab="team">Equipo (${team.length})</button>
                  </div>
                </div>`
-            : ''
-        }
+        : ''
+      }
         <div class="row g-3 routines-animate" id="clientsGridContent">
           ${renderClientsInner(activeTab)}
         </div>
@@ -2142,14 +2121,14 @@
           <h3 class="fs-6 fw-medium mb-2">${escapeHtml(r.title)}</h3>
           <div class="routine-thumb-strip mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
             ${exObjs
-              .map(
-                (ex) => `
+        .map(
+          (ex) => `
               <button type="button" class="routine-thumb-btn" data-open-ex="${ex.id}" data-open-rt="${r.id}" title="${escapeHtml(ex.name)} · ${ex.sets}×${escapeHtml(ex.reps)}">
                 <img src="${thumbSrc(ex)}" ${thumbAttr(ex)} alt="${escapeHtml(ex.name)}" style="background:#bfc5cb;" loading="lazy" />
               </button>
             `
-              )
-              .join('')}
+        )
+        .join('')}
           </div>
         </div>
       </div>
@@ -2253,8 +2232,8 @@
           <div class="text-secondary-c flex-grow-1" style="font-size:13px;">${escapeHtml(ex.benefit)}</div>
           <div class="d-flex flex-wrap gap-1 mt-3">
             ${ex.primary_muscles
-              .map((m) => `<span class="quiet-chip quiet-chip-accent">${escapeHtml(window.PROFIT_MUSCLES[m]?.name || m)}</span>`)
-              .join('')}
+            .map((m) => `<span class="quiet-chip quiet-chip-accent">${escapeHtml(window.PROFIT_MUSCLES[m]?.name || m)}</span>`)
+            .join('')}
           </div>
         </div>
       </div>
@@ -2291,28 +2270,28 @@
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div class="d-flex flex-wrap gap-2">
           ${envs
-            .map(
-              (ev) => `
+        .map(
+          (ev) => `
             <button type="button" class="quiet-chip border-0 ${state.envFilter === ev ? 'quiet-chip-positive' : ''}" style="cursor:pointer;" data-filter-env="${escapeHtml(ev)}">
               ${escapeHtml(ev)}
             </button>
           `
-            )
-            .join('')}
+        )
+        .join('')}
         </div>
         <span id="exerciseCountLabel" class="font-mono-num text-muted-c" style="font-size: 12px;">${filtered.length} ${filtered.length === 1 ? 'ejercicio' : 'ejercicios'}</span>
       </div>
 
       <div class="d-flex flex-wrap gap-2 mb-3">
         ${categories
-          .map(
-            (cat) => `
+        .map(
+          (cat) => `
           <button type="button" class="quiet-chip border-0 ${state.exerciseFilter === cat ? 'quiet-chip-accent' : ''}" style="cursor:pointer;" data-filter-cat="${escapeHtml(cat)}">
             ${escapeHtml(cat)}
           </button>
         `
-          )
-          .join('')}
+        )
+        .join('')}
       </div>
 
       <div id="exerciseResultsGrid" class="row g-3 exercise-grid-animate">
@@ -2335,10 +2314,9 @@
               </div>
               <div class="section-label">Ejercicios recomendados (${related.length})</div>
               <div class="d-flex flex-column gap-2 pe-1" style="max-height: 460px; overflow-y: auto; overflow-x: hidden;">
-                ${
-                  related
-                    .map(
-                      (ex) => `
+                ${related
+        .map(
+          (ex) => `
                     <button type="button" class="glass-subcard p-2 px-3 text-start border-0 w-100 d-flex align-items-center justify-content-between gap-2 flex-shrink-0" style="color:var(--text-primary);cursor:pointer;min-width:0;" data-open-ex="${ex.id}">
                       <div class="d-flex align-items-center gap-3 flex-grow-1" style="min-width:0;">
                         <img src="${thumbSrc(ex)}" ${thumbAttr(ex)} alt="${escapeHtml(ex.name)}" class="ex-thumb-mini" style="background:#bfc5cb;" />
@@ -2352,9 +2330,9 @@
                       </span>
                     </button>
                   `
-                    )
-                    .join('') || '<div class="text-muted-c">Sin ejercicios asociados</div>'
-                }
+        )
+        .join('') || '<div class="text-muted-c">Sin ejercicios asociados</div>'
+      }
               </div>`;
   }
 
@@ -2481,8 +2459,8 @@
                   </thead>
                   <tbody>
                     ${runs
-                      .map(
-                        (r) => `
+        .map(
+          (r) => `
                       <tr>
                         <td class="font-mono-num text-secondary-c">${escapeHtml(r.date)}</td>
                         <td><span class="quiet-chip">${escapeHtml(r.mode)}</span></td>
@@ -2491,8 +2469,8 @@
                         <td class="text-end font-mono-num" style="color:var(--accent-text);">${window.MyWorkouts.formatPace(r.distance_km, r.duration_sec)} /km</td>
                       </tr>
                     `
-                      )
-                      .join('')}
+        )
+        .join('')}
                   </tbody>
                 </table>
               </div>
@@ -2629,7 +2607,7 @@
           kcal += Number(r.kcal || r.calories || 0);
         }
       });
-    } catch (_) {}
+    } catch (_) { }
     // Calorías estimadas de rutinas completadas hoy
     try {
       const completed = (state.db.assignments || []).filter(
@@ -2643,7 +2621,7 @@
           if (ex) kcal += Number(ex.calories_est || 0);
         });
       });
-    } catch (_) {}
+    } catch (_) { }
     return Math.round(kcal);
   }
 
@@ -2734,17 +2712,56 @@
           </div>
         </div>
 
+        <div class="glass-card p-3 p-md-4 mb-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div>
+              <div class="section-label mb-1">Comidas rápidas (Perú · 1 toque)</div>
+              <div class="d-flex flex-wrap gap-1">
+                ${[
+                  { id: 'pe-pollo', name: 'Arroz con pollo', k: 560, p: 34, c: 68, f: 16 },
+                  { id: 'pe-plancha', name: 'Pollo a la plancha + papa', k: 420, p: 42, c: 38, f: 9 },
+                  { id: 'pe-huevos', name: '3 huevos revueltos', k: 220, p: 18, c: 2, f: 15 },
+                  { id: 'pe-avena', name: 'Avena con plátano', k: 310, p: 10, c: 56, f: 5 },
+                  { id: 'pe-atun', name: 'Atún con galletas', k: 280, p: 26, c: 24, f: 8 },
+                  { id: 'pe-ceviche', name: 'Ceviche clásico', k: 340, p: 36, c: 32, f: 6 }
+                ].map((q) => `<button type="button" class="panel-filter-pill" data-quick-food='${JSON.stringify(q)}'>${escapeHtml(q.name)} <span class="panel-filter-count font-mono-num">${q.k}</span></button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <form id="customFoodForm" class="row g-2 align-items-end pt-2 mt-2 border-top" style="border-color:var(--glass-border)!important;">
+            <div class="col-12 col-sm-4">
+              <label class="section-label mb-1" style="font-size:10.5px;">Comida personalizada</label>
+              <input type="text" id="cfName" class="form-control form-control-glass w-100" placeholder="Ej. Menú casero" required />
+            </div>
+            <div class="col-4 col-sm-2">
+              <label class="section-label mb-1" style="font-size:10.5px;">kcal</label>
+              <input type="number" id="cfKcal" class="form-control form-control-glass w-100 font-mono-num" min="0" placeholder="450" required />
+            </div>
+            <div class="col-4 col-sm-2">
+              <label class="section-label mb-1" style="font-size:10.5px;">Prot (g)</label>
+              <input type="number" id="cfProt" class="form-control form-control-glass w-100 font-mono-num" min="0" placeholder="30" />
+            </div>
+            <div class="col-4 col-sm-2">
+              <label class="section-label mb-1" style="font-size:10.5px;">Carbs (g)</label>
+              <input type="number" id="cfCarb" class="form-control form-control-glass w-100 font-mono-num" min="0" placeholder="50" />
+            </div>
+            <div class="col-12 col-sm-2 d-grid">
+              <button type="submit" class="btn-glass-accent justify-content-center" style="height:38px;font-size:12.5px;">Agregar</button>
+            </div>
+          </form>
+        </div>
+
         <div class="row g-3">
           <div class="col-lg-7">
             <div class="glass-card p-3 p-md-4 h-100">
               <div class="d-flex flex-wrap gap-1 mb-3">
                 ${FOOD_CATS.map(
-                  (c) => `
+      (c) => `
                   <button type="button" class="quiet-chip border-0 ${catFilter === c.id ? 'quiet-chip-accent' : ''}" style="cursor:pointer;" data-food-cat="${c.id}">
                     ${c.label}
                   </button>
                 `
-                ).join('')}
+    ).join('')}
                 <span id="foodCountLabel" class="ms-auto font-mono-num text-muted-c align-self-center" style="font-size:11px;">${filteredFoods.length} alimentos</span>
               </div>
               <div class="mb-3">
@@ -2752,16 +2769,15 @@
               </div>
               <div class="row g-2 food-grid-animate" id="foodResultsGrid">
                 ${results
-                  .map(
-                    (f) => `
+        .map(
+          (f) => `
                   <div class="col-sm-6">
                     <div class="glass-subcard p-2 px-3 d-flex align-items-center justify-content-between gap-2 h-100">
                       <div class="d-flex align-items-center gap-2" style="min-width:0;">
-                        ${
-                          f.img
-                            ? `<img src="${f.img}" alt="${escapeHtml(f.name)}" style="width:38px;height:38px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,0.04);flex-shrink:0;" />`
-                            : `<div style="width:38px;height:38px;border-radius:8px;background:rgba(255,255,255,0.06);flex-shrink:0;"></div>`
-                        }
+                        ${f.img
+              ? `<img src="${f.img}" alt="${escapeHtml(f.name)}" style="width:38px;height:38px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,0.04);flex-shrink:0;" />`
+              : `<div style="width:38px;height:38px;border-radius:8px;background:rgba(255,255,255,0.06);flex-shrink:0;"></div>`
+            }
                         <div style="min-width:0;">
                           <div class="fw-medium text-truncate" style="font-size:13px;">${escapeHtml(f.name)}</div>
                           <div class="font-mono-num text-muted-c" style="font-size:11px;">${f.k} kcal · P ${f.p}g</div>
@@ -2771,8 +2787,8 @@
                     </div>
                   </div>
                 `
-                  )
-                  .join('')}
+        )
+        .join('')}
               </div>
             </div>
           </div>
@@ -2784,10 +2800,9 @@
                 <span class="font-mono-num text-muted-c" style="font-size:12px;">${log.length} ${log.length === 1 ? 'alimento' : 'alimentos'}</span>
               </div>
               <div class="d-flex flex-column gap-2" style="max-height:420px;overflow-y:auto;">
-                ${
-                  log
-                    .map(
-                      (it) => `
+                ${log
+        .map(
+          (it) => `
                     <div class="glass-subcard p-2 px-3 d-flex align-items-center justify-content-between gap-2 flex-shrink-0 food-log-row ${state.lastAddedFoodUid === it.uid ? 'is-new' : ''}" data-food-row="${it.uid}">
                       <div style="min-width:0;">
                         <div class="fw-medium text-truncate" style="font-size:13px;">${escapeHtml(it.name)}</div>
@@ -2796,9 +2811,9 @@
                       <button type="button" class="btn-glass-secondary px-2 flex-shrink-0" style="width:28px;height:28px;padding:0;font-size:14px;border-radius:50%;" data-del-food="${it.uid}" aria-label="Quitar">×</button>
                     </div>
                   `
-                    )
-                    .join('') || '<div class="text-muted-c text-center py-4">Agrega alimentos desde el buscador</div>'
-                }
+        )
+        .join('') || '<div class="text-muted-c text-center py-4">Agrega alimentos desde el buscador</div>'
+      }
               </div>
             </div>
           </div>
@@ -2882,7 +2897,14 @@
               <div class="section-label mb-0">Estado muscular según tus rutinas</div>
               <div class="text-secondary-c" style="font-size:12.5px;">${fatigued.length ? `Prioriza movilidad en: ${fatigued.map((f) => f.label).join(', ')}` : 'Todos tus grupos musculares están listos para entrenar'}</div>
             </div>
-            <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" data-jump-tab="${isCoachLike() ? 'routines' : 'today'}">${isCoachLike() ? 'Ir a rutinas' : 'Ir a mi rutina'}</button>
+            ${(() => {
+              const recPick = window.GymMane?.RECOVERY_PROTOCOLS?.[fatigued.length ? 0 : 1];
+              return recPick
+                ? `<button type="button" class="btn-glass-accent px-3" style="height:32px;font-size:12px;" data-rec-timer="${recPick.duration_sec}" data-rec-title="${escapeHtml(recPick.title)}">
+                     <i data-lucide="play" style="width:13px;height:13px;"></i>Recomendado: ${escapeHtml(recPick.title)}
+                   </button>`
+                : '';
+            })()}
           </div>
           <div class="row g-2">
             ${readiness.map((m) => `
@@ -2904,9 +2926,9 @@
 
         <div class="row g-3">
           ${window.GymMane.RECOVERY_PROTOCOLS.map((p) => {
-            const doneToday = doneTitles.has(p.title);
-            const isThisActive = isRunning && activeRecovery.title === p.title;
-            return `
+      const doneToday = doneTitles.has(p.title);
+      const isThisActive = isRunning && activeRecovery.title === p.title;
+      return `
             <div class="col-md-6 col-xl-4">
               <div class="glass-card glass-card-interactive p-3 h-100 d-flex flex-column" style="${isThisActive ? 'border-color:var(--accent-border)!important;' : ''}">
                 <div class="exercise-seq-frame mb-3" style="background:rgba(255,255,255,0.03);">
@@ -2922,7 +2944,7 @@
                 </button>
               </div>
             </div>`;
-          }).join('')}
+    }).join('')}
         </div>
 
         ${recLog.length ? `
@@ -2971,18 +2993,18 @@
     const badges = computeCurrentBadges();
     const seenKey = `profit_badges_seen_v2_${state.user.id}`;
     let seenRaw = null;
-    try { seenRaw = localStorage.getItem(seenKey); } catch (_) {}
+    try { seenRaw = localStorage.getItem(seenKey); } catch (_) { }
     if (!seenRaw) {
       const initial = badges.filter((b) => b.unlocked).map((b) => b.id);
-      try { localStorage.setItem(seenKey, JSON.stringify(initial)); } catch (_) {}
+      try { localStorage.setItem(seenKey, JSON.stringify(initial)); } catch (_) { }
       return;
     }
     let seen = new Set();
-    try { seen = new Set(JSON.parse(seenRaw)); } catch (_) {}
+    try { seen = new Set(JSON.parse(seenRaw)); } catch (_) { }
     const newlyUnlocked = badges.filter((b) => b.unlocked && !seen.has(b.id));
     if (newlyUnlocked.length) {
       newlyUnlocked.forEach((b) => seen.add(b.id));
-      try { localStorage.setItem(seenKey, JSON.stringify([...seen])); } catch (_) {}
+      try { localStorage.setItem(seenKey, JSON.stringify([...seen])); } catch (_) { }
       if (allowCelebrate) {
         window.GymMane.celebrateBadge(newlyUnlocked[0]);
       }
@@ -3049,6 +3071,7 @@
             </button>
           </div>
         </div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
           <div class="d-inline-flex gap-1">
             <button type="button" class="panel-filter-pill ${badgesFilter === 'all' ? 'is-active' : ''}" data-badges-filter="all">Todos <span class="panel-filter-count font-mono-num">${badges.length}</span></button>
@@ -3061,15 +3084,15 @@
         </div>
         <div class="d-flex flex-wrap gap-1 mb-3">
           ${badgeCats
-            .map(
-              (c) => `<button type="button" class="panel-filter-pill ${badgesCat === c ? 'is-active' : ''}" data-badges-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
-            )
-            .join('')}
+          .map(
+            (c) => `<button type="button" class="panel-filter-pill ${badgesCat === c ? 'is-active' : ''}" data-badges-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+          )
+          .join('')}
         </div>
         <div class="row g-3">
           ${shownBadges
-            .map(
-              (b) => `
+          .map(
+            (b) => `
             <div class="col-6 col-md-4 col-lg-3">
               <div class="glass-card glass-card-interactive badge-item-card p-3 text-center h-100 d-flex flex-column" style="${b.unlocked ? 'border-color:var(--accent-border)!important;' : ''}">
                 ${b.svg}
@@ -3088,8 +3111,8 @@
               </div>
             </div>
           `
-            )
-            .join('') || '<div class="col-12"><div class="glass-card p-4 text-center text-muted-c">Sin logros en este filtro.</div></div>'}
+          )
+          .join('') || '<div class="col-12"><div class="glass-card p-4 text-center text-muted-c">Sin logros en este filtro.</div></div>'}
         </div>
       </div>
       `;
@@ -3217,21 +3240,21 @@
 
     const coachPeerRows = isCoach
       ? peers
-          .map((p) => {
-            const pThread = window.ProfitChat.getThread(state.user.id, p.id);
-            const lastMsg = pThread.length ? pThread[pThread.length - 1] : null;
-            const sortKey = lastMsg ? String(lastMsg.created_iso || lastMsg.created_at || '') : '';
-            return { p, lastMsg, sortKey, cnt: window.ProfitChat.unreadFrom(state.user.id, p.id) };
-          })
-          .sort((a, b) => {
-            if ((b.cnt > 0) !== (a.cnt > 0)) return b.cnt > 0 ? 1 : -1;
-            return b.sortKey.localeCompare(a.sortKey);
-          })
-          .filter(({ p, lastMsg }) => {
-            const q = String(state.chatListSearch || '').trim().toLowerCase();
-            if (!q) return true;
-            return String(p.name || '').toLowerCase().includes(q) || cleanChatPreview(lastMsg?.text).toLowerCase().includes(q);
-          })
+        .map((p) => {
+          const pThread = window.ProfitChat.getThread(state.user.id, p.id);
+          const lastMsg = pThread.length ? pThread[pThread.length - 1] : null;
+          const sortKey = lastMsg ? String(lastMsg.created_iso || lastMsg.created_at || '') : '';
+          return { p, lastMsg, sortKey, cnt: window.ProfitChat.unreadFrom(state.user.id, p.id) };
+        })
+        .sort((a, b) => {
+          if ((b.cnt > 0) !== (a.cnt > 0)) return b.cnt > 0 ? 1 : -1;
+          return b.sortKey.localeCompare(a.sortKey);
+        })
+        .filter(({ p, lastMsg }) => {
+          const q = String(state.chatListSearch || '').trim().toLowerCase();
+          if (!q) return true;
+          return String(p.name || '').toLowerCase().includes(q) || cleanChatPreview(lastMsg?.text).toLowerCase().includes(q);
+        })
       : [];
 
     return `
@@ -3242,24 +3265,22 @@
         </div>
 
         <div class="${isCoach ? `coach-chat-split ${showMobileThread ? 'is-thread-open' : ''}` : 'row g-3 chat-shell-student'}">
-          ${
-            isCoach
-              ? `
+          ${isCoach
+        ? `
             <aside class="coach-chat-sidebar glass-card p-3">
               <div class="position-relative mb-2">
                 <i data-lucide="search" class="panel-search-icon"></i>
                 <input type="search" id="chatListSearchInput" class="form-control-glass panel-search-input w-100" placeholder="Buscar conversación…" value="${escapeHtml(state.chatListSearch || '')}" autocomplete="off" />
               </div>
               <div class="coach-chat-peers" id="coachChatPeersList">
-                ${
-                  coachPeerRows.length
-                    ? coachPeerRows
-                        .map(({ p, lastMsg, cnt }) => {
-                          const previewTxt = lastMsg
-                            ? `${lastMsg.from_id === state.user.id ? 'Tú: ' : ''}${cleanChatPreview(lastMsg.text)}`
-                            : 'Sin mensajes todavía';
-                          const lastTime = lastMsg ? String(lastMsg.created_at || '') : '';
-                          return `
+                ${coachPeerRows.length
+          ? coachPeerRows
+            .map(({ p, lastMsg, cnt }) => {
+              const previewTxt = lastMsg
+                ? `${lastMsg.from_id === state.user.id ? 'Tú: ' : ''}${cleanChatPreview(lastMsg.text)}`
+                : 'Sin mensajes todavía';
+              const lastTime = lastMsg ? String(lastMsg.created_at || '') : '';
+              return `
                           <button type="button" class="coach-peer-btn ${p.id === state.chatPeerId ? 'is-active' : ''}" data-chat-peer="${p.id}">
                             <span class="coach-peer-avatar-wrap">
                               <img src="${userAvatarSrc(p)}" alt="${escapeHtml(p.name)}" class="coach-peer-avatar" />
@@ -3275,14 +3296,14 @@
                               </div>
                             </div>
                           </button>`;
-                        })
-                        .join('')
-                    : '<div class="text-muted-c text-center py-4" style="font-size:13px;">No se encontraron conversaciones.</div>'
-                }
+            })
+            .join('')
+          : '<div class="text-muted-c text-center py-4" style="font-size:13px;">No se encontraron conversaciones.</div>'
+        }
               </div>
             </aside>
           `
-              : `
+        : `
             <div class="col-md-4 d-none d-md-block">
               <div class="glass-card p-3 h-100 d-flex flex-column gap-3">
                 <div>
@@ -3312,22 +3333,20 @@
               </div>
             </div>
           `
-          }
+      }
 
           <div class="${isCoach ? 'coach-chat-main' : 'col-md-8'}">
             <div class="glass-card p-3 p-md-4 d-flex flex-column h-100" style="min-height:0;">
-              ${
-                activePeer
-                  ? `
+              ${activePeer
+        ? `
                 <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
                   <div class="d-flex align-items-center gap-2 min-w-0">
-                    ${
-                      isCoach
-                        ? `<button type="button" class="panel-row-action d-md-none flex-shrink-0" id="coachChatBackBtn" aria-label="Volver a la lista de chats">
+                    ${isCoach
+          ? `<button type="button" class="panel-row-action d-md-none flex-shrink-0" id="coachChatBackBtn" aria-label="Volver a la lista de chats">
                              <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
                            </button>`
-                        : ''
-                    }
+          : ''
+        }
                     <img src="${userAvatarSrc(activePeer)}" alt="${escapeHtml(activePeer.name)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border);flex-shrink:0;" />
                     <div class="min-w-0">
                       <div class="fw-medium text-truncate" style="font-size:14px;">${escapeHtml(activePeer.name)}</div>
@@ -3337,26 +3356,25 @@
                 </div>
 
                 <div class="chat-thread flex-grow-1 mb-3" id="chatThreadBox">
-                  ${
-                    thread
-                      .map(
-                        (m) => `
+                  ${thread
+          .map(
+            (m) => `
                       <div class="chat-bubble ${m.from_id === state.user.id ? 'mine' : ''}">
                         <div>${formatChatText(m.text)}</div>
                         <div class="chat-meta text-end">${escapeHtml(m.created_at)}</div>
                       </div>
                     `
-                      )
-                      .join('') || '<div class="text-muted-c text-center py-5">Inicia la conversación</div>'
-                  }
+          )
+          .join('') || '<div class="text-muted-c text-center py-5">Inicia la conversación</div>'
+        }
                 </div>
 
                 <div class="position-relative">
                   <div class="chat-popover d-none" id="chatEmojiPop">
                     <div class="d-flex flex-wrap gap-1">
-                      ${['💪','🔥','👏','✅','🏋️','🏃','⏱️','💧','🥗','🙌','⚡','❤️','😄','👍','🎯','🚀']
-                        .map((em) => `<button type="button" class="chat-emoji-btn" data-insert-emoji="${em}">${em}</button>`)
-                        .join('')}
+                      ${['💪', '🔥', '👏', '✅', '🏋️', '🏃', '⏱️', '💧', '🥗', '🙌', '⚡', '❤️', '😄', '👍', '🎯', '🚀']
+          .map((em) => `<button type="button" class="chat-emoji-btn" data-insert-emoji="${em}">${em}</button>`)
+          .join('')}
                     </div>
                   </div>
                   <div class="chat-popover d-none" id="chatTagPop" style="width:280px;max-height:240px;overflow-y:auto;">
@@ -3364,15 +3382,15 @@
                     <input type="text" id="chatTagSearch" class="form-control form-control-glass mb-2" style="padding:5px 10px;font-size:12px;" placeholder="Buscar ejercicio..." />
                     <div class="d-flex flex-column gap-1" id="chatTagList">
                       ${state.db.exercises
-                        .slice(0, 34)
-                        .map((ex) => `<button type="button" class="chat-tag-item" data-insert-ex="${ex.id}" data-ex-name="${escapeHtml(ex.name)}">${escapeHtml(ex.name)}</button>`)
-                        .join('')}
+          .slice(0, 34)
+          .map((ex) => `<button type="button" class="chat-tag-item" data-insert-ex="${ex.id}" data-ex-name="${escapeHtml(ex.name)}">${escapeHtml(ex.name)}</button>`)
+          .join('')}
                     </div>
                   </div>
                   <div class="d-flex flex-wrap gap-1 mb-2 ${(state.chatPendingTags || []).length ? '' : 'd-none'}" id="chatPendingTagsBar">
                     ${(state.chatPendingTags || [])
-                      .map((t, i) => `<span class="quiet-chip quiet-chip-accent d-inline-flex align-items-center gap-1" style="padding:2px 8px;font-size:12px;">@${escapeHtml(t.name)} <button type="button" class="border-0 bg-transparent p-0 ms-1" style="color:inherit;font-weight:700;cursor:pointer;line-height:1;" data-remove-chat-tag="${i}" aria-label="Quitar">×</button></span>`)
-                      .join('')}
+          .map((t, i) => `<span class="quiet-chip quiet-chip-accent d-inline-flex align-items-center gap-1" style="padding:2px 8px;font-size:12px;">@${escapeHtml(t.name)} <button type="button" class="border-0 bg-transparent p-0 ms-1" style="color:inherit;font-weight:700;cursor:pointer;line-height:1;" data-remove-chat-tag="${i}" aria-label="Quitar">×</button></span>`)
+          .join('')}
                   </div>
                   <form id="chatSendForm" class="d-flex align-items-center gap-2">
                     <button type="button" class="btn-glass-secondary px-2 flex-shrink-0" style="height:40px;width:40px;padding:0;font-size:16px;" id="chatEmojiBtn" aria-label="Emoticones">😊</button>
@@ -3382,8 +3400,8 @@
                   </form>
                 </div>
               `
-                  : '<div class="text-muted-c text-center py-5">Selecciona un alumno</div>'
-              }
+        : '<div class="text-muted-c text-center py-5">Selecciona un alumno</div>'
+      }
             </div>
           </div>
         </div>
@@ -3441,25 +3459,24 @@
           </div>
         </div>
 
-        ${
-          groups.length
-            ? `
+        ${groups.length
+        ? `
           <div class="d-flex flex-column gap-3">
             ${groups
-              .map((g) => {
-                const isOpen = activeGroup && activeGroup.sid === g.sid;
-                const cleanTitle = (n) => {
-                  const raw = String(n?.routine_title || n?.title || 'Sesión finalizada').trim();
-                  return raw.replace(/^.*?\bcomplet[óo]\s*:\s*/i, '').trim() || raw;
-                };
-                const cleanNote = (n) => {
-                  const raw = String(n?.student_note || n?.body || '').trim();
-                  if (!raw || /^sesi[óo]n finalizada correctamente\.?$/i.test(raw)) return '';
-                  return raw;
-                };
-                const latest = g.items[0];
-                const preview = latest ? cleanTitle(latest) : 'Sesión finalizada';
-                return `
+          .map((g) => {
+            const isOpen = activeGroup && activeGroup.sid === g.sid;
+            const cleanTitle = (n) => {
+              const raw = String(n?.routine_title || n?.title || 'Sesión finalizada').trim();
+              return raw.replace(/^.*?\bcomplet[óo]\s*:\s*/i, '').trim() || raw;
+            };
+            const cleanNote = (n) => {
+              const raw = String(n?.student_note || n?.body || '').trim();
+              if (!raw || /^sesi[óo]n finalizada correctamente\.?$/i.test(raw)) return '';
+              return raw;
+            };
+            const latest = g.items[0];
+            const preview = latest ? cleanTitle(latest) : 'Sesión finalizada';
+            return `
                 <div class="glass-card overflow-hidden" style="${g.unread || isOpen ? 'border:1px solid var(--accent-border)!important;' : ''}">
                   <button type="button" class="alert-user-card w-100 text-start p-3 p-md-4 border-0 bg-transparent ${isOpen ? 'is-open' : ''}" data-toggle-alert-user="${escapeHtml(g.sid)}">
                     <div class="d-flex align-items-center justify-content-between gap-2">
@@ -3483,18 +3500,17 @@
                       </span>
                     </div>
                   </button>
-                  ${
-                    isOpen
-                      ? `
+                  ${isOpen
+                ? `
                     <div class="px-3 px-md-4 pb-3 pb-md-4 pt-2 border-top alert-expand-panel" style="border-color:var(--glass-border)!important;">
                       <div class="d-flex flex-column gap-2 mb-3">
                         ${g.items
-                          .map((n) => {
-                            const dispTitle = cleanTitle(n);
-                            const dispTime = formatShortDateTime(n.created_at);
-                            const noteTxt = cleanNote(n);
-                            const hasStats = Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
-                            return `
+                  .map((n) => {
+                    const dispTitle = cleanTitle(n);
+                    const dispTime = formatShortDateTime(n.created_at);
+                    const noteTxt = cleanNote(n);
+                    const hasStats = Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
+                    return `
                             <div class="glass-subcard p-3 d-flex flex-column gap-2">
                               <div class="d-flex align-items-center justify-content-between gap-2">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
@@ -3503,19 +3519,18 @@
                                 </div>
                                 <span class="font-mono-num text-muted-c text-nowrap flex-shrink-0" style="font-size:11.5px;">${escapeHtml(dispTime)}</span>
                               </div>
-                              ${
-                                hasStats
-                                  ? `<div class="d-flex flex-wrap gap-1 font-mono-num" style="font-size:11.5px;">
+                              ${hasStats
+                        ? `<div class="d-flex flex-wrap gap-1 font-mono-num" style="font-size:11.5px;">
                                        <span class="quiet-chip">${Number(n.duration_min)} min</span>
                                        <span class="quiet-chip">${Math.round(Number(n.total_volume_kg) || 0).toLocaleString('es-ES')} kg</span>
                                        <span class="quiet-chip">RPE ${Number(n.perceived_effort)}/10</span>
                                      </div>`
-                                  : ''
-                              }
+                        : ''
+                      }
                               ${noteTxt ? `<div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(noteTxt)}</div>` : ''}
                             </div>`;
-                          })
-                          .join('')}
+                  })
+                  .join('')}
                       </div>
                       <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn-glass-secondary px-3" style="height:34px;font-size:12.5px;" data-toggle-alert-user="${escapeHtml(g.sid)}">Cerrar</button>
@@ -3524,15 +3539,15 @@
                         </button>
                       </div>
                     </div>`
-                      : ''
-                  }
+                : ''
+              }
                 </div>`;
-              })
-              .join('')}
+          })
+          .join('')}
           </div>
         `
-            : '<div class="glass-card p-5 text-center text-muted-c">No tienes alertas en esta vista</div>'
-        }
+        : '<div class="glass-card p-5 text-center text-muted-c">No tienes alertas en esta vista</div>'
+      }
       </div>
     `;
   }
@@ -3642,9 +3657,8 @@
 
           <div class="mb-3">${window.MyWorkouts.renderAttendanceCard(state.user.id)}</div>
 
-          ${
-            personalRt
-              ? `
+          ${personalRt
+          ? `
           <div class="glass-card p-3 p-md-4">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
               <div>
@@ -3658,10 +3672,10 @@
             </div>
             <div class="d-flex flex-column gap-2">
               ${personalRt.exercises
-                .map((id) => state.db.exercises.find((e) => e.id === id))
-                .filter(Boolean)
-                .map(
-                  (ex) => `
+            .map((id) => state.db.exercises.find((e) => e.id === id))
+            .filter(Boolean)
+            .map(
+              (ex) => `
                 <div class="ex-check-row" style="min-width:0;overflow:hidden;">
                   <img src="${thumbSrc(ex)}" ${thumbAttr(ex)} alt="${escapeHtml(ex.name)}" class="ex-thumb-mini d-none d-sm-block flex-shrink-0" style="background:#bfc5cb;" />
                   <div class="flex-grow-1" style="min-width:0;">
@@ -3671,13 +3685,13 @@
                   <button type="button" class="quiet-chip border-0 py-1 px-2 flex-shrink-0" style="font-size:11.5px;cursor:pointer;" data-open-ex="${ex.id}">Ver técnica</button>
                 </div>
               `
-                )
-                .join('')}
+            )
+            .join('')}
             </div>
           </div>
           `
-              : ''
-          }
+          : ''
+        }
         </div>
       `;
     }
@@ -3705,22 +3719,20 @@
               <h1 class="page-title">${escapeHtml(routine.title)}</h1>
               <p class="page-subtitle">${escapeHtml(routine.focus)} · ${routine.duration_min} min · ${escapeHtml(routine.difficulty)}</p>
             </div>
-            ${
-              isCompleted
-                ? `<span class="quiet-chip quiet-chip-positive py-2 px-3"><span class="status-dot dot-positive"></span>Completada · Coach notificado</span>`
-                : `<span class="quiet-chip quiet-chip-accent py-2 px-3 font-mono-num">${doneCount}/${exObjs.length} ejercicios</span>`
-            }
+            ${isCompleted
+        ? `<span class="quiet-chip quiet-chip-positive py-2 px-3"><span class="status-dot dot-positive"></span>Completada · Coach notificado</span>`
+        : `<span class="quiet-chip quiet-chip-accent py-2 px-3 font-mono-num">${doneCount}/${exObjs.length} ejercicios</span>`
+      }
           </div>
         </div>
         ${planBanner}
 
         <div class="row g-3">
           <div class="col-lg-8 d-flex flex-column gap-3">
-            ${
-              assignment.coach_note
-                ? `<div class="glass-card p-3"><div class="section-label mb-1">Indicación del Coach</div><div class="text-secondary-c" style="font-size:13px;">${escapeHtml(assignment.coach_note)}</div></div>`
-                : ''
-            }
+            ${assignment.coach_note
+        ? `<div class="glass-card p-3"><div class="section-label mb-1">Indicación del Coach</div><div class="text-secondary-c" style="font-size:13px;">${escapeHtml(assignment.coach_note)}</div></div>`
+        : ''
+      }
             ${window.MyWorkouts.renderAttendanceCard(state.user.id)}
             <div class="glass-card p-3 p-md-4">
               <div class="d-flex align-items-center justify-content-between mb-2">
@@ -3733,9 +3745,9 @@
 
               <div class="d-flex flex-column gap-2">
                 ${exObjs
-                  .map((ex) => {
-                    const row = draft[ex.id];
-                    return `
+        .map((ex) => {
+          const row = draft[ex.id];
+          return `
                     <div class="ex-check-row flex-column align-items-stretch ${row.done ? 'done' : ''}" style="min-width:0;overflow:hidden;gap:0;">
                       <div class="d-flex align-items-center gap-2 gap-sm-3 w-100" style="min-width:0;">
                         <button type="button" class="ex-check-btn flex-shrink-0 ${row.done ? 'checked' : ''}" data-toggle-ex="${ex.id}" data-asg="${assignment.id}" aria-label="Marcar ${escapeHtml(ex.name)}">
@@ -3765,13 +3777,12 @@
                       </div>
                     </div>
                   `;
-                  })
-                  .join('')}
+        })
+        .join('')}
               </div>
 
-              ${
-                !isCompleted
-                  ? `
+              ${!isCompleted
+        ? `
                 <div class="mt-4 pt-3 border-top" style="border-color: var(--glass-border) !important;">
                   <div class="row g-2 mb-3">
                     <div class="col-md-4">
@@ -3788,8 +3799,8 @@
                   </button>
                 </div>
               `
-                  : ''
-              }
+        : ''
+      }
             </div>
           </div>
 
@@ -3797,31 +3808,31 @@
             <div class="glass-card p-3 p-md-4">
               <div class="section-label mb-2">Músculos trabajados hoy</div>
               ${(() => {
-                const counts = {};
-                const secSet = new Set();
-                exObjs.forEach((ex) => {
-                  (ex.primary_muscles || []).forEach((m) => { counts[m] = (counts[m] || 0) + 1; });
-                  (ex.secondary_muscles || []).forEach((m) => secSet.add(m));
-                });
-                let primaryList = Object.entries(counts)
-                  .sort((a, b) => b[1] - a[1])
-                  .map(([m]) => m);
-                let secondaryList = [...secSet].filter((m) => !counts[m]);
-                if (!primaryList.length && Array.isArray(routine.target_muscles)) {
-                  primaryList = routine.target_muscles.slice(0, 3);
-                  secondaryList = routine.target_muscles.slice(3);
-                }
-                const primaryShown = primaryList.slice(0, 4);
-                const secondaryShown = [...primaryList.slice(4), ...secondaryList];
-                const chipsHtml = primaryShown.map((m) => {
-                  const lbl = window.PROFIT_MUSCLES?.[m]?.name || m;
-                  return `<span class="quiet-chip quiet-chip-accent">${escapeHtml(lbl)}</span>`;
-                }).join('') + secondaryShown.slice(0, 6).map((m) => {
-                  const lbl = window.PROFIT_MUSCLES?.[m]?.name || m;
-                  return `<span class="quiet-chip quiet-chip-secondary">${escapeHtml(lbl)}</span>`;
-                }).join('');
-                return `${window.ProfitAnatomy.render({ primary: primaryShown, secondary: secondaryShown })}${chipsHtml ? `<div class="d-flex flex-wrap justify-content-center gap-1 mt-2">${chipsHtml}</div>` : ''}`;
-              })()}
+        const counts = {};
+        const secSet = new Set();
+        exObjs.forEach((ex) => {
+          (ex.primary_muscles || []).forEach((m) => { counts[m] = (counts[m] || 0) + 1; });
+          (ex.secondary_muscles || []).forEach((m) => secSet.add(m));
+        });
+        let primaryList = Object.entries(counts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([m]) => m);
+        let secondaryList = [...secSet].filter((m) => !counts[m]);
+        if (!primaryList.length && Array.isArray(routine.target_muscles)) {
+          primaryList = routine.target_muscles.slice(0, 3);
+          secondaryList = routine.target_muscles.slice(3);
+        }
+        const primaryShown = primaryList.slice(0, 4);
+        const secondaryShown = [...primaryList.slice(4), ...secondaryList];
+        const chipsHtml = primaryShown.map((m) => {
+          const lbl = window.PROFIT_MUSCLES?.[m]?.name || m;
+          return `<span class="quiet-chip quiet-chip-accent">${escapeHtml(lbl)}</span>`;
+        }).join('') + secondaryShown.slice(0, 6).map((m) => {
+          const lbl = window.PROFIT_MUSCLES?.[m]?.name || m;
+          return `<span class="quiet-chip quiet-chip-secondary">${escapeHtml(lbl)}</span>`;
+        }).join('');
+        return `${window.ProfitAnatomy.render({ primary: primaryShown, secondary: secondaryShown })}${chipsHtml ? `<div class="d-flex flex-wrap justify-content-center gap-1 mt-2">${chipsHtml}</div>` : ''}`;
+      })()}
               <div class="section-label mt-3 mb-2">Beneficios</div>
               <ul class="ps-3 text-secondary-c m-0" style="font-size:12px;">
                 ${routine.benefits.map((b) => `<li class="mb-1">${escapeHtml(b)}</li>`).join('')}
@@ -3913,15 +3924,15 @@
           <div class="section-label mb-2">${escapeHtml(rt.title)} · ${rtExercises.length} ejercicios</div>
           <div class="d-flex flex-wrap gap-2">
             ${rtExercises
-              .map(
-                (item, idx) => `
+          .map(
+            (item, idx) => `
               <button type="button" class="quiet-chip border-0 d-inline-flex align-items-center gap-2 ${item.id === ex.id ? 'quiet-chip-accent' : ''}" style="cursor:pointer;padding:3px 10px 3px 3px;" data-switch-ex="${item.id}">
                 <img src="${thumbSrc(item)}" ${thumbAttr(item)} alt="${escapeHtml(item.name)}" style="width:24px;height:24px;border-radius:6px;object-fit:cover;background:#bfc5cb;" />
                 <span>${idx + 1}. ${escapeHtml(item.name)}</span>
               </button>
             `
-              )
-              .join('')}
+          )
+          .join('')}
           </div>
         </div>
       `
@@ -3961,11 +3972,11 @@
             ${window.ProfitAnatomy.render({ primary: ex.primary_muscles, secondary: ex.secondary_muscles })}
             <div class="d-flex flex-wrap justify-content-center gap-1 mt-3">
               ${ex.primary_muscles
-                .map((m) => `<span class="quiet-chip quiet-chip-accent">${escapeHtml(window.PROFIT_MUSCLES[m]?.name || m)}</span>`)
-                .join('')}
+        .map((m) => `<span class="quiet-chip quiet-chip-accent">${escapeHtml(window.PROFIT_MUSCLES[m]?.name || m)}</span>`)
+        .join('')}
               ${ex.secondary_muscles
-                .map((m) => `<span class="quiet-chip">${escapeHtml(window.PROFIT_MUSCLES[m]?.name || m)}</span>`)
-                .join('')}
+        .map((m) => `<span class="quiet-chip">${escapeHtml(window.PROFIT_MUSCLES[m]?.name || m)}</span>`)
+        .join('')}
             </div>
           </div>
         </div>
@@ -4211,32 +4222,32 @@
 
   const PERU_LOCATIONS = {
     'Lima': [
-      'Miraflores','San Isidro','Santiago de Surco','San Borja','La Molina','Barranco','Jesús María','Lince',
-      'Magdalena del Mar','Pueblo Libre','San Miguel','Surquillo','Chorrillos','Cercado de Lima','Breña',
-      'La Victoria','Rímac','Los Olivos','San Martín de Porres','Independencia','Comas','San Juan de Lurigancho',
-      'San Juan de Miraflores','Villa María del Triunfo','Villa El Salvador','Ate','Santa Anita','El Agustino',
-      'Chaclacayo','Lurigancho-Chosica','Lurín','Pachacámac','Punta Hermosa','Carabayllo','Puente Piedra'
+      'Miraflores', 'San Isidro', 'Santiago de Surco', 'San Borja', 'La Molina', 'Barranco', 'Jesús María', 'Lince',
+      'Magdalena del Mar', 'Pueblo Libre', 'San Miguel', 'Surquillo', 'Chorrillos', 'Cercado de Lima', 'Breña',
+      'La Victoria', 'Rímac', 'Los Olivos', 'San Martín de Porres', 'Independencia', 'Comas', 'San Juan de Lurigancho',
+      'San Juan de Miraflores', 'Villa María del Triunfo', 'Villa El Salvador', 'Ate', 'Santa Anita', 'El Agustino',
+      'Chaclacayo', 'Lurigancho-Chosica', 'Lurín', 'Pachacámac', 'Punta Hermosa', 'Carabayllo', 'Puente Piedra'
     ],
-    'Callao': ['Callao','Bellavista','La Perla','La Punta','Carmen de la Legua','Ventanilla','Mi Perú'],
-    'Arequipa': ['Arequipa','Yanahuara','Cayma','Cerro Colorado','José Luis Bustamante y Rivero','Miraflores','Paucarpata','Sachaca','Socabaya'],
-    'Trujillo': ['Trujillo','Víctor Larco Herrera','La Esperanza','El Porvenir','Florencia de Mora','Moche','Huanchaco','Laredo'],
-    'Cusco': ['Cusco','Wanchaq','San Sebastián','San Jerónimo','Santiago','Saylla','Poroy'],
-    'Chiclayo': ['Chiclayo','José Leonardo Ortiz','La Victoria','Pimentel','Lambayeque','Monsefú','Reque'],
-    'Piura': ['Piura','Castilla','Veintiséis de Octubre','Catacaos','Sullana','Talara','Paita'],
-    'Huancayo': ['Huancayo','El Tambo','Chilca','Pilcomayo','San Agustín de Cajas'],
-    'Iquitos': ['Iquitos','Punchana','Belén','San Juan Bautista'],
-    'Tacna': ['Tacna','Alto de la Alianza','Ciudad Nueva','Coronel Gregorio Albarracín','Pocollay'],
-    'Ica': ['Ica','Parcona','La Tinguiña','Subtanjalla','Pisco','Chincha Alta','Nazca'],
-    'Puno': ['Puno','Juliaca','San Miguel','Ilave'],
-    'Santa (Chimbote)': ['Chimbote','Nuevo Chimbote','Coishco','Santa'],
-    'Cajamarca': ['Cajamarca','Los Baños del Inca','Llacanora'],
-    'Huánuco': ['Huánuco','Amarilis','Pillco Marca'],
-    'Coronel Portillo': ['Callería (Pucallpa)','Yarinacocha','Manantay'],
-    'Huamanga': ['Ayacucho','San Juan Bautista','Carmen Alto','Jesús Nazareno'],
-    'San Martín': ['Tarapoto','Morales','La Banda de Shilcayo'],
-    'Huaraz': ['Huaraz','Independencia'],
-    'Tumbes': ['Tumbes','Corrales','Zorritos'],
-    'Mariscal Nieto': ['Moquegua','Samegua','Ilo']
+    'Callao': ['Callao', 'Bellavista', 'La Perla', 'La Punta', 'Carmen de la Legua', 'Ventanilla', 'Mi Perú'],
+    'Arequipa': ['Arequipa', 'Yanahuara', 'Cayma', 'Cerro Colorado', 'José Luis Bustamante y Rivero', 'Miraflores', 'Paucarpata', 'Sachaca', 'Socabaya'],
+    'Trujillo': ['Trujillo', 'Víctor Larco Herrera', 'La Esperanza', 'El Porvenir', 'Florencia de Mora', 'Moche', 'Huanchaco', 'Laredo'],
+    'Cusco': ['Cusco', 'Wanchaq', 'San Sebastián', 'San Jerónimo', 'Santiago', 'Saylla', 'Poroy'],
+    'Chiclayo': ['Chiclayo', 'José Leonardo Ortiz', 'La Victoria', 'Pimentel', 'Lambayeque', 'Monsefú', 'Reque'],
+    'Piura': ['Piura', 'Castilla', 'Veintiséis de Octubre', 'Catacaos', 'Sullana', 'Talara', 'Paita'],
+    'Huancayo': ['Huancayo', 'El Tambo', 'Chilca', 'Pilcomayo', 'San Agustín de Cajas'],
+    'Iquitos': ['Iquitos', 'Punchana', 'Belén', 'San Juan Bautista'],
+    'Tacna': ['Tacna', 'Alto de la Alianza', 'Ciudad Nueva', 'Coronel Gregorio Albarracín', 'Pocollay'],
+    'Ica': ['Ica', 'Parcona', 'La Tinguiña', 'Subtanjalla', 'Pisco', 'Chincha Alta', 'Nazca'],
+    'Puno': ['Puno', 'Juliaca', 'San Miguel', 'Ilave'],
+    'Santa (Chimbote)': ['Chimbote', 'Nuevo Chimbote', 'Coishco', 'Santa'],
+    'Cajamarca': ['Cajamarca', 'Los Baños del Inca', 'Llacanora'],
+    'Huánuco': ['Huánuco', 'Amarilis', 'Pillco Marca'],
+    'Coronel Portillo': ['Callería (Pucallpa)', 'Yarinacocha', 'Manantay'],
+    'Huamanga': ['Ayacucho', 'San Juan Bautista', 'Carmen Alto', 'Jesús Nazareno'],
+    'San Martín': ['Tarapoto', 'Morales', 'La Banda de Shilcayo'],
+    'Huaraz': ['Huaraz', 'Independencia'],
+    'Tumbes': ['Tumbes', 'Corrales', 'Zorritos'],
+    'Mariscal Nieto': ['Moquegua', 'Samegua', 'Ilo']
   };
 
   function openProfileModal(userId) {
@@ -4413,7 +4424,7 @@
         const sid = notif ? (notif.student_id || notif.user_id || `misc-${notif.id}`) : null;
         if (notif && !notif.read) {
           notif.read = true;
-          try { await window.ProfitAPI.markRead(id); } catch (_) {}
+          try { await window.ProfitAPI.markRead(id); } catch (_) { }
         }
         state.expandedAlertStudentId = sid;
         navigateTo('alerts');
@@ -4868,7 +4879,7 @@
       const nextInp = document.getElementById('chatListSearchInput');
       if (nextInp) {
         nextInp.focus();
-        try { nextInp.setSelectionRange(pos, pos); } catch (_) {}
+        try { nextInp.setSelectionRange(pos, pos); } catch (_) { }
       }
     });
 
@@ -4894,7 +4905,7 @@
             unreadForStudent.forEach((n) => { n.read = true; });
             syncUnreadBadgesInPlace();
             // Persistir en D1 en segundo plano
-            Promise.allSettled(unreadForStudent.map((n) => window.ProfitAPI.markRead(n.id))).catch(() => {});
+            Promise.allSettled(unreadForStudent.map((n) => window.ProfitAPI.markRead(n.id))).catch(() => { });
           }
         }
         renderView();
@@ -5208,6 +5219,36 @@
           renderView();
         }
       });
+    });
+
+    document.querySelectorAll('[data-quick-food]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        try {
+          const food = JSON.parse(btn.dataset.quickFood);
+          const updated = window.GymMane.addFood(state.user.id, food);
+          state.lastAddedFoodUid = updated[0]?.uid || null;
+          showToast('Comida registrada', `${food.name} · ${food.k} kcal`);
+          checkAndCelebrateNewBadges(true);
+          renderView();
+          state.lastAddedFoodUid = null;
+        } catch (_) {}
+      });
+    });
+
+    document.getElementById('customFoodForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = String(document.getElementById('cfName')?.value || '').trim();
+      const k = Math.max(0, Number(document.getElementById('cfKcal')?.value || 0));
+      const p = Math.max(0, Number(document.getElementById('cfProt')?.value || 0));
+      const c = Math.max(0, Number(document.getElementById('cfCarb')?.value || 0));
+      if (!name) return;
+      const food = { id: `custom-${Date.now()}`, name, k, p, c, f: 0, cat: 'custom' };
+      const updated = window.GymMane.addFood(state.user.id, food);
+      state.lastAddedFoodUid = updated[0]?.uid || null;
+      showToast('Comida agregada', `${name} · ${k} kcal`);
+      checkAndCelebrateNewBadges(true);
+      renderView();
+      state.lastAddedFoodUid = null;
     });
 
     document.querySelectorAll('[data-rec-timer]').forEach((btn) => {
@@ -5677,7 +5718,7 @@
       } else {
         showToast(`Mensaje de ${msg.from_name}`, msg.text.slice(0, 48));
         if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-          try { new Notification(`PROFIT · ${msg.from_name}`, { body: msg.text }); } catch (_) {}
+          try { new Notification(`PROFIT · ${msg.from_name}`, { body: msg.text }); } catch (_) { }
         }
         renderAppShell();
       }
