@@ -3366,92 +3366,94 @@
         ${
           groups.length
             ? `
-          <div class="row g-3 mb-3">
+          <div class="d-flex flex-column gap-3">
             ${groups
               .map((g) => {
                 const isOpen = activeGroup && activeGroup.sid === g.sid;
+                const cleanTitle = (n) => {
+                  const raw = String(n?.routine_title || n?.title || 'Sesión finalizada').trim();
+                  return raw.replace(/^.*?\bcomplet[óo]\s*:\s*/i, '').trim() || raw;
+                };
+                const cleanNote = (n) => {
+                  const raw = String(n?.student_note || n?.body || '').trim();
+                  if (!raw || /^sesi[óo]n finalizada correctamente\.?$/i.test(raw)) return '';
+                  return raw;
+                };
                 const latest = g.items[0];
-                const preview = latest ? (latest.routine_title || latest.body || 'Sesión finalizada') : '';
+                const preview = latest ? cleanTitle(latest) : 'Sesión finalizada';
                 return `
-                <div class="col-12 col-md-6 col-lg-4">
-                  <button type="button" class="glass-card alert-user-card w-100 text-start p-3 border-0 ${isOpen ? 'is-open' : ''}" style="${g.unread ? 'border:1px solid var(--accent-border)!important;' : ''}" data-toggle-alert-user="${escapeHtml(g.sid)}">
-                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                      <div class="d-flex align-items-center gap-2 min-w-0">
+                <div class="glass-card overflow-hidden" style="${g.unread || isOpen ? 'border:1px solid var(--accent-border)!important;' : ''}">
+                  <button type="button" class="alert-user-card w-100 text-start p-3 p-md-4 border-0 bg-transparent ${isOpen ? 'is-open' : ''}" data-toggle-alert-user="${escapeHtml(g.sid)}">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                      <div class="d-flex align-items-center gap-3 min-w-0">
                         <span class="position-relative flex-shrink-0">
-                          <img src="${userAvatarSrc(g.student)}" alt="${escapeHtml(g.name)}" style="width:42px;height:42px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);display:block;" />
+                          <img src="${userAvatarSrc(g.student)}" alt="${escapeHtml(g.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);display:block;" />
                           <span class="status-dot ${g.unread ? 'dot-accent' : 'dot-positive'}" style="position:absolute;bottom:-2px;right:-2px;border:2px solid var(--surface-solid, #111315);"></span>
                         </span>
                         <div class="min-w-0">
-                          <div class="fw-medium text-truncate" style="font-size:15px;">${escapeHtml(g.name)}</div>
-                          <div class="text-muted-c font-mono-num" style="font-size:11.5px;">${g.items.length} ${g.items.length === 1 ? 'reporte' : 'reportes'}${g.latestTime ? ` · ${escapeHtml(formatShortDateTime(g.latestTime))}` : ''}</div>
+                          <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-medium text-truncate" style="font-size:15.5px;">${escapeHtml(g.name)}</span>
+                            ${g.unread ? `<span class="count-pill flex-shrink-0">${g.unread}</span>` : ''}
+                          </div>
+                          <div class="text-secondary-c text-truncate" style="font-size:12.5px;">Última rutina: <strong>${escapeHtml(preview)}</strong></div>
+                          <div class="text-muted-c font-mono-num" style="font-size:11px;">${g.items.length} ${g.items.length === 1 ? 'sesión' : 'sesiones'}${g.latestTime ? ` · ${escapeHtml(formatShortDateTime(g.latestTime))}` : ''}</div>
                         </div>
                       </div>
-                      ${g.unread ? `<span class="count-pill flex-shrink-0">${g.unread}</span>` : ''}
-                    </div>
-                    <div class="text-secondary-c text-truncate mb-2" style="font-size:12.5px;">${escapeHtml(preview)}</div>
-                    <div class="d-flex align-items-center justify-content-between" style="font-size:12px;">
-                      <span class="fw-medium" style="color:var(--accent);">${isOpen ? 'Ocultar resultados' : 'Ver resultados'}</span>
-                      <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" style="width:15px;height:15px;color:var(--accent);"></i>
+                      <span class="d-inline-flex align-items-center gap-1 flex-shrink-0" style="font-size:12px;color:var(--accent-text);font-weight:500;">
+                        <span class="d-none d-sm-inline">${isOpen ? 'Ocultar' : 'Ver detalle'}</span>
+                        <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" style="width:16px;height:16px;"></i>
+                      </span>
                     </div>
                   </button>
+                  ${
+                    isOpen
+                      ? `
+                    <div class="px-3 px-md-4 pb-3 pb-md-4 pt-2 border-top alert-expand-panel" style="border-color:var(--glass-border)!important;">
+                      <div class="d-flex flex-column gap-2 mb-3">
+                        ${g.items
+                          .map((n) => {
+                            const dispTitle = cleanTitle(n);
+                            const dispTime = formatShortDateTime(n.created_at);
+                            const noteTxt = cleanNote(n);
+                            const hasStats = Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
+                            return `
+                            <div class="glass-subcard p-3 d-flex flex-column gap-2">
+                              <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                  <span class="status-dot dot-positive flex-shrink-0"></span>
+                                  <span class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(dispTitle)}</span>
+                                </div>
+                                <span class="font-mono-num text-muted-c text-nowrap flex-shrink-0" style="font-size:11.5px;">${escapeHtml(dispTime)}</span>
+                              </div>
+                              ${
+                                hasStats
+                                  ? `<div class="d-flex flex-wrap gap-1 font-mono-num" style="font-size:11.5px;">
+                                       <span class="quiet-chip">${Number(n.duration_min)} min</span>
+                                       <span class="quiet-chip">${Math.round(Number(n.total_volume_kg) || 0).toLocaleString('es-ES')} kg</span>
+                                       <span class="quiet-chip">RPE ${Number(n.perceived_effort)}/10</span>
+                                     </div>`
+                                  : ''
+                              }
+                              ${noteTxt ? `<div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(noteTxt)}</div>` : ''}
+                            </div>`;
+                          })
+                          .join('')}
+                      </div>
+                      <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn-glass-secondary px-3" style="height:34px;font-size:12.5px;" data-toggle-alert-user="${escapeHtml(g.sid)}">Cerrar</button>
+                        <button type="button" class="btn-glass-accent px-3" style="height:34px;font-size:12.5px;" data-reply-student="${escapeHtml(g.sid)}">
+                          <i data-lucide="message-square" style="width:14px;height:14px;"></i>Responder al chat
+                        </button>
+                      </div>
+                    </div>`
+                      : ''
+                  }
                 </div>`;
               })
               .join('')}
           </div>
-
-          ${
-            activeGroup
-              ? `
-            <div class="glass-card p-3 p-md-4 alert-expand-panel" style="border-color: var(--accent-border) !important;">
-              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom" style="border-color:var(--glass-border)!important;">
-                <div class="d-flex align-items-center gap-2 min-w-0">
-                  <img src="${userAvatarSrc(activeGroup.student)}" alt="${escapeHtml(activeGroup.name)}" style="width:36px;height:36px;border-radius:10px;object-fit:cover;" />
-                  <div class="min-w-0">
-                    <div class="fw-medium text-truncate" style="font-size:16px;">Resultados de ${escapeHtml(activeGroup.name)}</div>
-                    <div class="text-muted-c font-mono-num" style="font-size:11.5px;">${activeGroup.items.length} ${activeGroup.items.length === 1 ? 'sesión registrada' : 'sesiones registradas'}</div>
-                  </div>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                  <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" data-reply-student="${escapeHtml(activeGroup.sid)}">Responder</button>
-                  <button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-toggle-alert-user="${escapeHtml(activeGroup.sid)}">Cerrar</button>
-                </div>
-              </div>
-              <div class="row g-2">
-                ${activeGroup.items
-                  .map((n) => {
-                    const dispTitle = n.routine_title || n.title || 'Sesión finalizada';
-                    const dispTime = formatShortDateTime(n.created_at);
-                    const hasStats = Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
-                    return `
-                    <div class="col-12 col-md-6">
-                      <div class="glass-subcard p-3 h-100 d-flex flex-column gap-2" style="${!n.read ? 'border:1px solid var(--accent-border)!important;' : ''}">
-                        <div class="d-flex align-items-center justify-content-between gap-2">
-                          <div class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(dispTitle)}</div>
-                          <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                            <span class="font-mono-num text-muted-c" style="font-size:11px;">${escapeHtml(dispTime)}</span>
-                            ${!n.read ? `<button type="button" class="quiet-chip quiet-chip-accent border-0 py-0 px-2" style="cursor:pointer;font-size:11px;" data-mark-read="${n.id}">Leído</button>` : ''}
-                          </div>
-                        </div>
-                        ${
-                          hasStats
-                            ? `<div class="d-flex flex-wrap gap-2 font-mono-num" style="font-size:12px;">
-                                <span class="quiet-chip">${Number(n.duration_min)} min</span>
-                                <span class="quiet-chip">${Math.round(Number(n.total_volume_kg) || 0).toLocaleString('es-ES')} kg</span>
-                                <span class="quiet-chip">RPE ${Number(n.perceived_effort)}/10</span>
-                              </div>`
-                            : ''
-                        }
-                        ${n.body || n.student_note ? `<div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(n.student_note || n.body)}</div>` : ''}
-                      </div>
-                    </div>`;
-                  })
-                  .join('')}
-              </div>
-            </div>`
-              : ''
-          }
         `
-            : '<div class="glass-card p-5 text-center text-muted-c">Sin notificaciones todavía</div>'
+            : '<div class="glass-card p-5 text-center text-muted-c">No tienes alertas en esta vista</div>'
         }
       </div>
     `;
