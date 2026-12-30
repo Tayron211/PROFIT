@@ -682,7 +682,10 @@
           )
           .join('')}
         <div class="border-top mt-1 pt-1" style="border-color:var(--glass-border)!important;">
-          <div class="d-grid gap-1 mb-1" style="grid-template-columns:1fr 1fr;">
+          ${
+            (typeof window.ProfitAndroid !== 'undefined' || /PROFIT-Android-APK/i.test(navigator.userAgent || ''))
+              ? ''
+              : `<div class="d-grid gap-1 mb-1 apk-hide-install" style="grid-template-columns:1fr 1fr;">
             <a href="https://profit-pe.pages.dev/downloads/PROFIT.apk" download="PROFIT.apk" class="profile-pop-item justify-content-center text-decoration-none m-0 px-2" style="font-size:12.5px;height:34px;background:var(--glass-raised);" id="downloadApkBtn">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="flex-shrink:0;color:#3ddc84;" aria-hidden="true"><path d="M17.523 15.341a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm-11.046 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.138 8.95C15.616 8.257 13.868 7.87 12 7.87s-3.616.387-5.138 1.08L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.343-4.103-2.688-7.575-6.118-9.44z"/></svg>
               <span>Android</span>
@@ -691,7 +694,8 @@
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="flex-shrink:0;" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg>
               <span>iOS</span>
             </button>
-          </div>
+          </div>`
+          }
           <div class="profile-pop-item justify-content-between" style="cursor:default;">
             <span class="d-inline-flex align-items-center gap-2">
               <i data-lucide="${isLight ? 'sun' : 'moon'}"></i>

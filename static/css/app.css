@@ -2956,6 +2956,11 @@ button.quiet-chip-accent:hover {
   font-weight: 600;
 }
 
+html.is-android-apk .apk-hide-install,
+html.is-apk-v1-insets .apk-hide-install,
+html.is-apk-v2-insets .apk-hide-install {
+  display: none !important;
+}
 /* ── Ocultar scrollbars en Android APK (mantiene scroll táctil fluido) ── */
 html.is-android-apk,
 html.is-android-apk *,
