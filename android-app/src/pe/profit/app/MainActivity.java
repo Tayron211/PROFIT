@@ -76,7 +76,17 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "4.3.4";
+    private static final String APP_VERSION_NAME = "4.3.5";
+    private int lastTopInsetDp = 0;
+    private int lastBottomInsetDp = 0;
+
+    private void pushInsetsToWebView() {
+        if (webView == null) return;
+        final String js = "try{var r=document.documentElement;r.classList.add('is-apk-edge');r.style.setProperty('--native-sat','" + lastTopInsetDp + "px');r.style.setProperty('--native-sab','" + lastBottomInsetDp + "px');}catch(e){}";
+        webView.post(() -> {
+            try { webView.evaluateJavascript(js, null); } catch (Exception ignored) {}
+        });
+    }
     static MainActivity activeInstance;
     static volatile boolean isForeground = false;
     private static final int FILE_CHOOSER_REQ = 4102;
@@ -130,6 +140,11 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new ProfitBridge(), "ProfitAndroid");
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pushInsetsToWebView();
+            }
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
@@ -212,19 +227,29 @@ public class MainActivity extends Activity {
             getWindow().setDecorFitsSystemWindows(false);
             rootLayout.setOnApplyWindowInsetsListener((v, insets) -> {
                 android.graphics.Insets sys = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
                 );
-                v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+                android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                float d = getResources().getDisplayMetrics().density;
+                lastTopInsetDp = Math.round(sys.top / (d > 0 ? d : 1f));
+                lastBottomInsetDp = Math.round(sys.bottom / (d > 0 ? d : 1f));
+                // WebView llega hasta Y=0 (bajo la status bar); solo el teclado empuja hacia arriba
+                v.setPadding(sys.left, 0, sys.right, Math.max(0, ime.bottom));
+                pushInsetsToWebView();
                 return WindowInsets.CONSUMED;
             });
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            );
             rootLayout.setOnApplyWindowInsetsListener((v, insets) -> {
-                v.setPadding(
-                        insets.getSystemWindowInsetLeft(),
-                        insets.getSystemWindowInsetTop(),
-                        insets.getSystemWindowInsetRight(),
-                        insets.getSystemWindowInsetBottom()
-                );
+                float d = getResources().getDisplayMetrics().density;
+                lastTopInsetDp = Math.round(insets.getSystemWindowInsetTop() / (d > 0 ? d : 1f));
+                lastBottomInsetDp = Math.round(insets.getSystemWindowInsetBottom() / (d > 0 ? d : 1f));
+                v.setPadding(insets.getSystemWindowInsetLeft(), 0, insets.getSystemWindowInsetRight(), 0);
+                pushInsetsToWebView();
                 return insets.consumeSystemWindowInsets();
             });
         }
@@ -249,16 +274,15 @@ public class MainActivity extends Activity {
             Window w = getWindow();
             w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
             w.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
-            int topBarColor = Color.parseColor(isLight ? "#f4f5f8" : "#090a0d");
-            int navBarColor = Color.parseColor(isLight ? "#f4f5f8" : "#090a0d");
-            w.setStatusBarColor(topBarColor);
-            w.setNavigationBarColor(navBarColor);
+            w.setStatusBarColor(Color.TRANSPARENT);
+            w.setNavigationBarColor(Color.TRANSPARENT);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 w.setStatusBarContrastEnforced(false);
                 w.setNavigationBarContrastEnforced(false);
             }
-            if (rootLayout != null) rootLayout.setBackgroundColor(topBarColor);
-            if (webView != null) webView.setBackgroundColor(topBarColor);
+            int bgFallback = Color.parseColor(isLight ? "#f4f5f8" : "#090a0d");
+            if (rootLayout != null) rootLayout.setBackgroundColor(bgFallback);
+            if (webView != null) webView.setBackgroundColor(bgFallback);
             View decor = w.getDecorView();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.view.WindowInsetsController ctrl = decor != null ? decor.getWindowInsetsController() : null;
