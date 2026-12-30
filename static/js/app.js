@@ -18,6 +18,12 @@
     return (state.db.users || []).filter((u) => u.role === 'coach' || u.role === 'assistant');
   }
 
+  function coachDisplayName(uOrName) {
+    const raw = typeof uOrName === 'string' ? uOrName : (uOrName?.name || '');
+    const first = String(raw || '').trim().replace(/^coach\s+/i, '').split(/\s+/)[0];
+    return first ? `Coach ${first}` : 'Coach';
+  }
+
   function resolveTabFromHash() {
     const h = window.location.hash || '';
     if (!state.user) return 'login';
@@ -1796,7 +1802,7 @@
     document.getElementById('accessUserEmail').textContent = u.email;
     const coachOptions = coachesList().map((c) => ({
       value: c.id,
-      label: c.role === 'coach' ? `${c.name} (Admin)` : `${c.name} (Asistente)`
+      label: c.role === 'coach' ? `${coachDisplayName(c)} (Admin)` : `${coachDisplayName(c)} (Asistente)`
     }));
     if (window.ProfitUI) {
       window.ProfitUI.renderSelect(document.getElementById('accessRoleMount'), {
@@ -1823,9 +1829,9 @@
     const coach = coachesList().find((c) => c.id === coachId);
     if (!coach) return;
     document.getElementById('coachStudentsCoachId').value = coach.id;
-    document.getElementById('coachStudentsCoachName').textContent = coach.name;
+    document.getElementById('coachStudentsCoachName').textContent = coachDisplayName(coach);
     const titleEl = document.getElementById('coachStudentsTitle');
-    if (titleEl) titleEl.textContent = `Alumnos de ${coach.name}`;
+    if (titleEl) titleEl.textContent = `Alumnos de ${coachDisplayName(coach)}`;
     const listEl = document.getElementById('coachStudentsList');
     const st = students();
     const coachMap = new Map(coachesList().map((c) => [c.id, c]));
@@ -1839,7 +1845,7 @@
           const subLabel = isMine
             ? 'Asignado a este entrenador'
             : curCoach
-              ? `Actualmente con ${curCoach.name}`
+              ? `Actualmente con ${coachDisplayName(curCoach)}`
               : 'Sin entrenador';
           return `
             <label class="glass-subcard p-2 px-3 d-flex align-items-center justify-content-between gap-2 m-0" style="cursor:pointer;">
@@ -1877,7 +1883,7 @@
                 <div class="d-flex align-items-center gap-3 mb-3">
                   <img src="${userAvatarSrc(c)}" alt="${escapeHtml(c.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
                   <div class="min-w-0 flex-grow-1">
-                    <div class="fw-medium text-truncate">${escapeHtml(c.name)}</div>
+                    <div class="fw-medium text-truncate">${escapeHtml(coachDisplayName(c))}</div>
                     <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(c.email)}</div>
                   </div>
                   <span class="quiet-chip ${isHead ? 'quiet-chip-accent' : ''}">${isHead ? 'Admin' : 'Asistente'}</span>
@@ -1962,7 +1968,7 @@
                        </div>
                        <div class="fw-medium mb-1" style="font-size:15px;">Aún no tienes alumnos asignados</div>
                        <div class="text-muted-c" style="font-size:13px;max-width:420px;margin:0 auto;">
-                         Cuando Humberto Salinas te asigne alumnos desde <strong>Equipo</strong>, aparecerán aquí para que puedas crear y asignar sus rutinas.
+                         Cuando <strong>Coach Humberto</strong> te asigne alumnos desde <strong>Equipo</strong>, aparecerán aquí para que puedas crear y asignar sus rutinas.
                        </div>
                      </div>
                    </div>`
@@ -1983,7 +1989,7 @@
                 <div class="text-secondary-c mb-2" style="font-size:13px;">${escapeHtml(s.goal)}</div>
                 ${
                   admin && assignedCoach
-                    ? `<div class="text-muted-c mb-2 d-flex align-items-center gap-1" style="font-size:11.5px;"><i data-lucide="user-check" style="width:12px;height:12px;color:var(--accent-text);"></i><span>Coach: <strong>${escapeHtml(assignedCoach.name)}</strong></span></div>`
+                    ? `<div class="text-muted-c mb-2 d-flex align-items-center gap-1" style="font-size:11.5px;"><i data-lucide="user-check" style="width:12px;height:12px;color:var(--accent-text);"></i><span>${escapeHtml(coachDisplayName(assignedCoach))}</span></div>`
                     : ''
                 }
                 ${
@@ -2904,7 +2910,7 @@
       (state.db.users || []).find((u) => u.role === 'coach');
     const peers = isCoach
       ? students()
-      : [coachUser || { id: 'u-hsalinas', name: 'Humberto Salinas', email: 'Entrenador', photo_url: '' }];
+      : [coachUser || { id: 'u-hsalinas', name: 'Coach Humberto', email: 'Entrenador', photo_url: '' }];
     if (!state.chatPeerId || !peers.some((p) => p.id === state.chatPeerId)) {
       state.chatPeerId = peers[0]?.id || null;
     }
