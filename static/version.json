@@ -1,12 +1,12 @@
 {
-  "version": "4.1.6",
-  "apkVersion": "4.1.6",
+  "version": "4.1.7",
+  "apkVersion": "4.1.7",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-29",
-  "title": "PROFIT APK v4.1.6 · Tablas móviles y roles separados",
+  "title": "PROFIT APK v4.1.7 · Alumnos y Equipo separados",
   "highlights": [
-    "Tablas de rutinas y suscripciones adaptadas a tarjetas verticales en móvil/APK sin recorte horizontal.",
-    "Roles separados: Humberto Salinas (admin general con matrículas y cobros) y Tayron Salinas (entrenador asistente).",
-    "Letra del día activo más nítida en la tira semanal."
+    "Apartados separados de Alumnos y Equipo para el administrador general (Humberto Salinas).",
+    "Modal para asignar o reasignar alumnos a cada entrenador o asistente en 1 clic.",
+    "Fix en base de datos D1 para asignar el rol de entrenador asistente sin errores."
   ]
 }
