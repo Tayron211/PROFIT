@@ -2713,22 +2713,48 @@
         </div>
 
         <div class="glass-card p-3 p-md-4 mb-3">
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-            <div>
-              <div class="section-label mb-1">Comidas rápidas (Perú · 1 toque)</div>
-              <div class="d-flex flex-wrap gap-1">
-                ${[
-                  { id: 'pe-pollo', name: 'Arroz con pollo', k: 560, p: 34, c: 68, f: 16 },
-                  { id: 'pe-plancha', name: 'Pollo a la plancha + papa', k: 420, p: 42, c: 38, f: 9 },
-                  { id: 'pe-huevos', name: '3 huevos revueltos', k: 220, p: 18, c: 2, f: 15 },
-                  { id: 'pe-avena', name: 'Avena con plátano', k: 310, p: 10, c: 56, f: 5 },
-                  { id: 'pe-atun', name: 'Atún con galletas', k: 280, p: 26, c: 24, f: 8 },
-                  { id: 'pe-ceviche', name: 'Ceviche clásico', k: 340, p: 36, c: 32, f: 6 }
-                ].map((q) => `<button type="button" class="panel-filter-pill" data-quick-food='${JSON.stringify(q)}'>${escapeHtml(q.name)} <span class="panel-filter-count font-mono-num">${q.k}</span></button>`).join('')}
-              </div>
-            </div>
+          <div class="section-label mb-2">Comidas rápidas</div>
+          <div class="row g-2">
+            ${[
+              {
+                id: 'pe-pollo', name: 'Arroz con pollo', k: 560, p: 34, c: 68, f: 16,
+                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(16,185,129,0.14)"/><path d="M7 20c0 5 5 8 11 8s11-3 11-8H7z" fill="#e86a3a" opacity=".88"/><ellipse cx="18" cy="19" rx="10" ry="3.8" fill="#4ade80"/><circle cx="15" cy="18" r="1.8" fill="#facc15"/><circle cx="21" cy="19" r="1.6" fill="#fef08a"/><path d="M19 14c2-2 5-1 5 2" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>'
+              },
+              {
+                id: 'pe-plancha', name: 'Pollo a la plancha + papa', k: 420, p: 42, c: 38, f: 9,
+                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(232,106,58,0.14)"/><ellipse cx="18" cy="18" rx="12" ry="9" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/><path d="M10 17c1-4 8-4 9 0 0 3-3 5-5 5-3 0-4-2-4-5z" fill="#e86a3a"/><path d="M12 16.5l4-1M12.5 19l4-1" stroke="#fff3ec" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="23" cy="19" rx="4.2" ry="3.2" fill="#facc15"/></svg>'
+              },
+              {
+                id: 'pe-huevos', name: '3 huevos revueltos', k: 220, p: 18, c: 2, f: 15,
+                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(245,158,11,0.16)"/><path d="M8 20c0-5 5-7 10-7s10 2 10 7-4 6-10 6-10-1-10-6z" fill="#fef3c7"/><circle cx="14" cy="19" r="3" fill="#f59e0b"/><circle cx="21" cy="18" r="2.8" fill="#fbbf24"/><circle cx="18" cy="22" r="2.2" fill="#f59e0b"/></svg>'
+              },
+              {
+                id: 'pe-avena', name: 'Avena con plátano', k: 310, p: 10, c: 56, f: 5,
+                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(250,204,21,0.14)"/><path d="M8 18c0 5.5 4.5 9 10 9s10-3.5 10-9H8z" fill="#cbd5e1" opacity=".85"/><ellipse cx="18" cy="18" rx="9.5" ry="3.5" fill="#fde68a"/><circle cx="14" cy="17.5" r="2.2" fill="#facc15" stroke="#ca8a04" stroke-width=".7"/><circle cx="19" cy="16.8" r="2.2" fill="#facc15" stroke="#ca8a04" stroke-width=".7"/><circle cx="23" cy="18.2" r="2" fill="#facc15" stroke="#ca8a04" stroke-width=".7"/></svg>'
+              },
+              {
+                id: 'pe-atun', name: 'Atún con galletas', k: 280, p: 26, c: 24, f: 8,
+                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(56,189,248,0.14)"/><rect x="8" y="15" width="13" height="10" rx="2.5" fill="#38bdf8" opacity=".85"/><ellipse cx="14.5" cy="15" rx="6.5" ry="2.2" fill="#e0f2fe"/><rect x="22" y="17" width="7" height="7" rx="1.5" fill="#f59e0b"/><circle cx="24" cy="19.5" r=".7" fill="#78350f"/><circle cx="27" cy="21.5" r=".7" fill="#78350f"/></svg>'
+              },
+              {
+                id: 'pe-ceviche', name: 'Ceviche clásico', k: 340, p: 36, c: 32, f: 6,
+                svg: '<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="9" fill="rgba(16,185,129,0.14)"/><path d="M7 19c0 5 5 8 11 8s11-3 11-8H7z" fill="#e2e8f0" opacity=".9"/><ellipse cx="18" cy="19" rx="10" ry="3.6" fill="#fef9c3"/><rect x="12" y="16" width="5" height="4" rx="1.2" fill="#fb7185"/><circle cx="21" cy="18" r="2.2" fill="#f97316"/><circle cx="17" cy="20" r="1.4" fill="#a855f7"/><path d="M23 15c1.5-1.5 3.5-1 4 1" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>'
+              }
+            ].map((q) => {
+              const payload = JSON.stringify({ id: q.id, name: q.name, k: q.k, p: q.p, c: q.c, f: q.f });
+              return `
+              <div class="col-6 col-md-4 col-xl-2">
+                <button type="button" class="glass-subcard p-2 w-100 h-100 border-0 text-start d-flex align-items-center gap-2" style="cursor:pointer;color:var(--text-primary);" data-quick-food='${payload}'>
+                  <span class="flex-shrink-0">${q.svg}</span>
+                  <span class="min-w-0">
+                    <span class="d-block fw-medium text-truncate" style="font-size:12px;">${escapeHtml(q.name)}</span>
+                    <span class="d-block font-mono-num text-muted-c" style="font-size:10.5px;">${q.k} kcal · P ${q.p}g</span>
+                  </span>
+                </button>
+              </div>`;
+            }).join('')}
           </div>
-          <form id="customFoodForm" class="row g-2 align-items-end pt-2 mt-2 border-top" style="border-color:var(--glass-border)!important;">
+          <form id="customFoodForm" class="row g-2 align-items-end pt-3 mt-3 border-top" style="border-color:var(--glass-border)!important;">
             <div class="col-12 col-sm-4">
               <label class="section-label mb-1" style="font-size:10.5px;">Comida personalizada</label>
               <input type="text" id="cfName" class="form-control form-control-glass w-100" placeholder="Ej. Menú casero" required />
