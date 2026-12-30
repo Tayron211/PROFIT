@@ -4493,66 +4493,66 @@
                     <div class="alert-accordion-inner">
                     <div class="px-3 px-md-4 pb-3 pb-md-4 pt-2 border-top alert-expand-panel" style="border-color:var(--glass-border)!important;">
                       ${(() => {
-                        const counts = { all: g.items.length, attendance: 0, workout_completed: 0, achievement: 0, recovery_completed: 0 };
-                        g.items.forEach((it) => { if (counts[it.type] !== undefined) counts[it.type]++; });
-                        const presentTypes = ['attendance', 'workout_completed', 'achievement', 'recovery_completed'].filter((t) => counts[t] > 0);
-                        if (presentTypes.length < 2) return '';
-                        const labels = { all: 'Todo', attendance: 'Asistencia', workout_completed: 'Rutinas', achievement: 'Logros', recovery_completed: 'Recuperación' };
-                        return `<div class="d-flex flex-wrap gap-1 mb-2" data-alert-type-bar="${escapeHtml(g.sid)}">
+                const counts = { all: g.items.length, attendance: 0, workout_completed: 0, achievement: 0, recovery_completed: 0 };
+                g.items.forEach((it) => { if (counts[it.type] !== undefined) counts[it.type]++; });
+                const presentTypes = ['attendance', 'workout_completed', 'achievement', 'recovery_completed'].filter((t) => counts[t] > 0);
+                if (presentTypes.length < 2) return '';
+                const labels = { all: 'Todo', attendance: 'Asistencia', workout_completed: 'Rutinas', achievement: 'Logros', recovery_completed: 'Recuperación' };
+                return `<div class="d-flex flex-wrap gap-1 mb-2" data-alert-type-bar="${escapeHtml(g.sid)}">
                           ${['all', ...presentTypes].map((t) => `<button type="button" class="panel-filter-pill ${t === 'all' ? 'is-active' : ''}" data-alert-subfilter="${t}" data-alert-subsid="${escapeHtml(g.sid)}">${labels[t]} <span class="panel-filter-count font-mono-num">${counts[t]}</span></button>`).join('')}
                         </div>`;
-                      })()}
+              })()}
                       <div class="d-flex flex-column gap-2 mb-3 alert-items-scroll" data-alert-items="${escapeHtml(g.sid)}">
                         ${g.items
-                  .map((n, itemIdx) => {
-                    const tm = typeMeta(n.type);
-                    const isWorkout = n.type === 'workout_completed';
-                    const dispTitle = tm.title || cleanTitle(n);
-                    const dispTime = formatShortDateTime(n.created_at);
-                    let noteTxt = isWorkout ? cleanNote(n) : String(n.body || '').trim();
-                    const hasStats = isWorkout && Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
-                    let achThumbHtml = '';
-                    if (n.type === 'achievement' && window.GymMane?.getBadgesWithStatus && window.GymMane?.makeBadgeSvg) {
-                      const catalog = window.GymMane.getBadgesWithStatus(0, 0, 0, {});
-                      const parts = String(n.body || '').split('·').map((s) => s.trim());
-                      const badgeName = (parts[0] || '').toLowerCase();
-                      const badgeReq = (parts.slice(1).join('·') || '').toLowerCase();
-                      const match =
-                        catalog.find((b) => String(b.label || '').trim().toLowerCase() === badgeName) ||
-                        (badgeReq ? catalog.find((b) => String(b.req || '').trim().toLowerCase() === badgeReq) : null);
-                      if (match && /^nuevo logro/i.test(noteTxt)) {
-                        noteTxt = `${match.label} · ${match.req}`;
-                      }
-                      const icon = match ? match.icon : 'trophy';
-                      const tier = match ? match.tier : 'gold';
-                      achThumbHtml = `<div class="alert-ach-thumb flex-shrink-0 d-flex align-items-center justify-content-center" style="width:42px;height:42px;border-radius:12px;background:rgba(232,106,58,0.10);border:1px solid var(--accent-border);padding:3px;">${window.GymMane.makeBadgeSvg(icon, tier, true)}</div>`;
+                .map((n, itemIdx) => {
+                  const tm = typeMeta(n.type);
+                  const isWorkout = n.type === 'workout_completed';
+                  const dispTitle = tm.title || cleanTitle(n);
+                  const dispTime = formatShortDateTime(n.created_at);
+                  let noteTxt = isWorkout ? cleanNote(n) : String(n.body || '').trim();
+                  const hasStats = isWorkout && Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
+                  let achThumbHtml = '';
+                  if (n.type === 'achievement' && window.GymMane?.getBadgesWithStatus && window.GymMane?.makeBadgeSvg) {
+                    const catalog = window.GymMane.getBadgesWithStatus(0, 0, 0, {});
+                    const parts = String(n.body || '').split('·').map((s) => s.trim());
+                    const badgeName = (parts[0] || '').toLowerCase();
+                    const badgeReq = (parts.slice(1).join('·') || '').toLowerCase();
+                    const match =
+                      catalog.find((b) => String(b.label || '').trim().toLowerCase() === badgeName) ||
+                      (badgeReq ? catalog.find((b) => String(b.req || '').trim().toLowerCase() === badgeReq) : null);
+                    if (match && /^nuevo logro/i.test(noteTxt)) {
+                      noteTxt = `${match.label} · ${match.req}`;
                     }
-                    const overCap = itemIdx >= 6;
-                    return `
+                    const icon = match ? match.icon : 'trophy';
+                    const tier = match ? match.tier : 'gold';
+                    achThumbHtml = `<div class="alert-ach-thumb flex-shrink-0 d-flex align-items-center justify-content-center" style="width:50px;height:50px;border-radius:14px;background:rgba(232,106,58,0.10);border:1px solid var(--accent-border);padding:3px;">${window.GymMane.makeBadgeSvg(icon, tier, true)}</div>`;
+                  }
+                  const overCap = itemIdx >= 6;
+                  return `
                             <div class="glass-subcard p-3 d-flex align-items-start gap-3 alert-item-row ${overCap ? 'is-hidden-cap' : ''}" data-alert-type="${escapeHtml(n.type || 'other')}" data-alert-idx="${itemIdx}">
                               ${achThumbHtml}
                               <div class="flex-grow-1 min-w-0 d-flex flex-column gap-1">
-                              <div class="d-flex align-items-center justify-content-between gap-2">
-                                <div class="d-flex align-items-center gap-2 min-w-0">
-                                  <span class="status-dot ${tm.dot} flex-shrink-0"></span>
-                                  <span class="alert-row-title text-truncate">${escapeHtml(dispTitle)}</span>
-                                  <span class="quiet-chip flex-shrink-0 ${n.type === 'achievement' ? 'quiet-chip-accent' : ''}" style="font-size:11px;font-weight:600;padding:2px 8px;">${tm.chip}</span>
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                  <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <span class="status-dot ${tm.dot} flex-shrink-0"></span>
+                                    <span class="alert-row-title text-truncate">${escapeHtml(dispTitle)}</span>
+                                    <span class="quiet-chip flex-shrink-0 ${n.type === 'achievement' ? 'quiet-chip-accent' : ''}" style="font-size:11px;font-weight:600;padding:2px 8px;">${tm.chip}</span>
+                                  </div>
+                                  <span class="font-mono-num alert-row-time text-nowrap flex-shrink-0">${escapeHtml(dispTime)}</span>
                                 </div>
-                                <span class="font-mono-num alert-row-time text-nowrap flex-shrink-0">${escapeHtml(dispTime)}</span>
-                              </div>
-                              ${hasStats
-                        ? `<div class="d-flex flex-wrap gap-1 font-mono-num" style="font-size:11.5px;">
-                                       <span class="quiet-chip">${Number(n.duration_min)} min</span>
-                                       <span class="quiet-chip">${Math.round(Number(n.total_volume_kg) || 0).toLocaleString('es-ES')} kg</span>
-                                       <span class="quiet-chip">RPE ${Number(n.perceived_effort)}/10</span>
-                                     </div>`
-                        : ''
-                      }
-                              ${noteTxt ? `<div class="alert-row-note">${escapeHtml(noteTxt)}</div>` : ''}
+                                ${hasStats
+                      ? `<div class="d-flex flex-wrap gap-1 font-mono-num" style="font-size:11.5px;">
+                                         <span class="quiet-chip">${Number(n.duration_min)} min</span>
+                                         <span class="quiet-chip">${Math.round(Number(n.total_volume_kg) || 0).toLocaleString('es-ES')} kg</span>
+                                         <span class="quiet-chip">RPE ${Number(n.perceived_effort)}/10</span>
+                                       </div>`
+                      : ''
+                    }
+                                ${noteTxt ? `<div class="alert-row-note">${escapeHtml(noteTxt)}</div>` : ''}
                               </div>
                             </div>`;
-                  })
-                  .join('')}
+                })
+                .join('')}
                       </div>
                       ${g.items.length > 6 ? `<div class="text-center mb-2"><button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-alert-show-more="${escapeHtml(g.sid)}" data-alert-total="${g.items.length}">Ver más (+${g.items.length - 6})</button></div>` : ''}
                       <div class="d-flex justify-content-end gap-2">

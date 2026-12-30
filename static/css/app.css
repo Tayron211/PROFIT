@@ -2355,14 +2355,7 @@ button.quiet-chip-accent:hover {
 }
 
 [data-theme="light"] .profile-popover::before {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(16, 18, 15, 0.06) 36%,
-    rgba(16, 18, 15, 0.03) 62%,
-    rgba(194, 92, 14, 0.18) 85%,
-    rgba(16, 18, 15, 0.08) 100%
-  );
+  display: none !important;
 }
 [data-theme="light"] .lg-select-option.selected { color: #9e3712; }
 [data-theme="light"] .hero-glass-banner .page-title,
@@ -2493,24 +2486,7 @@ button.quiet-chip-accent:hover {
 }
 
 .profile-popover::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.04) 36%,
-    rgba(255, 255, 255, 0.01) 62%,
-    rgba(232, 106, 58, 0.14) 84%,
-    rgba(255, 255, 255, 0.14) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
+  display: none !important;
 }
 
 .profile-popover.open {
