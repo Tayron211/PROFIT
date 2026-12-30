@@ -637,6 +637,22 @@
       return;
     }
     state.user = data.user;
+    if (state.user && state.user.must_change_password && !sessionStorage.getItem(`profit_pw_sug_${state.user.id}`)) {
+      sessionStorage.setItem(`profit_pw_sug_${state.user.id}`, '1');
+      setTimeout(() => {
+        if (!state.user || !state.user.must_change_password) return;
+        openConfirmModal({
+          title: 'Te sugerimos cambiar tu contraseña',
+          message: 'Coach Humberto restableció tu contraseña recientemente. Por tu seguridad, te recomendamos elegir una nueva clave personal.',
+          confirmText: 'Cambiar ahora',
+          danger: false,
+          onConfirm: () => {
+            openProfileModal(state.user.id);
+            setTimeout(() => document.getElementById('pwCurrent')?.focus(), 260);
+          }
+        });
+      }, 700);
+    }
     try {
       if (window.ProfitAndroid && typeof window.ProfitAndroid.setAuthToken === 'function') {
         const tok = localStorage.getItem('profit_session_token_v6') || '';
@@ -6861,6 +6877,7 @@
             showToast('Contraseña restablecida', `Ya puede ingresar con su nueva clave`, 'positive');
           } else {
             await window.ProfitAPI.changePassword(curEl?.value || '', newPw);
+            state.user.must_change_password = false;
             if (curEl) curEl.value = '';
             newEl.value = '';
             msgEl.style.color = 'var(--positive)';

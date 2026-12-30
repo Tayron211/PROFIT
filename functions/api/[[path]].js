@@ -266,6 +266,7 @@ function publicUser(row) {
     level: row.level || 'Intermedio',
     streak_days: Number(row.streak_days || 0),
     photo_url: row.photo_url || '',
+    must_change_password: Boolean(row.must_change_password),
     created_at: row.created_at
   };
 }
@@ -283,6 +284,9 @@ async function ensureRoleColumns(db) {
   if (userColumnsReady) return;
   try {
     await db.prepare("ALTER TABLE users ADD COLUMN coach_id TEXT DEFAULT ''").run();
+  } catch (_) {}
+  try {
+    await db.prepare("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0").run();
   } catch (_) {}
   try {
     // Garantizar integridad estricta: Humberto Salinas (u-hsalinas) es admin, Tayron Salinas (u-coach) es asistente
@@ -308,6 +312,7 @@ function parseAssignment(row) {
     status: row.status,
     progress,
     completed_at: row.completed_at,
+    must_change_password: Boolean(row.must_change_password),
     created_at: row.created_at
   };
 }
@@ -870,7 +875,7 @@ export async function onRequest(context) {
       const { hash, salt } = await hashPassword(newPassword);
       const now = new Date().toISOString();
       await db
-        .prepare('UPDATE users SET password_hash = ?, password_salt = ?, updated_at = ? WHERE id = ?')
+        .prepare('UPDATE users SET password_hash = ?, password_salt = ?, must_change_password = 0, updated_at = ? WHERE id = ?')
         .bind(hash, salt, now, session.user_id)
         .run();
 
@@ -907,7 +912,7 @@ export async function onRequest(context) {
       const { hash, salt } = await hashPassword(newPassword);
       const now = new Date().toISOString();
       await db
-        .prepare('UPDATE users SET password_hash = ?, password_salt = ?, updated_at = ? WHERE id = ?')
+        .prepare('UPDATE users SET password_hash = ?, password_salt = ?, must_change_password = 1, updated_at = ? WHERE id = ?')
         .bind(hash, salt, now, targetId)
         .run();
 
