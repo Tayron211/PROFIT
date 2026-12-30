@@ -1797,27 +1797,28 @@
                       ? `<button type="button" class="btn btn-link p-0 text-decoration-none text-muted-c" style="font-size:12px;" id="panelMarkAllReadBtn">Marcar todas</button>`
                       : ''
                   }
-                  <button type="button" class="btn btn-link p-0 text-decoration-none" style="font-size:12px;color:var(--accent-text);" data-inline-tab="alerts">Ver todas</button>
+                  <button type="button" class="btn btn-link p-0 text-decoration-none" style="font-size:12px;color:var(--accent-text);" id="panelViewAllAlertsBtn">Ver todas</button>
                 </div>
               </div>
               <div class="d-flex flex-column gap-2">
                 ${
                   state.db.notifications
                     .slice(0, 5)
-                    .map(
-                      (n) => `
+                    .map((n) => {
+                      const cleanNote = String(n.body || '').trim();
+                      const showNote = cleanNote && !/^sesi[óo]n finalizada correctamente\.?$/i.test(cleanNote);
+                      return `
                     <button type="button" class="glass-subcard panel-alert-btn p-3 w-100 text-start ${!n.read ? 'is-unread' : ''}" data-panel-alert-id="${escapeHtml(n.id)}">
-                      <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                      <div class="d-flex align-items-center justify-content-between gap-2">
                         <span class="fw-medium d-inline-flex align-items-center gap-2 text-truncate" style="font-size:13px;">
                           ${!n.read ? '<span class="status-dot dot-accent"></span>' : ''}${escapeHtml(n.student_name || n.title || 'Alumno')}
                         </span>
                         <span class="text-muted-c font-mono-num text-nowrap" style="font-size:11px;">${escapeHtml(formatShortDateTime(n.created_at))}</span>
                       </div>
-                      <div class="text-secondary-c" style="font-size:12px;">${escapeHtml(n.routine_title || n.body || 'Rutina completada')}</div>
+                      ${showNote ? `<div class="text-secondary-c mt-1 text-truncate" style="font-size:12px;">${escapeHtml(cleanNote)}</div>` : ''}
                       ${n.summary ? `<div class="text-muted-c font-mono-num mt-1" style="font-size:11px;">${escapeHtml(n.summary)}</div>` : ''}
-                    </button>
-                  `
-                    )
+                    </button>`;
+                    })
                     .join('') || '<div class="text-muted-c text-center py-4">Sin alertas recientes</div>'
                 }
               </div>
@@ -4391,16 +4392,21 @@
       }
     });
 
+    document.getElementById('panelViewAllAlertsBtn')?.addEventListener('click', () => {
+      state.expandedAlertStudentId = null;
+      navigateTo('alerts');
+    });
+
     document.querySelectorAll('[data-panel-alert-id]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const id = btn.dataset.panelAlertId;
         const notif = state.db.notifications.find((n) => String(n.id) === String(id));
+        const sid = notif ? (notif.student_id || notif.user_id || `misc-${notif.id}`) : null;
         if (notif && !notif.read) {
-          try {
-            await window.ProfitAPI.markRead(id);
-            notif.read = true;
-          } catch (_) {}
+          notif.read = true;
+          try { await window.ProfitAPI.markRead(id); } catch (_) {}
         }
+        state.expandedAlertStudentId = sid;
         navigateTo('alerts');
       });
     });
