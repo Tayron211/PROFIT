@@ -69,6 +69,7 @@
     panelFilter: 'all', // 'all' | 'today' | 'pending' | 'completed'
     panelSearch: '',
     panelPage: 1,
+    alertsFilter: 'all', // 'all' | 'unread'
     subFilter: 'all', // 'all' | 'active' | 'expiring' | 'expired' | 'none'
     subPage: 1,
     clientsTab: 'students', // 'students' | 'team'
@@ -3251,7 +3252,11 @@
   function renderAlerts() {
     const groups = [];
     const byId = new Map();
-    (state.db.notifications || []).forEach((n) => {
+    const totalUnread = unreadCount();
+    const sourceNotifs = (state.db.notifications || []).filter((n) =>
+      state.alertsFilter === 'unread' ? !n.read : true
+    );
+    sourceNotifs.forEach((n) => {
       const sid = n.student_id || n.user_id || `misc-${n.id}`;
       const student = state.db.users.find((u) => u.id === sid);
       const name = n.student_name || student?.name || n.title || 'Alumno';
@@ -3266,6 +3271,11 @@
       const ts = String(n.created_at || '');
       if (ts > g.latestTime) g.latestTime = ts;
     });
+    // Primero alumnos con alertas sin leer, luego más recientes
+    groups.sort((a, b) => {
+      if ((b.unread > 0) !== (a.unread > 0)) return b.unread > 0 ? 1 : -1;
+      return String(b.latestTime).localeCompare(String(a.latestTime));
+    });
 
     const activeGroup = state.expandedAlertStudentId && byId.has(state.expandedAlertStudentId)
       ? byId.get(state.expandedAlertStudentId)
@@ -3273,12 +3283,20 @@
 
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
           <div>
             <h1 class="page-title">Alertas de progreso</h1>
-            <p class="page-subtitle">Haz clic en cada alumno para desplegar sus reportes</p>
+            <p class="page-subtitle">Al abrir un alumno sus alertas se marcan como vistas automáticamente</p>
           </div>
-          ${unreadCount() ? `<button type="button" class="btn-glass-secondary" id="markAllReadBtn">Marcar todo leído</button>` : ''}
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="d-inline-flex gap-1">
+              <button type="button" class="panel-filter-pill ${state.alertsFilter === 'all' ? 'is-active' : ''}" data-alerts-filter="all">Todas</button>
+              <button type="button" class="panel-filter-pill ${state.alertsFilter === 'unread' ? 'is-active' : ''}" data-alerts-filter="unread">
+                Sin leer <span class="panel-filter-count font-mono-num">${totalUnread}</span>
+              </button>
+            </div>
+            ${totalUnread ? `<button type="button" class="btn-glass-secondary" id="markAllReadBtn">Limpiar alertas</button>` : ''}
+          </div>
         </div>
 
         ${
@@ -4643,11 +4661,33 @@
       });
     });
 
-    document.querySelectorAll('[data-toggle-alert-user]').forEach((btn) => {
+    document.querySelectorAll('[data-alerts-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const sid = btn.dataset.toggleAlertUser;
-        state.expandedAlertStudentId = state.expandedAlertStudentId === sid ? null : sid;
+        state.alertsFilter = btn.dataset.alertsFilter === 'unread' ? 'unread' : 'all';
         renderView();
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-alert-user]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sid = btn.dataset.toggleAlertUser;
+        const willOpen = state.expandedAlertStudentId !== sid;
+        state.expandedAlertStudentId = willOpen ? sid : null;
+
+        // Auto-marcar como leídas al abrir las alertas de ese alumno
+        if (willOpen) {
+          const unreadForStudent = (state.db.notifications || []).filter(
+            (n) => !n.read && (n.student_id || n.user_id || `misc-${n.id}`) === sid
+          );
+          if (unreadForStudent.length) {
+            unreadForStudent.forEach((n) => { n.read = true; });
+            syncUnreadBadgesInPlace();
+            // Persistir en D1 en segundo plano
+            Promise.allSettled(unreadForStudent.map((n) => window.ProfitAPI.markRead(n.id))).catch(() => {});
+          }
+        }
+        renderView();
+        syncUnreadBadgesInPlace();
       });
     });
 
