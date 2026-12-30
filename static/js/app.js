@@ -63,13 +63,14 @@
     panelFilter: 'all', // 'all' | 'today' | 'pending' | 'completed'
     panelSearch: '',
     subFilter: 'all', // 'all' | 'active' | 'expiring' | 'expired' | 'none'
+    clientsTab: 'students', // 'students' | 'team'
     selectedExerciseId: null,
     workoutDraft: {},
     restTimer: { seconds: 0, interval: null },
     db: { users: [], exercises: [], routines: [], assignments: [], subscriptions: [], notifications: [] }
   };
 
-  let assignModal, clientModal, exerciseModal, profileModal, subscriptionModal, accessModal;
+  let assignModal, clientModal, exerciseModal, profileModal, subscriptionModal, accessModal, coachStudentsModal;
   let pendingPhotoDataUrl = null;
 
   function waUrl(phone) {
@@ -1817,13 +1818,115 @@
     accessModal?.show();
   }
 
+  function openCoachStudentsModal(coachId) {
+    if (!isAdminRole()) return;
+    const coach = coachesList().find((c) => c.id === coachId);
+    if (!coach) return;
+    document.getElementById('coachStudentsCoachId').value = coach.id;
+    document.getElementById('coachStudentsCoachName').textContent = coach.name;
+    const titleEl = document.getElementById('coachStudentsTitle');
+    if (titleEl) titleEl.textContent = `Alumnos de ${coach.name}`;
+    const listEl = document.getElementById('coachStudentsList');
+    const st = students();
+    const coachMap = new Map(coachesList().map((c) => [c.id, c]));
+    if (!st.length) {
+      listEl.innerHTML = '<div class="text-muted-c text-center py-3" style="font-size:13px;">No hay alumnos registrados todavía.</div>';
+    } else {
+      listEl.innerHTML = st
+        .map((s) => {
+          const isMine = s.coach_id === coach.id;
+          const curCoach = coachMap.get(s.coach_id || 'u-hsalinas');
+          const subLabel = isMine
+            ? 'Asignado a este entrenador'
+            : curCoach
+              ? `Actualmente con ${curCoach.name}`
+              : 'Sin entrenador';
+          return `
+            <label class="glass-subcard p-2 px-3 d-flex align-items-center justify-content-between gap-2 m-0" style="cursor:pointer;">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <input type="checkbox" class="form-check-input m-0 flex-shrink-0" name="coachStudentChk" value="${escapeHtml(s.id)}" ${isMine ? 'checked' : ''} style="accent-color:var(--accent);" />
+                <img src="${userAvatarSrc(s)}" alt="" class="panel-row-avatar" />
+                <div class="min-w-0">
+                  <div class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(s.name)}</div>
+                  <div class="text-muted-c text-truncate" style="font-size:11.5px;">${escapeHtml(subLabel)}</div>
+                </div>
+              </div>
+              <span class="quiet-chip flex-shrink-0" style="font-size:11px;">${escapeHtml(s.level || 'Alumno')}</span>
+            </label>`;
+        })
+        .join('');
+    }
+    coachStudentsModal?.show();
+  }
+
   function renderClients() {
     const admin = isAdminRole();
-    const assistants = admin ? state.db.users.filter((u) => u.role === 'assistant') : [];
+    const team = admin ? coachesList().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : a.name.localeCompare(b.name))) : [];
+    const stList = students();
     const coachMap = new Map(coachesList().map((c) => [c.id, c]));
+    const activeTab = admin && state.clientsTab === 'team' ? 'team' : 'students';
+
+    const teamCardsHtml = team.length
+      ? team
+          .map((c) => {
+            const isHead = c.role === 'coach';
+            const assigned = stList.filter((s) => (s.coach_id || 'u-hsalinas') === c.id);
+            return `
+            <div class="col-md-6 col-xl-4">
+              <div class="glass-card glass-card-interactive p-3 p-md-4 h-100 d-flex flex-column">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                  <img src="${userAvatarSrc(c)}" alt="${escapeHtml(c.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="fw-medium text-truncate">${escapeHtml(c.name)}</div>
+                    <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(c.email)}</div>
+                  </div>
+                  <span class="quiet-chip ${isHead ? 'quiet-chip-accent' : ''}">${isHead ? 'Admin' : 'Asistente'}</span>
+                </div>
+                ${
+                  c.phone
+                    ? `<a href="${waUrl(c.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
+                        <i data-lucide="message-circle" style="width:13px;height:13px;"></i>
+                        <span class="font-mono-num">${escapeHtml(c.phone)}</span>
+                      </a>`
+                    : ''
+                }
+                <div class="text-muted-c mb-2" style="font-size:12px;">
+                  ${assigned.length} ${assigned.length === 1 ? 'alumno asignado' : 'alumnos asignados'}
+                </div>
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                  ${
+                    assigned.length
+                      ? assigned.map((s) => `<span class="quiet-chip" style="font-size:11px;">${escapeHtml(s.name)}</span>`).join('')
+                      : '<span class="text-muted-c" style="font-size:12px;">Sin alumnos asignados</span>'
+                  }
+                </div>
+                <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
+                  <span class="text-muted-c" style="font-size:11.5px;">${isHead ? 'Acceso total y cobranza' : 'Solo rutinas asignadas'}</span>
+                  <div class="d-flex gap-1">
+                    ${
+                      !isHead
+                        ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${escapeHtml(c.id)}" aria-label="Privilegios de ${escapeHtml(c.name)}">
+                             <i data-lucide="shield" style="width:14px;height:14px;"></i>
+                           </button>`
+                        : ''
+                    }
+                    <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${escapeHtml(c.id)}" aria-label="Editar ${escapeHtml(c.name)}">
+                      <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                    </button>
+                    <button type="button" class="btn-glass-accent px-3" style="height:32px;font-size:12px;" data-coach-students="${escapeHtml(c.id)}">
+                      <i data-lucide="users" style="width:13px;height:13px;"></i>Alumnos
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+          })
+          .join('')
+      : '<div class="col-12"><div class="glass-card p-4 text-center text-muted-c">No hay entrenadores registrados.</div></div>';
+
     return `
       <div class="view-enter">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
           <div>
             <h1 class="page-title">${admin ? 'Alumnos y equipo' : 'Mis alumnos'}</h1>
             <p class="page-subtitle">${admin ? 'Gestiona alumnos, entrenadores asistentes y sus privilegios' : 'Alumnos asignados a tu cargo'}</p>
@@ -1837,43 +1940,24 @@
           }
         </div>
         ${
-          admin && assistants.length
-            ? `<div class="glass-card p-3 p-md-4 mb-4">
-                 <div class="d-flex align-items-center justify-content-between mb-3">
-                   <h2 class="fs-6 fw-medium m-0">Entrenadores asistentes</h2>
-                   <span class="quiet-chip quiet-chip-accent">${assistants.length} ${assistants.length === 1 ? 'asistente' : 'asistentes'}</span>
-                 </div>
-                 <div class="row g-2">
-                   ${assistants
-                     .map((a) => {
-                       const count = students().filter((s) => s.coach_id === a.id).length;
-                       return `
-                       <div class="col-md-6 col-xl-4">
-                         <div class="glass-subcard p-3 d-flex align-items-center justify-content-between gap-2">
-                           <div class="d-flex align-items-center gap-2 min-w-0">
-                             <img src="${userAvatarSrc(a)}" alt="" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border-strong);" />
-                             <div class="min-w-0">
-                               <div class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(a.name)}</div>
-                               <div class="text-muted-c" style="font-size:11.5px;">${count} ${count === 1 ? 'alumno asignado' : 'alumnos asignados'}</div>
-                             </div>
-                           </div>
-                           <button type="button" class="btn-glass-secondary px-2" style="height:30px;font-size:12px;" data-open-access="${escapeHtml(a.id)}" aria-label="Gestionar privilegios de ${escapeHtml(a.name)}">
-                             <i data-lucide="shield" style="width:13px;height:13px;"></i>
-                           </button>
-                         </div>
-                       </div>`;
-                     })
-                     .join('')}
+          admin
+            ? `<div class="mb-4">
+                 <div class="ios-segmented" id="clientsSeg" data-pos="${activeTab === 'team' ? '1' : '0'}" style="max-width:360px;height:40px;">
+                   <span class="ios-seg-thumb"></span>
+                   <button type="button" class="ios-seg-btn ${activeTab === 'students' ? 'active' : ''}" data-clients-tab="students">Alumnos (${stList.length})</button>
+                   <button type="button" class="ios-seg-btn ${activeTab === 'team' ? 'active' : ''}" data-clients-tab="team">Equipo (${team.length})</button>
                  </div>
                </div>`
             : ''
         }
         <div class="row g-3">
-          ${students()
-            .map(
-              (s) => {
-                const assignedCoach = coachMap.get(s.coach_id || 'u-hsalinas');
-                return `
+          ${
+            activeTab === 'team'
+              ? teamCardsHtml
+              : stList
+                  .map((s) => {
+                    const assignedCoach = coachMap.get(s.coach_id || 'u-hsalinas');
+                    return `
             <div class="col-md-6 col-xl-4">
               <div class="glass-card glass-card-interactive p-3 p-md-4 h-100 d-flex flex-column">
                 <div class="d-flex align-items-center gap-3 mb-3">
@@ -4040,6 +4124,19 @@
       btn.addEventListener('click', () => openAssignModal(btn.dataset.quickAssign));
     });
 
+    document.querySelectorAll('[data-clients-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.clientsTab === 'team' ? 'team' : 'students';
+        if (state.clientsTab === tab) return;
+        state.clientsTab = tab;
+        renderView();
+      });
+    });
+
+    document.querySelectorAll('[data-coach-students]').forEach((btn) => {
+      btn.addEventListener('click', () => openCoachStudentsModal(btn.dataset.coachStudents));
+    });
+
     document.querySelectorAll('[data-open-access]').forEach((btn) => {
       btn.addEventListener('click', () => openAccessModal(btn.dataset.openAccess));
     });
@@ -4798,6 +4895,43 @@
     profileModal = new bootstrap.Modal('#profileModal', modalOpts);
     subscriptionModal = new bootstrap.Modal('#subscriptionModal', modalOpts);
     accessModal = new bootstrap.Modal('#accessModal', modalOpts);
+    coachStudentsModal = new bootstrap.Modal('#coachStudentsModal', modalOpts);
+
+    // Guardar alumnos asignados a un entrenador o asistente
+    document.getElementById('coachStudentsForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const coachId = document.getElementById('coachStudentsCoachId')?.value;
+      if (!coachId) return;
+      const checkedIds = new Set(
+        Array.from(document.querySelectorAll('#coachStudentsList input[name="coachStudentChk"]:checked')).map((el) => el.value)
+      );
+      const stList = students();
+      const updates = [];
+      stList.forEach((s) => {
+        const wasMine = s.coach_id === coachId;
+        const shouldBeMine = checkedIds.has(s.id);
+        if (!wasMine && shouldBeMine) {
+          updates.push({ id: s.id, nextCoach: coachId });
+        } else if (wasMine && !shouldBeMine) {
+          // Si se desmarca de un asistente, regresa por defecto al admin Humberto Salinas
+          if (coachId !== 'u-hsalinas') {
+            updates.push({ id: s.id, nextCoach: 'u-hsalinas' });
+          }
+        }
+      });
+      try {
+        for (const u of updates) {
+          const updated = await window.ProfitAPI.updateUserAccess(u.id, { role: 'student', coach_id: u.nextCoach });
+          const idx = state.db.users.findIndex((x) => x.id === u.id);
+          if (idx >= 0) state.db.users[idx] = { ...state.db.users[idx], ...updated };
+        }
+        coachStudentsModal?.hide();
+        showToast('Asignación guardada', `${checkedIds.size} ${checkedIds.size === 1 ? 'alumno asignado' : 'alumnos asignados'}`);
+        renderView();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
 
     // Eventos del modal de privilegios y entrenador (exclusivo Administrador: Humberto Salinas)
     document.getElementById('accessForm')?.addEventListener('change', (e) => {
