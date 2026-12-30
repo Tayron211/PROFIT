@@ -1,11 +1,14 @@
 {
-  "version": "4.1.9",
-  "apkVersion": "4.1.9",
+  "version": "4.2.0",
+  "apkVersion": "4.2.0",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.1.9 · Animación de deslizar en Alumnos y Equipo",
+  "title": "PROFIT APK v4.2.0 · Seguimiento 360°, Nutrición peruana y Seguridad",
   "highlights": [
-    "Selector Alumnos | Equipo con animación fluida de deslizamiento en la pastilla y transición suave de tarjetas.",
-    "Ancho adaptable en móvil para evitar recortes."
+    "Ficha Seguimiento 360° del alumno en el Panel del coach: rutinas, ejercicios (series/reps/pesos), comidas de 7 días y recuperación activa.",
+    "6 ilustraciones SVG detalladas de comidas rápidas y buscador inteligente de 51 platos peruanos con autocompletado de calorías y macros.",
+    "56 logros rediseñados con emblemas SVG y celebración con confeti.",
+    "Anatomía corregida (frontal y trasera, Gemelos iluminados), Recuperación activa unificada, chat estilo WhatsApp y alertas con acordeón.",
+    "Seguridad reforzada en login y API: rate limiting, bloqueo progresivo, sesiones con hash SHA-256, CSRF y auditoría."
   ]
 }
