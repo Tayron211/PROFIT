@@ -104,33 +104,11 @@ async function ensureRoleColumns(db) {
     await db.prepare("ALTER TABLE users ADD COLUMN coach_id TEXT DEFAULT ''").run();
   } catch (_) {}
   try {
-    const existingTyron = await db.prepare("SELECT id FROM users WHERE id = 'u-tsalinas'").first();
-    if (!existingTyron) {
-      const now = new Date().toISOString();
-      // 1) Humberto Salinas es el ÚNICO Administrador y Entrenador General (u-coach)
-      await db
-        .prepare("UPDATE users SET name = 'Humberto Salinas', username = 'hsalinas', email = 'hsalinas@profit.app', role = 'coach', updated_at = ? WHERE id = 'u-coach'")
-        .bind(now)
-        .run();
-
-      // 2) Tayron Salinas es Entrenador Asistente (NO puede ver matrículas ni cobros)
-      const tayronCred = await hashPassword('210391');
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO users (id, username, email, name, role, coach_id, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'assistant', '', ?, ?, ?, ?, ?, ?, 0, '', ?, ?)`
-        )
-        .bind('u-tsalinas', 'tsalinas', 'tsalinas@profit.app', 'Tayron Salinas', tayronCred.hash, tayronCred.salt, '+593 99 000 0002', 'PROFIT Studio', 'Entrenador asistente', 'Avanzado', now, now)
-        .run();
-
-      // 3) Invalidar sesiones antiguas de u-coach para separar claramente Humberto (admin) y Tayron (asistente)
-      await db.prepare("DELETE FROM sessions WHERE user_id = 'u-coach'").run();
-    }
-    // Garantizar integridad estricta: Tayron siempre asistente, Humberto siempre admin
-    await db.prepare("UPDATE users SET name = 'Humberto Salinas', role = 'coach' WHERE id = 'u-coach'").run();
-    await db.prepare("UPDATE users SET name = 'Tayron Salinas', role = 'assistant', coach_id = '' WHERE id = 'u-tsalinas'").run();
-    await db.prepare("UPDATE sessions SET role = 'assistant' WHERE user_id = 'u-tsalinas' AND role != 'assistant'").run();
-    await db.prepare("UPDATE users SET coach_id = 'u-coach' WHERE role = 'student' AND (coach_id IS NULL OR coach_id = '')").run();
+    // Garantizar integridad estricta: Humberto Salinas (u-hsalinas) es admin, Tayron Salinas (u-coach) es asistente
+    await db.prepare("UPDATE users SET name = 'Humberto Salinas', role = 'coach', coach_id = '' WHERE id = 'u-hsalinas'").run();
+    await db.prepare("UPDATE users SET name = 'Tayron Salinas', role = 'assistant', coach_id = '' WHERE id = 'u-coach' AND username = 'tsalinas'").run();
+    await db.prepare("UPDATE sessions SET role = 'assistant' WHERE user_id = 'u-coach' AND role != 'assistant'").run();
+    await db.prepare("UPDATE users SET coach_id = 'u-hsalinas' WHERE role = 'student' AND (coach_id IS NULL OR coach_id = '' OR coach_id = 'u-coach')").run();
   } catch (_) {}
   userColumnsReady = true;
 }
@@ -453,7 +431,7 @@ export async function onRequest(context) {
       await db
         .prepare(
           `INSERT INTO users (id, username, email, name, role, coach_id, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'student', 'u-coach', ?, ?, ?, '', ?, ?, 0, '', ?, ?)`
+           VALUES (?, ?, ?, ?, 'student', 'u-hsalinas', ?, ?, ?, '', ?, ?, 0, '', ?, ?)`
         )
         .bind(id, rawUser, email, name, hash, salt, phone, goal, level, now, now)
         .run();
@@ -634,7 +612,7 @@ export async function onRequest(context) {
         });
       }
 
-      const assignedCoachId = currentRow.coach_id || 'u-coach';
+      const assignedCoachId = currentRow.coach_id || 'u-hsalinas';
       const coachRes = (await db.prepare('SELECT * FROM users WHERE id = ?').bind(assignedCoachId).first())
         || (await db.prepare("SELECT * FROM users WHERE role = 'coach' ORDER BY created_at ASC LIMIT 1").first());
       const asgRes = await db
@@ -734,7 +712,7 @@ export async function onRequest(context) {
       await db
         .prepare(
           `INSERT INTO users (id, username, email, name, role, coach_id, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'student', 'u-coach', ?, ?, ?, ?, ?, ?, 0, '', ?, ?)`
+           VALUES (?, ?, ?, ?, 'student', 'u-hsalinas', ?, ?, ?, ?, ?, ?, 0, '', ?, ?)`
         )
         .bind(id, rawUser, email, name, hash, salt, String(body.phone || ''), String(body.address || ''), goal, level, now, now)
         .run();
@@ -777,11 +755,11 @@ export async function onRequest(context) {
 
       const body = (await readJson(request)) || {};
       const nextRole = body.role === 'assistant' ? 'assistant' : body.role === 'student' ? 'student' : target.role;
-      let nextCoachId = body.coach_id !== undefined ? String(body.coach_id || '').trim() : (target.coach_id || 'u-coach');
+      let nextCoachId = body.coach_id !== undefined ? String(body.coach_id || '').trim() : (target.coach_id || 'u-hsalinas');
       if (nextRole === 'assistant') {
         nextCoachId = '';
       } else if (!nextCoachId) {
-        nextCoachId = 'u-coach';
+        nextCoachId = 'u-hsalinas';
       }
       const now = new Date().toISOString();
       await db

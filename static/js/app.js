@@ -1808,7 +1808,7 @@
       });
       window.ProfitUI.renderSelect(document.getElementById('accessCoachMount'), {
         id: 'accessCoachSelect',
-        value: u.coach_id || 'u-coach',
+        value: u.coach_id || 'u-hsalinas',
         options: coachOptions
       });
     }
@@ -1872,7 +1872,7 @@
           ${students()
             .map(
               (s) => {
-                const assignedCoach = coachMap.get(s.coach_id || 'u-coach');
+                const assignedCoach = coachMap.get(s.coach_id || 'u-hsalinas');
                 return `
             <div class="col-md-6 col-xl-4">
               <div class="glass-card glass-card-interactive p-3 p-md-4 h-100 d-flex flex-column">
@@ -2808,7 +2808,7 @@
       (state.db.users || []).find((u) => u.role === 'coach');
     const peers = isCoach
       ? students()
-      : [coachUser || { id: 'u-coach', name: 'Humberto Salinas', email: 'Entrenador', photo_url: '' }];
+      : [coachUser || { id: 'u-hsalinas', name: 'Humberto Salinas', email: 'Entrenador', photo_url: '' }];
     if (!state.chatPeerId || !peers.some((p) => p.id === state.chatPeerId)) {
       state.chatPeerId = peers[0]?.id || null;
     }
@@ -4810,7 +4810,7 @@
       e.preventDefault();
       const userId = document.getElementById('accessUserId')?.value;
       const role = document.getElementById('accessRoleSelect')?.value || 'student';
-      const coachId = document.getElementById('accessCoachSelect')?.value || 'u-coach';
+      const coachId = document.getElementById('accessCoachSelect')?.value || 'u-hsalinas';
       try {
         const updated = await window.ProfitAPI.updateUserAccess(userId, { role, coach_id: coachId });
         const idx = state.db.users.findIndex((u) => u.id === userId);
