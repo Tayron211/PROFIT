@@ -4304,9 +4304,16 @@
       state.alertsFilter === 'unread' ? !n.read : true
     );
     sourceNotifs.forEach((n) => {
-      const sid = n.student_id || n.user_id || `misc-${n.id}`;
-      const student = state.db.users.find((u) => u.id === sid);
-      const name = n.student_name || student?.name || n.title || 'Alumno';
+      const isAttendance = n.type === 'attendance';
+      const inferredName = isAttendance
+        ? String(n.title || '').replace(/\s*marc[óo]\s+asistencia.*$/i, '').trim()
+        : '';
+      const matchedByName = isAttendance && inferredName
+        ? (state.db.users || []).find((u) => String(u.name || '').trim().toLowerCase() === inferredName.toLowerCase())
+        : null;
+      const sid = matchedByName?.id || (!isAttendance ? (n.student_id || n.user_id) : `att-${inferredName || n.id}`) || `misc-${n.id}`;
+      const student = matchedByName || (!isAttendance ? state.db.users.find((u) => u.id === sid) : null);
+      const name = n.student_name || student?.name || inferredName || n.title || 'Alumno';
       if (!byId.has(sid)) {
         const g = { sid, student, name, items: [], unread: 0, latestTime: '' };
         byId.set(sid, g);
@@ -4364,7 +4371,15 @@
               return raw;
             };
             const latest = g.items[0];
-            const preview = latest ? cleanTitle(latest) : 'Sesión finalizada';
+            const latestIsAttendance = latest?.type === 'attendance';
+            const onlyWorkouts = g.items.every((item) => item.type !== 'attendance');
+            const previewLabel = latestIsAttendance ? 'Asistencia' : 'Última rutina';
+            const preview = latestIsAttendance
+              ? String(latest.body || 'Asistió hoy').trim()
+              : (latest ? cleanTitle(latest) : 'Sesión finalizada');
+            const countLabel = onlyWorkouts
+              ? `${g.items.length} ${g.items.length === 1 ? 'sesión' : 'sesiones'}`
+              : `${g.items.length} ${g.items.length === 1 ? 'alerta' : 'alertas'}`;
             return `
                 <div class="glass-card overflow-hidden" style="${g.unread || isOpen ? 'border:1px solid var(--accent-border)!important;' : ''}">
                   <button type="button" class="alert-user-card w-100 text-start p-3 p-md-4 border-0 bg-transparent ${isOpen ? 'is-open' : ''}" data-toggle-alert-user="${escapeHtml(g.sid)}">
@@ -4379,8 +4394,8 @@
                             <span class="fw-medium text-truncate" style="font-size:15.5px;">${escapeHtml(g.name)}</span>
                             ${g.unread ? `<span class="count-pill flex-shrink-0">${g.unread}</span>` : ''}
                           </div>
-                          <div class="text-secondary-c text-truncate" style="font-size:12.5px;">Última rutina: <strong>${escapeHtml(preview)}</strong></div>
-                          <div class="text-muted-c font-mono-num" style="font-size:11px;">${g.items.length} ${g.items.length === 1 ? 'sesión' : 'sesiones'}${g.latestTime ? ` · ${escapeHtml(formatShortDateTime(g.latestTime))}` : ''}</div>
+                          <div class="text-secondary-c text-truncate" style="font-size:12.5px;">${previewLabel}: <strong>${escapeHtml(preview)}</strong></div>
+                          <div class="text-muted-c font-mono-num" style="font-size:11px;">${countLabel}${g.latestTime ? ` · ${escapeHtml(formatShortDateTime(g.latestTime))}` : ''}</div>
                         </div>
                       </div>
                       <span class="d-inline-flex align-items-center gap-1 flex-shrink-0" style="font-size:12px;color:var(--accent-text);font-weight:500;">
@@ -4395,16 +4410,18 @@
                       <div class="d-flex flex-column gap-2 mb-3">
                         ${g.items
                   .map((n) => {
-                    const dispTitle = cleanTitle(n);
+                    const isAtt = n.type === 'attendance';
+                    const dispTitle = isAtt ? 'Marcó asistencia hoy' : cleanTitle(n);
                     const dispTime = formatShortDateTime(n.created_at);
-                    const noteTxt = cleanNote(n);
-                    const hasStats = Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
+                    const noteTxt = isAtt ? String(n.body || '').trim() : cleanNote(n);
+                    const hasStats = !isAtt && Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
                     return `
                             <div class="glass-subcard p-3 d-flex flex-column gap-2">
                               <div class="d-flex align-items-center justify-content-between gap-2">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
                                   <span class="status-dot dot-positive flex-shrink-0"></span>
                                   <span class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(dispTitle)}</span>
+                                  ${isAtt ? `<span class="quiet-chip flex-shrink-0" style="font-size:10.5px;">Asistencia</span>` : ''}
                                 </div>
                                 <span class="font-mono-num text-muted-c text-nowrap flex-shrink-0" style="font-size:11.5px;">${escapeHtml(dispTime)}</span>
                               </div>
