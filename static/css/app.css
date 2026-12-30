@@ -749,8 +749,8 @@ body::before {
 }
 .hero-glass-banner.hb-progress {
   background:
-    linear-gradient(105deg, rgba(32, 24, 12, 0.90) 0%, rgba(62, 44, 18, 0.70) 56%, rgba(112, 74, 26, 0.34) 100%),
-    url('../assets/gymmane/img/banner_default.jpg') center/cover no-repeat;
+    linear-gradient(105deg, rgba(24, 18, 10, 0.86) 0%, rgba(44, 32, 14, 0.56) 56%, rgba(84, 56, 20, 0.22) 100%),
+    url('../assets/banners/banner_progress.svg') right center/cover no-repeat;
 }
 .hero-glass-banner.hb-alerts {
   background:
@@ -764,8 +764,8 @@ body::before {
 }
 .hero-glass-banner.hb-music {
   background:
-    linear-gradient(105deg, rgba(24, 16, 38, 0.90) 0%, rgba(48, 30, 74, 0.72) 56%, rgba(92, 48, 62, 0.36) 100%),
-    url('../assets/gymmane/img/banner_default.jpg') center/cover no-repeat;
+    linear-gradient(105deg, rgba(18, 13, 30, 0.84) 0%, rgba(36, 24, 58, 0.52) 56%, rgba(76, 36, 52, 0.22) 100%),
+    url('../assets/banners/banner_music.svg') right center/cover no-repeat;
 }
 
 /* GymMane hydration & shake mini cards */

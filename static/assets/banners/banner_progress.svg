@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14100a"/>
+      <stop offset="55%" stop-color="#2a1f10"/>
+      <stop offset="100%" stop-color="#4c3314"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="48%" r="36%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#d97706" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#14100a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#b45309" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <rect width="1200" height="320" fill="url(#glow)"/>
+  <!-- Subtle concentric plate rings -->
+  <circle cx="980" cy="175" r="190" fill="none" stroke="#f59e0b" stroke-opacity="0.10" stroke-width="2"/>
+  <circle cx="980" cy="175" r="142" fill="none" stroke="#fbbf24" stroke-opacity="0.12" stroke-width="18"/>
+  <circle cx="980" cy="175" r="95" fill="none" stroke="#fde68a" stroke-opacity="0.10" stroke-width="2"/>
+  <!-- Rising progress bars -->
+  <g opacity="0.85">
+    <rect x="740" y="218" width="28" height="62" rx="7" fill="url(#bar)"/>
+    <rect x="784" y="186" width="28" height="94" rx="7" fill="url(#bar)"/>
+    <rect x="828" y="158" width="28" height="122" rx="7" fill="url(#bar)"/>
+    <rect x="872" y="122" width="28" height="158" rx="7" fill="url(#bar)"/>
+    <rect x="916" y="88" width="28" height="192" rx="7" fill="url(#bar)"/>
+  </g>
+  <!-- Trend line & milestone nodes -->
+  <path d="M754 202 L798 172 L842 144 L886 108 L930 74 L980 56" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+  <circle cx="798" cy="172" r="4" fill="#fef3c7"/>
+  <circle cx="886" cy="108" r="4.5" fill="#fef3c7"/>
+  <circle cx="980" cy="56" r="6" fill="#fbbf24" stroke="#fffbeb" stroke-width="2"/>
+  <!-- Minimalist trophy emblem -->
+  <g transform="translate(1038, 118)" fill="none" stroke="#fde68a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.62">
+    <path d="M16 14h56v26c0 17-12.5 30-28 30s-28-13-28-30V14z" fill="#f59e0b" fill-opacity="0.16"/>
+    <path d="M16 24H6c0 14 6 22 14 22"/>
+    <path d="M72 24h10c0 14-6 22-14 22"/>
+    <path d="M44 70v22"/>
+    <path d="M26 92h36"/>
+  </g>
+</svg>
