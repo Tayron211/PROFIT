@@ -1,11 +1,10 @@
 {
-  "version": "4.3.0",
-  "apkVersion": "4.3.0",
+  "version": "4.3.1",
+  "apkVersion": "4.3.1",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.3.0 · Banners exclusivos y contraste perfecto",
+  "title": "PROFIT APK v4.3.1 · Chips de banners más legibles",
   "highlights": [
-    "Banners vectoriales exclusivos para Alertas, Mensajes, Alumnos, Cardio, Progreso y Música, más fotos AI en Nutrición y Cuerpo.",
-    "Botones, filtros y textos 100% legibles sobre todos los banners en modo claro y oscuro."
+    "Chips y botones dentro de los banners con mayor opacidad y blur para que las líneas del fondo no afecten la lectura."
   ]
 }
