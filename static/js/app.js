@@ -1413,9 +1413,6 @@
     }
 
     if (window.lucide) window.lucide.createIcons();
-    if (isRouteChange) {
-      requestAnimationFrame(() => container.classList.add('is-navigating'));
-    }
     window.ProfitSequence.startAll(1350);
     bindViewEvents();
     syncMiniCardioPill();
