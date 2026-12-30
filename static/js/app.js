@@ -360,7 +360,7 @@
             'expired-callback': () => { loginTurnstileToken = ''; },
             'error-callback': () => { loginTurnstileToken = ''; }
           });
-        } catch (_) {}
+        } catch (_) { }
       }
       if (rEl && regWidgetId === null) {
         try {
@@ -373,7 +373,7 @@
             'expired-callback': () => { regTurnstileToken = ''; },
             'error-callback': () => { regTurnstileToken = ''; }
           });
-        } catch (_) {}
+        } catch (_) { }
       }
       return true;
     };
@@ -417,7 +417,7 @@
       } catch (err) {
         regTurnstileToken = '';
         if (window.turnstile && regWidgetId !== null) {
-          try { window.turnstile.reset(regWidgetId); } catch (_) {}
+          try { window.turnstile.reset(regWidgetId); } catch (_) { }
         }
         errBox.textContent = err.message || 'No se pudo crear la cuenta';
         errBox.classList.remove('d-none');
@@ -471,7 +471,7 @@
       } catch (err) {
         loginTurnstileToken = '';
         if (window.turnstile && loginWidgetId !== null) {
-          try { window.turnstile.reset(loginWidgetId); } catch (_) {}
+          try { window.turnstile.reset(loginWidgetId); } catch (_) { }
         }
         if (err.status === 429 && err.retryAfter > 0) {
           startLoginLockCountdown(err.retryAfter, errBox, submitBtn);
@@ -1821,13 +1821,13 @@
   function ensureS360Modal() {
     if (s360ModalEl) return s360ModalEl;
     const el = document.createElement('div');
-    el.className = 'modal fade';
+    el.className = 'modal fade modal-glass';
     el.id = 'student360Modal';
     el.tabIndex = -1;
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `
       <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content modal-glass">
+        <div class="modal-content">
           <div class="modal-header border-bottom" style="border-color:var(--glass-border)!important;">
             <div class="d-flex align-items-center gap-2 min-w-0">
               <img id="s360Avatar" src="" alt="" style="width:38px;height:38px;border-radius:11px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
@@ -1836,7 +1836,9 @@
                 <div class="text-muted-c text-truncate" id="s360Subtitle" style="font-size:11.5px;"></div>
               </div>
             </div>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            <button type="button" class="modal-close-btn flex-shrink-0" data-bs-dismiss="modal" aria-label="Cerrar">
+              <i data-lucide="x" style="width:16px;height:16px;"></i>
+            </button>
           </div>
           <div class="modal-body p-3 p-md-4" id="s360Body">
             <div class="text-center py-4 text-muted-c">Cargando seguimiento...</div>
@@ -1845,6 +1847,7 @@
       </div>`;
     document.body.appendChild(el);
     s360ModalEl = el;
+    if (s360ModalEl && window.lucide) window.lucide.createIcons({ nodes: [s360ModalEl] });
     if (window.bootstrap?.Modal) s360ModalInst = new window.bootstrap.Modal(el);
     return el;
   }

@@ -4809,7 +4809,7 @@ html.is-splash-active #welcomeMount {
 .cf-suggest-kcal {
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
   white-space: nowrap;
 }
 .cf-suggest-macros {
@@ -4872,6 +4872,11 @@ html.is-splash-active #welcomeMount {
 .pw-strength-label.is-fair { color: #f59e0b; }
 .pw-strength-label.is-good { color: #3b82f6; }
 .pw-strength-label.is-strong { color: #10b981; }
+[data-theme="light"] .pw-strength-label.is-weak { color: #dc2626; }
+[data-theme="light"] .pw-strength-label.is-fair { color: #b45309; }
+[data-theme="light"] .pw-strength-label.is-good { color: #1d4ed8; }
+[data-theme="light"] .pw-strength-label.is-strong { color: #047857; }
+.text-positive { color: var(--positive) !important; }
 
 /* Ficha Seguimiento 360° del alumno */
 .s360-tabs {
@@ -4897,7 +4902,17 @@ html.is-splash-active #welcomeMount {
 .s360-tab-btn.active {
   background: rgba(232, 106, 58, 0.16);
   border-color: rgba(232, 106, 58, 0.45);
-  color: var(--accent);
+  color: var(--accent-text);
+}
+[data-theme="light"] .s360-tab-btn {
+  background: rgba(16, 18, 15, 0.045);
+  border-color: rgba(16, 18, 15, 0.12);
+  color: var(--text-secondary);
+}
+[data-theme="light"] .s360-tab-btn.active {
+  background: rgba(201, 77, 32, 0.12);
+  border-color: rgba(201, 77, 32, 0.38);
+  color: var(--accent-text);
 }
 .s360-bars {
   display: grid;
