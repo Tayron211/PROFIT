@@ -1,11 +1,12 @@
 {
-  "version": "4.3.8",
-  "apkVersion": "4.3.8",
+  "version": "4.3.9",
+  "apkVersion": "4.3.9",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.3.8 · Notificaciones push reales en segundo plano",
+  "title": "PROFIT APK v4.3.9 · Alertas, logros y transiciones fluidas",
   "highlights": [
-    "Ahora las alertas y mensajes nuevos llegan aunque tengas la app cerrada o la pantalla apagada.",
-    "Se agregó WakeLock breve en el receptor de alarmas, solicitud de exclusión de ahorro de batería y entrega inmediata de notificaciones recientes sin perder la primera tras iniciar sesión."
+    "Banners optimizados (7–9× más livianos) y transiciones nativas ultra-suaves sin parpadeos.",
+    "Alertas escalables con barra deslizante, miniaturas SVG de logros y detalle desplegable de ejercicios por rutina.",
+    "Menú desplegable limpio sin bordes negros, buscador de comidas ajustado al móvil y cola completa de logros."
   ]
 }
