@@ -56,14 +56,27 @@ window.ProfitOnboarding = (function () {
     return !!(d && d.done);
   }
 
-  function computeMacros(weightKg, goalId, days) {
+  function computeMacros(weightKg, goalId, days, heightCm) {
     const g = GOALS.find((x) => x.id === goalId) || GOALS[0];
-    const base = Math.round(weightKg * (24 + days * 1.4));
+    const w = Math.max(30, Math.min(250, Number(weightKg) || 72));
+    const h = Math.max(100, Math.min(230, Number(heightCm) || 170));
+    const bmr = 10 * w + 6.25 * h - 145;
+    const factor = 1.2 + Math.max(1, Math.min(6, Number(days) || 4)) * 0.085;
+    const base = Math.round(bmr * factor);
     const kcal = Math.max(1400, base + g.kcalDelta);
-    const p = Math.round(weightKg * g.pFactor);
-    const f = Math.round(weightKg * 0.85);
+    const p = Math.round(w * g.pFactor);
+    const f = Math.round(w * 0.85);
     const c = Math.max(80, Math.round((kcal - p * 4 - f * 9) / 4));
     return { k: kcal, p, c, f };
+  }
+
+  function computeBmi(weightKg, heightCm) {
+    const w = Number(weightKg) || 0;
+    const hM = (Number(heightCm) || 0) / 100;
+    if (w <= 0 || hM <= 0) return null;
+    const bmi = w / (hM * hM);
+    const label = bmi < 18.5 ? 'Bajo peso' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Sobrepeso' : 'Alto';
+    return { value: bmi.toFixed(1), label };
   }
 
   const MUSCLE_MAP = {
@@ -116,16 +129,19 @@ window.ProfitOnboarding = (function () {
       benefits: [
         `Enfocada en: ${focusNames || 'cuerpo completo'}.`,
         `Volumen sugerido: ${sets} series × ${reps} reps.`,
-        `Meta nutricional conectada: ${computeMacros(draft.weightKg, draft.goal, draft.days).k} kcal/día.`
+        `Meta nutricional conectada: ${computeMacros(draft.weightKg, draft.goal, draft.days, draft.heightCm).k} kcal/día.`
       ],
+      defaultSets: sets,
+      defaultReps: reps,
       exercises: chosen.map((c) => c.id),
       exerciseObjs: chosen
     };
   }
 
-  function open(user, onComplete, allExercises = []) {
+  function open(user, onComplete, allExercises = [], options = {}) {
     if (!user || document.querySelector('.ob-overlay')) return;
     const existing = load(user.id) || {};
+    const immediate = !!(options && options.immediate);
     let step = 0;
     let builtPlan = null;
     const draft = {
@@ -134,15 +150,17 @@ window.ProfitOnboarding = (function () {
       equipment: existing.equipment || 'full_gym',
       level: existing.level || user.level || 'Intermedio',
       days: existing.days || 4,
-      weightKg: existing.weightKg || 72
+      weightKg: existing.weightKg || 72,
+      heightCm: existing.heightCm || 170
     };
 
     const overlay = document.createElement('div');
-    overlay.className = 'ob-overlay';
+    overlay.className = immediate ? 'ob-overlay is-visible is-immediate' : 'ob-overlay';
     document.body.appendChild(overlay);
     document.body.classList.add('modal-open');
 
     const close = (result) => {
+      overlay.classList.remove('is-immediate');
       overlay.classList.add('is-leaving');
       setTimeout(() => {
         document.querySelectorAll('.ob-overlay').forEach((el) => el.remove());
@@ -159,7 +177,7 @@ window.ProfitOnboarding = (function () {
       const isSummary = step === 5 && builtPlan;
 
       if (isSummary) {
-        const macros = computeMacros(draft.weightKg, draft.goal, draft.days);
+        const macros = computeMacros(draft.weightKg, draft.goal, draft.days, draft.heightCm);
         const dayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
         const activeDays =
           draft.days === 2 ? [0, 3] :
@@ -170,23 +188,23 @@ window.ProfitOnboarding = (function () {
         body = `
           <h2 class="ob-title">${builtPlan.title}</h2>
           <p class="ob-sub">${builtPlan.description}</p>
-          <div class="d-flex justify-content-center gap-1 mb-3">
+          <div class="d-flex justify-content-center flex-wrap gap-1 mb-3">
             ${dayNames.map((dn, idx) => `<span class="quiet-chip font-mono-num ${activeDays.includes(idx) ? 'quiet-chip-accent' : ''}" style="font-size:11px;padding:3px 8px;">${dn}</span>`).join('')}
           </div>
           <div class="glass-subcard p-2 px-3 text-center mb-3">
             <span class="font-mono-num" style="font-size:12px;">${macros.k} kcal · P ${macros.p}g · C ${macros.c}g · G ${macros.f}g · ~${builtPlan.duration_min} min</span>
           </div>
           <div class="section-label mb-2">Ejercicios seleccionados (${builtPlan.exerciseObjs.length})</div>
-          <div class="d-flex flex-column gap-2" style="max-height:210px;overflow-y:auto;">
+          <div class="d-flex flex-column gap-2 ob-exercise-list">
             ${builtPlan.exerciseObjs
               .map(
                 (ex, i) => `
-              <div class="glass-subcard p-2 px-3 d-flex align-items-center justify-content-between gap-2">
-                <div class="min-w-0">
-                  <div class="fw-medium text-truncate" style="font-size:13px;">${i + 1}. ${ex.name}</div>
-                  <div class="text-muted-c font-mono-num" style="font-size:11px;">${ex.category} · ${ex.sets} × ${ex.reps}</div>
+              <div class="glass-subcard p-2 px-3 d-flex align-items-start justify-content-between gap-2 flex-shrink-0">
+                <div class="flex-grow-1" style="min-width:0;">
+                  <div class="fw-medium" style="font-size:13.5px;line-height:1.3;word-break:break-word;">${i + 1}. ${ex.name}</div>
+                  <div class="text-muted-c font-mono-num mt-1" style="font-size:11px;line-height:1.25;">${ex.category || 'Fuerza'} · ${ex.sets || builtPlan.defaultSets || 3} × ${ex.reps || builtPlan.defaultReps || '8-12'}</div>
                 </div>
-                <span class="quiet-chip flex-shrink-0 ${ex.machine ? 'quiet-chip-accent' : ex.home ? 'quiet-chip-positive' : ''}" style="font-size:10px;padding:1px 7px;">${ex.machine ? 'Máquina' : ex.home ? 'Casa' : 'Gym'}</span>
+                <span class="quiet-chip flex-shrink-0 mt-1 ${ex.machine ? 'quiet-chip-accent' : ex.home ? 'quiet-chip-positive' : ''}" style="font-size:10.5px;padding:2px 8px;">${ex.machine ? 'Máquina' : ex.home ? 'Casa' : 'Gym'}</span>
               </div>
             `
               )
@@ -262,10 +280,11 @@ window.ProfitOnboarding = (function () {
           </div>
         `;
       } else if (step === 4) {
-        const preview = computeMacros(draft.weightKg, draft.goal, draft.days);
+        const preview = computeMacros(draft.weightKg, draft.goal, draft.days, draft.heightCm);
+        const bmi = computeBmi(draft.weightKg, draft.heightCm);
         body = `
-          <h2 class="ob-title">Frecuencia y peso actual</h2>
-          <p class="ob-sub">Calculamos tus calorías y proteínas diarias automáticamente.</p>
+          <h2 class="ob-title">Frecuencia, peso y estatura</h2>
+          <p class="ob-sub">Calculamos tus calorías y proteínas diarias con mayor precisión.</p>
           <div class="mb-3">
             <div class="section-label text-center mb-2">Días por semana</div>
             <div class="d-flex justify-content-center gap-2">
@@ -276,14 +295,23 @@ window.ProfitOnboarding = (function () {
                 .join('')}
             </div>
           </div>
-          <div class="mb-3 d-flex flex-column align-items-center">
-            <label class="section-label mb-1" for="obWeightInput">Peso actual (kg)</label>
-            <input type="number" id="obWeightInput" class="form-control form-control-glass font-mono-num text-center" style="width:120px;font-size:18px;" min="30" max="250" step="0.5" value="${draft.weightKg}" />
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="section-label d-block text-center mb-1" for="obWeightInput">Peso actual (kg)</label>
+              <input type="number" id="obWeightInput" class="form-control form-control-glass font-mono-num text-center" style="font-size:17px;" min="30" max="250" step="0.5" value="${draft.weightKg}" />
+            </div>
+            <div class="col-6">
+              <label class="section-label d-block text-center mb-1" for="obHeightInput">Estatura (cm)</label>
+              <input type="number" id="obHeightInput" class="form-control form-control-glass font-mono-num text-center" style="font-size:17px;" min="100" max="230" step="1" value="${draft.heightCm}" />
+            </div>
           </div>
           <div class="glass-subcard p-3 text-center">
             <div class="section-label mb-1">Meta diaria sugerida</div>
             <div class="font-mono-num fw-medium" id="obMacroPreview" style="font-size:15px;">
               ${preview.k} kcal · P ${preview.p}g · C ${preview.c}g · G ${preview.f}g
+            </div>
+            <div class="text-muted-c font-mono-num mt-1" id="obBmiPreview" style="font-size:11.5px;">
+              ${bmi ? `IMC estimado: ${bmi.value} · ${bmi.label}` : ''}
             </div>
           </div>
         `;
@@ -328,7 +356,7 @@ window.ProfitOnboarding = (function () {
           render();
           return;
         }
-        const macros = computeMacros(draft.weightKg, draft.goal, draft.days);
+        const macros = computeMacros(draft.weightKg, draft.goal, draft.days, draft.heightCm);
         const eqObj = EQUIPMENTS.find((e) => e.id === draft.equipment) || EQUIPMENTS[0];
         const finalData = { ...draft, macros, envFilter: eqObj.filter, plan: builtPlan };
         save(user.id, finalData);
@@ -389,16 +417,28 @@ window.ProfitOnboarding = (function () {
           render();
         });
       });
-      overlay.querySelector('#obWeightInput')?.addEventListener('input', (e) => {
-        draft.weightKg = Math.max(30, Math.min(250, Number(e.target.value) || 72));
-        const p = computeMacros(draft.weightKg, draft.goal, draft.days);
+      const updateBodyPreviews = () => {
+        const p = computeMacros(draft.weightKg, draft.goal, draft.days, draft.heightCm);
         const el = overlay.querySelector('#obMacroPreview');
         if (el) el.textContent = `${p.k} kcal · P ${p.p}g · C ${p.c}g · G ${p.f}g`;
+        const bmiEl = overlay.querySelector('#obBmiPreview');
+        const bmi = computeBmi(draft.weightKg, draft.heightCm);
+        if (bmiEl) bmiEl.textContent = bmi ? `IMC estimado: ${bmi.value} · ${bmi.label}` : '';
+      };
+      overlay.querySelector('#obWeightInput')?.addEventListener('input', (e) => {
+        draft.weightKg = Math.max(30, Math.min(250, Number(e.target.value) || 72));
+        updateBodyPreviews();
+      });
+      overlay.querySelector('#obHeightInput')?.addEventListener('input', (e) => {
+        draft.heightCm = Math.max(100, Math.min(230, Number(e.target.value) || 170));
+        updateBodyPreviews();
       });
     };
 
     render();
-    requestAnimationFrame(() => overlay.classList.add('is-visible'));
+    if (!immediate) {
+      requestAnimationFrame(() => overlay.classList.add('is-visible'));
+    }
   }
 
   return { isDone, load, save, open, computeMacros };

@@ -410,12 +410,10 @@
         showToast('Cuenta creada', user.username ? `Tu usuario es: ${user.username}` : 'Configura tu plan inicial', 'positive');
         if (window.ProfitOnboarding && !window.ProfitOnboarding.isDone(user.id)) {
           state.onboardingPrompted = true;
-          setTimeout(() => {
-            window.ProfitOnboarding.open(state.user, (res) => {
-              if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
-              renderView();
-            }, state.db.exercises);
-          }, 260);
+          window.ProfitOnboarding.open(state.user, (res) => {
+            if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
+            renderView();
+          }, state.db.exercises, { immediate: true });
         }
       } catch (err) {
         regTurnstileToken = '';
@@ -1252,12 +1250,10 @@
     }
     if (!window.ProfitOnboarding.isDone(state.user.id) && !state.onboardingPrompted) {
       state.onboardingPrompted = true;
-      setTimeout(() => {
-        window.ProfitOnboarding.open(state.user, (res) => {
-          if (res && res.plan) applyPersonalPlan(res);
-          renderView();
-        }, state.db.exercises);
-      }, 280);
+      window.ProfitOnboarding.open(state.user, (res) => {
+        if (res && res.plan) applyPersonalPlan(res);
+        renderView();
+      }, state.db.exercises, { immediate: true });
     }
   }
 
