@@ -1954,7 +1954,19 @@
           ${
             activeTab === 'team'
               ? teamCardsHtml
-              : stList
+              : !stList.length
+                ? `<div class="col-12">
+                     <div class="glass-card p-4 p-md-5 text-center">
+                       <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;border-radius:14px;background:var(--glass-subtle);border:1px solid var(--glass-border);color:var(--text-muted);">
+                         <i data-lucide="users" style="width:22px;height:22px;"></i>
+                       </div>
+                       <div class="fw-medium mb-1" style="font-size:15px;">Aún no tienes alumnos asignados</div>
+                       <div class="text-muted-c" style="font-size:13px;max-width:420px;margin:0 auto;">
+                         Cuando Humberto Salinas te asigne alumnos desde <strong>Equipo</strong>, aparecerán aquí para que puedas crear y asignar sus rutinas.
+                       </div>
+                     </div>
+                   </div>`
+                : stList
                   .map((s) => {
                     const assignedCoach = coachMap.get(s.coach_id || 'u-hsalinas');
                     return `
