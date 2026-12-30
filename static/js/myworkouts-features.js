@@ -16,19 +16,12 @@ window.MyWorkouts = (function () {
 
   // ---- 1. Asistencia al gym ----
   function getAttendance(userId) {
+    if (!userId) return [];
     try {
       const map = JSON.parse(localStorage.getItem(ATT_KEY) || '{}');
       if (Array.isArray(map[userId])) return map[userId];
     } catch (_) {}
-    // Seed reciente realista
-    const d = new Date();
-    const out = [];
-    [1, 2, 4, 6, 8, 9, 11, 13, 15, 17, 19, 22].forEach((offset) => {
-      const copy = new Date(d);
-      copy.setDate(d.getDate() - offset);
-      out.push(copy.toISOString().slice(0, 10));
-    });
-    return out;
+    return [];
   }
 
   function toggleAttendance(userId, iso = todayISO()) {
@@ -73,12 +66,12 @@ window.MyWorkouts = (function () {
 
   // ---- 2. Medidas corporales (Body Atlas logger) ----
   const DEFAULT_MEAS = {
-    chest: 98,
-    shoulders: 114,
-    arms: 35,
-    waist: 79,
-    thighs: 57,
-    calves: 37
+    chest: 0,
+    shoulders: 0,
+    arms: 0,
+    waist: 0,
+    thighs: 0,
+    calves: 0
   };
 
   function getMeasurements(userId) {
@@ -135,14 +128,12 @@ window.MyWorkouts = (function () {
 
   // ---- 3. Historial de Carrera / Cardio ----
   function getRuns(userId) {
+    if (!userId) return [];
     try {
       const map = JSON.parse(localStorage.getItem(RUN_KEY) || '{}');
       if (Array.isArray(map[userId])) return map[userId];
     } catch (_) {}
-    return [
-      { id: 'r1', date: '2026-12-24', distance_km: 5.2, duration_sec: 1690, mode: 'Exterior', kcal: 342 },
-      { id: 'r2', date: '2026-12-21', distance_km: 3.4, duration_sec: 1080, mode: 'Cinta', kcal: 228 }
-    ];
+    return [];
   }
 
   function addRun(userId, entry) {

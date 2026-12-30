@@ -1124,7 +1124,21 @@
       await new Promise((resolve) => setTimeout(resolve, 185));
     }
     state.user = null;
+    state.db = { users: [], exercises: [], routines: [], assignments: [], subscriptions: [], nutrition_today: [], notifications: [] };
+    state.chatPeerId = null;
+    state.coachChatOpen = false;
+    state.expandedAlertStudentId = null;
+    state.progressSubTab = 'summary';
+    state.badgesFilter = 'all';
+    state.badgesCat = 'Todos';
+    state.foodQuery = '';
+    state.foodCat = 'all';
+    state.cardioRunning = false;
+    state.cardioStartEpoch = null;
+    state.cardioAccumulatedMs = 0;
+    state.cardioMode = 'Exterior';
     state.onboardingPrompted = false;
+    lastRenderedTab = null;
     window.location.hash = '#/inicio';
     renderWelcome();
     if (mount) {
@@ -1139,9 +1153,14 @@
 
   const CARDIO_STATE_KEY = 'profit_cardio_state_v1';
 
+  function cardioStateKey() {
+    return `${CARDIO_STATE_KEY}_${state.user?.id || 'guest'}`;
+  }
+
   function saveCardioState() {
+    if (!state.user?.id) return;
     localStorage.setItem(
-      CARDIO_STATE_KEY,
+      cardioStateKey(),
       JSON.stringify({
         running: Boolean(state.cardioRunning),
         startEpoch: state.cardioStartEpoch || null,
@@ -1152,8 +1171,13 @@
   }
 
   function loadCardioState() {
+    state.cardioRunning = false;
+    state.cardioStartEpoch = null;
+    state.cardioAccumulatedMs = 0;
+    state.cardioMode = 'Exterior';
+    if (!state.user?.id) return;
     try {
-      const saved = JSON.parse(localStorage.getItem(CARDIO_STATE_KEY) || 'null');
+      const saved = JSON.parse(localStorage.getItem(cardioStateKey()) || 'null');
       if (saved) {
         state.cardioRunning = Boolean(saved.running);
         state.cardioStartEpoch = saved.startEpoch || null;

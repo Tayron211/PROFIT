@@ -16,19 +16,12 @@ window.OpenGymTools = (function () {
   };
 
   function loadBodyWeight(userId) {
+    if (!userId) return [];
     try {
       const all = JSON.parse(localStorage.getItem(BW_KEY) || '{}');
-      if (all[userId] && all[userId].length) return all[userId];
+      if (Array.isArray(all[userId])) return all[userId];
     } catch (_) {}
-    const seed = [
-      { date: '2026-11-28', kg: 74.6 },
-      { date: '2026-12-03', kg: 74.1 },
-      { date: '2026-12-09', kg: 73.8 },
-      { date: '2026-12-15', kg: 73.5 },
-      { date: '2026-12-21', kg: 73.2 },
-      { date: '2026-12-26', kg: 72.9 }
-    ];
-    return seed;
+    return [];
   }
 
   function saveBodyWeight(userId, entries) {
