@@ -4499,7 +4499,7 @@
                         if (presentTypes.length < 2) return '';
                         const labels = { all: 'Todo', attendance: 'Asistencia', workout_completed: 'Rutinas', achievement: 'Logros', recovery_completed: 'Recuperación' };
                         return `<div class="d-flex flex-wrap gap-1 mb-2" data-alert-type-bar="${escapeHtml(g.sid)}">
-                          ${['all', ...presentTypes].map((t) => `<button type="button" class="panel-filter-pill ${t === 'all' ? 'is-active' : ''}" style="font-size:11px;padding:3px 9px;" data-alert-subfilter="${t}" data-alert-subsid="${escapeHtml(g.sid)}">${labels[t]} <span class="panel-filter-count font-mono-num">${counts[t]}</span></button>`).join('')}
+                          ${['all', ...presentTypes].map((t) => `<button type="button" class="panel-filter-pill ${t === 'all' ? 'is-active' : ''}" data-alert-subfilter="${t}" data-alert-subsid="${escapeHtml(g.sid)}">${labels[t]} <span class="panel-filter-count font-mono-num">${counts[t]}</span></button>`).join('')}
                         </div>`;
                       })()}
                       <div class="d-flex flex-column gap-2 mb-3 alert-items-scroll" data-alert-items="${escapeHtml(g.sid)}">
@@ -4529,16 +4529,16 @@
                     }
                     const overCap = itemIdx >= 6;
                     return `
-                            <div class="glass-subcard p-3 d-flex align-items-start gap-2 alert-item-row ${overCap ? 'is-hidden-cap' : ''}" data-alert-type="${escapeHtml(n.type || 'other')}" data-alert-idx="${itemIdx}">
+                            <div class="glass-subcard p-3 d-flex align-items-start gap-3 alert-item-row ${overCap ? 'is-hidden-cap' : ''}" data-alert-type="${escapeHtml(n.type || 'other')}" data-alert-idx="${itemIdx}">
                               ${achThumbHtml}
-                              <div class="flex-grow-1 min-w-0 d-flex flex-column gap-2">
+                              <div class="flex-grow-1 min-w-0 d-flex flex-column gap-1">
                               <div class="d-flex align-items-center justify-content-between gap-2">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
                                   <span class="status-dot ${tm.dot} flex-shrink-0"></span>
-                                  <span class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(dispTitle)}</span>
-                                  <span class="quiet-chip flex-shrink-0 ${n.type === 'achievement' ? 'quiet-chip-accent' : ''}" style="font-size:10.5px;">${tm.chip}</span>
+                                  <span class="alert-row-title text-truncate">${escapeHtml(dispTitle)}</span>
+                                  <span class="quiet-chip flex-shrink-0 ${n.type === 'achievement' ? 'quiet-chip-accent' : ''}" style="font-size:11px;font-weight:600;padding:2px 8px;">${tm.chip}</span>
                                 </div>
-                                <span class="font-mono-num text-muted-c text-nowrap flex-shrink-0" style="font-size:11.5px;">${escapeHtml(dispTime)}</span>
+                                <span class="font-mono-num alert-row-time text-nowrap flex-shrink-0">${escapeHtml(dispTime)}</span>
                               </div>
                               ${hasStats
                         ? `<div class="d-flex flex-wrap gap-1 font-mono-num" style="font-size:11.5px;">
@@ -4548,7 +4548,7 @@
                                      </div>`
                         : ''
                       }
-                              ${noteTxt ? `<div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(noteTxt)}</div>` : ''}
+                              ${noteTxt ? `<div class="alert-row-note">${escapeHtml(noteTxt)}</div>` : ''}
                               </div>
                             </div>`;
                   })

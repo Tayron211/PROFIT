@@ -5332,11 +5332,58 @@ img {
 .progress-content-in {
   animation: glassEnter 280ms var(--ease-enter) backwards;
 }
+.alert-ach-thumb {
+  width: 50px !important;
+  height: 50px !important;
+  border-radius: 14px !important;
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
 .alert-ach-thumb svg {
-  width: 34px !important;
-  height: 34px !important;
+  width: 42px !important;
+  height: 42px !important;
   margin: 0 !important;
   display: block;
+}
+
+/* Legibilidad mejorada + look glass blur en Alertas */
+.alert-item-row {
+  background: rgba(255, 255, 255, 0.045) !important;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid var(--glass-border-strong) !important;
+}
+[data-theme="light"] .alert-item-row {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(16, 18, 24, 0.14) !important;
+}
+.alert-item-row .alert-row-title {
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  color: var(--text-primary) !important;
+  line-height: 1.3;
+}
+.alert-item-row .alert-row-note {
+  font-size: 13.5px !important;
+  color: var(--text-primary) !important;
+  opacity: 0.88;
+  line-height: 1.35;
+}
+.alert-item-row .alert-row-time {
+  font-size: 12px !important;
+  font-weight: 500;
+  color: var(--text-secondary) !important;
+}
+[data-alert-type-bar] .panel-filter-pill {
+  padding: 6px 13px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+}
+[data-alert-type-bar] .panel-filter-count {
+  font-size: 11.5px !important;
+  opacity: 0.92 !important;
 }
 
 /* Acordeón suave al desplegar y plegar alertas */
