@@ -5350,3 +5350,11 @@ html.is-apk-edge body::after {
 html.is-apk-edge[data-theme="light"] body::after {
   background: linear-gradient(180deg, rgba(244, 245, 248, 0.68) 0%, rgba(244, 245, 248, 0) 100%);
 }
+
+/* Ocultar el botón de ojo nativo de Edge/Chromium para no duplicar nuestro .pw-toggle-btn */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none !important;
+  width: 0;
+  height: 0;
+}
