@@ -711,7 +711,28 @@ public class MainActivity extends Activity {
             ed.commit();
             if (changed) {
                 ChatNotifHelper.clearAll(MainActivity.this);
+                if (!next.isEmpty()) {
+                    try {
+                        ProfitSyncJobService.schedule(MainActivity.this);
+                        ProfitAlarmReceiver.scheduleNext(MainActivity.this, 18_000L);
+                    } catch (Exception ignored) {}
+                    requestIgnoreBatteryOnce();
+                }
             }
+        }
+
+        private void requestIgnoreBatteryOnce() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                if (prefs.getBoolean("battery_opt_prompted", false)) return;
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+                prefs.edit().putBoolean("battery_opt_prompted", true).apply();
+                Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                i.setData(android.net.Uri.parse("package:" + getPackageName()));
+                startActivity(i);
+            } catch (Exception ignored) {}
         }
 
         @JavascriptInterface

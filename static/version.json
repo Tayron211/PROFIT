@@ -1,11 +1,11 @@
 {
-  "version": "4.3.7",
-  "apkVersion": "4.3.7",
+  "version": "4.3.8",
+  "apkVersion": "4.3.8",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.3.7 · Aislamiento total de notificaciones por cuenta",
+  "title": "PROFIT APK v4.3.8 · Notificaciones push reales en segundo plano",
   "highlights": [
-    "Al cerrar sesión o cambiar de cuenta se limpia al instante el token nativo, el historial de chat y todas las notificaciones anteriores.",
-    "El servicio en segundo plano ahora valida destinatario y antigüedad (máximo 10 min) para evitar alertas cruzadas o atrasadas."
+    "Ahora las alertas y mensajes nuevos llegan aunque tengas la app cerrada o la pantalla apagada.",
+    "Se agregó WakeLock breve en el receptor de alarmas, solicitud de exclusión de ahorro de batería y entrega inmediata de notificaciones recientes sin perder la primera tras iniciar sesión."
   ]
 }

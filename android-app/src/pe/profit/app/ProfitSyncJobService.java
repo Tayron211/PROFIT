@@ -196,6 +196,7 @@ public class ProfitSyncJobService extends JobService {
             }
 
             JSONArray notifs = data.optJSONArray("notifications");
+            long nowMs = System.currentTimeMillis();
             if (notifs != null) {
                 for (int i = 0; i < notifs.length(); i++) {
                     JSONObject n = notifs.optJSONObject(i);
@@ -204,9 +205,13 @@ public class ProfitSyncJobService extends JobService {
                     if (id.isEmpty()) continue;
                     if (!seenNotif.contains(id)) {
                         seenNotif.add(id);
-                        if (initialized && ("coach".equals(myRole) || "assistant".equals(myRole)) && !n.optBoolean("read", false)) {
+                        boolean isFresh = !isOlderThanMs(n.optString("created_at", ""), nowMs, 3 * 60 * 1000L);
+                        boolean shouldAlert = (initialized || isFresh)
+                                && ("coach".equals(myRole) || "assistant".equals(myRole))
+                                && !n.optBoolean("read", false);
+                        if (shouldAlert) {
                             String title = n.optString("title", "Progreso actualizado");
-                            String body = cleanText(n.optString("body", "Un alumno completó su sesión."));
+                            String body = cleanText(n.optString("body", "Actividad registrada."));
                             postAlert(ctx, title, body, Math.abs(id.hashCode()) % 90000 + 4000);
                         }
                     }
@@ -214,7 +219,6 @@ public class ProfitSyncJobService extends JobService {
             }
 
             JSONArray msgs = data.optJSONArray("messages");
-            long nowMs = System.currentTimeMillis();
             if (msgs != null) {
                 for (int i = 0; i < msgs.length(); i++) {
                     JSONObject m = msgs.optJSONObject(i);
@@ -226,9 +230,10 @@ public class ProfitSyncJobService extends JobService {
                     if (!seenMsg.contains(id)) {
                         seenMsg.add(id);
                         if (!toId.isEmpty() && !toId.equals(myId)) continue;
-                        if (initialized && !fromId.equals(myId) && !m.optBoolean("read", false)) {
+                        String iso = m.optString("created_iso", "");
+                        boolean isFresh = !isOlderThanMs(iso, nowMs, 3 * 60 * 1000L);
+                        if ((initialized || isFresh) && !fromId.equals(myId) && !m.optBoolean("read", false)) {
                             // Skip stale historical messages older than 10 minutes
-                            String iso = m.optString("created_iso", "");
                             if (isOlderThanMs(iso, nowMs, 10 * 60 * 1000L)) continue;
                             String rawText = m.optString("text", "");
                             // Never fire a second duplicate push for auto-generated routine assignment chat messages

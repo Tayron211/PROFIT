@@ -35,13 +35,23 @@ public class ProfitAlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (context == null) return;
         final PendingResult pending = goAsync();
+        final android.os.PowerManager pm = (android.os.PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        final android.os.PowerManager.WakeLock wl = pm != null
+                ? pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "profit:bg_sync")
+                : null;
+        if (wl != null) {
+            try { wl.acquire(10_000L); } catch (Exception ignored) {}
+        }
         new Thread(() -> {
             try {
                 ProfitSyncJobService.schedule(context);
                 ProfitSyncJobService.runCheckFromOutside(context);
-                scheduleNext(context, 30_000L);
+                scheduleNext(context, 20_000L);
             } catch (Exception ignored) {
             } finally {
+                if (wl != null && wl.isHeld()) {
+                    try { wl.release(); } catch (Exception ignored) {}
+                }
                 pending.finish();
             }
         }).start();
