@@ -3953,10 +3953,14 @@
       newlyUnlocked.forEach((b) => seen.add(b.id));
       try { localStorage.setItem(seenKey, JSON.stringify([...seen])); } catch (_) { }
       if (allowCelebrate) {
-        window.GymMane.celebrateBadge(newlyUnlocked[0]);
+        if (window.GymMane.celebrateBadges) {
+          window.GymMane.celebrateBadges(newlyUnlocked);
+        } else {
+          window.GymMane.celebrateBadge(newlyUnlocked[0]);
+        }
       }
       if (state.user.role === 'student' && window.ProfitAPI?.notifyAchievementUnlocked) {
-        newlyUnlocked.slice(0, 3).forEach((b) => window.ProfitAPI.notifyAchievementUnlocked(b));
+        newlyUnlocked.forEach((b) => window.ProfitAPI.notifyAchievementUnlocked(b));
       }
     }
   }
@@ -4024,6 +4028,7 @@
             </button>
           </div>
         </div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
           <div class="d-inline-flex gap-1">
             <button type="button" class="panel-filter-pill ${badgesFilter === 'all' ? 'is-active' : ''}" data-badges-filter="all">Todos <span class="panel-filter-count font-mono-num">${badges.length}</span></button>
@@ -4496,8 +4501,19 @@
                     const dispTime = formatShortDateTime(n.created_at);
                     const noteTxt = isWorkout ? cleanNote(n) : String(n.body || '').trim();
                     const hasStats = isWorkout && Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
+                    let achThumbHtml = '';
+                    if (n.type === 'achievement' && window.GymMane?.getBadgesWithStatus && window.GymMane?.makeBadgeSvg) {
+                      const catalog = window.GymMane.getBadgesWithStatus(0, 0, 0, {});
+                      const badgeName = String(n.body || '').split('·')[0].trim().toLowerCase();
+                      const match = catalog.find((b) => String(b.label || '').trim().toLowerCase() === badgeName);
+                      const icon = match ? match.icon : 'trophy';
+                      const tier = match ? match.tier : 'gold';
+                      achThumbHtml = `<div class="alert-ach-thumb flex-shrink-0 d-flex align-items-center justify-content-center" style="width:42px;height:42px;border-radius:12px;background:rgba(232,106,58,0.10);border:1px solid var(--accent-border);padding:3px;">${window.GymMane.makeBadgeSvg(icon, tier, true)}</div>`;
+                    }
                     return `
-                            <div class="glass-subcard p-3 d-flex flex-column gap-2">
+                            <div class="glass-subcard p-3 d-flex align-items-start gap-2">
+                              ${achThumbHtml}
+                              <div class="flex-grow-1 min-w-0 d-flex flex-column gap-2">
                               <div class="d-flex align-items-center justify-content-between gap-2">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
                                   <span class="status-dot ${tm.dot} flex-shrink-0"></span>
@@ -4515,6 +4531,7 @@
                         : ''
                       }
                               ${noteTxt ? `<div class="text-secondary-c" style="font-size:12.5px;">${escapeHtml(noteTxt)}</div>` : ''}
+                              </div>
                             </div>`;
                   })
                   .join('')}
@@ -5909,144 +5926,144 @@
         // Auto-marcar como leídas al abrir las alertas de ese alumno
         if (willOpen) {
           const unreadForStudent = (state.db.notifications || []).filter(
-              (n) => !n.read && resolveAlertGroupInfo(n).sid === sid
+            (n) => !n.read && resolveAlertGroupInfo(n).sid === sid
           );
-      if (unreadForStudent.length) {
-        unreadForStudent.forEach((n) => { n.read = true; });
-        syncUnreadBadgesInPlace();
-        // Persistir en D1 en segundo plano
-        Promise.allSettled(unreadForStudent.map((n) => window.ProfitAPI.markRead(n.id))).catch(() => { });
-      }
-    }
+          if (unreadForStudent.length) {
+            unreadForStudent.forEach((n) => { n.read = true; });
+            syncUnreadBadgesInPlace();
+            // Persistir en D1 en segundo plano
+            Promise.allSettled(unreadForStudent.map((n) => window.ProfitAPI.markRead(n.id))).catch(() => { });
+          }
+        }
         renderView();
-    syncUnreadBadgesInPlace();
-  });
-});
-
-document.querySelectorAll('[data-reply-student]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.chatPeerId = btn.dataset.replyStudent;
-    state.coachChatOpen = true;
-    navigateTo('messages');
-  });
-});
-
-const emojiPop = document.getElementById('chatEmojiPop');
-const tagPop = document.getElementById('chatTagPop');
-const chatInp = document.getElementById('chatTextInput');
-
-document.getElementById('chatEmojiBtn')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  tagPop?.classList.add('d-none');
-  emojiPop?.classList.toggle('d-none');
-});
-
-document.getElementById('chatTagExBtn')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  emojiPop?.classList.add('d-none');
-  tagPop?.classList.toggle('d-none');
-  if (!tagPop?.classList.contains('d-none')) {
-    setTimeout(() => document.getElementById('chatTagSearch')?.focus(), 40);
-  }
-});
-
-document.querySelectorAll('[data-insert-emoji]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    if (!chatInp) return;
-    chatInp.value += btn.dataset.insertEmoji;
-    chatInp.focus();
-    emojiPop?.classList.add('d-none');
-  });
-});
-
-document.querySelectorAll('[data-insert-ex]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.chatPendingTags = state.chatPendingTags || [];
-    const exId = btn.dataset.insertEx;
-    const exName = btn.dataset.exName;
-    if (!state.chatPendingTags.some((t) => t.id === exId)) {
-      state.chatPendingTags.push({ id: exId, name: exName });
-    }
-    tagPop?.classList.add('d-none');
-    const bar = document.getElementById('chatPendingTagsBar');
-    if (bar) {
-      bar.classList.remove('d-none');
-      bar.innerHTML = state.chatPendingTags
-        .map((t, i) => `<span class="quiet-chip quiet-chip-accent d-inline-flex align-items-center gap-1" style="padding:2px 8px;font-size:12px;">@${escapeHtml(t.name)} <button type="button" class="border-0 bg-transparent p-0 ms-1" style="color:inherit;font-weight:700;cursor:pointer;line-height:1;" data-remove-chat-tag="${i}" aria-label="Quitar">×</button></span>`)
-        .join('');
-      bar.querySelectorAll('[data-remove-chat-tag]').forEach((rb) => {
-        rb.addEventListener('click', () => {
-          state.chatPendingTags.splice(Number(rb.dataset.removeChatTag), 1);
-          renderView();
-        });
+        syncUnreadBadgesInPlace();
       });
-    }
-    chatInp?.focus();
-  });
-});
-
-document.querySelectorAll('[data-remove-chat-tag]').forEach((rb) => {
-  rb.addEventListener('click', () => {
-    state.chatPendingTags = state.chatPendingTags || [];
-    state.chatPendingTags.splice(Number(rb.dataset.removeChatTag), 1);
-    renderView();
-  });
-});
-
-document.getElementById('chatTagSearch')?.addEventListener('input', (e) => {
-  const q = e.target.value.trim().toLowerCase();
-  document.querySelectorAll('#chatTagList .chat-tag-item').forEach((item) => {
-    item.classList.toggle('d-none', Boolean(q) && !item.textContent.toLowerCase().includes(q));
-  });
-});
-
-document.getElementById('chatSendForm')?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const inp = document.getElementById('chatTextInput');
-  const rawText = inp?.value?.trim() || '';
-  const tags = (state.chatPendingTags || []).map((t) => `[[ex:${t.id}|${t.name}]]`).join(' ');
-  const text = [rawText, tags].filter(Boolean).join(' ').trim();
-  if (!text || !state.chatPeerId) return;
-  state.chatPendingTags = [];
-  window.ProfitChat.sendMessage({
-    from_id: state.user.id,
-    from_name: state.user.name,
-    to_id: state.chatPeerId,
-    text
-  });
-  renderView();
-});
-
-// GymMane events: Nutrition category/search/add/delete & Recovery timer with audio
-document.querySelectorAll('[data-food-cat]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const nextCat = btn.dataset.foodCat;
-    if (state.foodCat === nextCat) return;
-    state.foodCat = nextCat;
-    document.querySelectorAll('[data-food-cat]').forEach((b) => {
-      b.classList.toggle('quiet-chip-accent', b.dataset.foodCat === nextCat);
     });
-    const grid = document.getElementById('foodResultsGrid');
-    if (grid) {
-      const allFoods = (window.GYMMANE_DATA && window.GYMMANE_DATA.foods) || [];
-      const q = (state.foodQuery || '').trim().toLowerCase();
-      const matchFn = {
-        all: () => true,
-        fruit: (f) => f.cat === 'fruit',
-        veg: (f) => f.cat === 'veg',
-        protein: (f) => ['meat', 'fish', 'egg', 'legume'].includes(f.cat),
-        dairy: (f) => f.cat === 'dairy',
-        grain: (f) => ['grain', 'nut'].includes(f.cat)
-      }[nextCat] || (() => true);
-      const filtered = allFoods.filter((f) => matchFn(f) && (!q || f.name.toLowerCase().includes(q)));
-      const countEl = document.getElementById('foodCountLabel');
-      if (countEl) countEl.textContent = `${filtered.length} alimentos`;
-      grid.classList.remove('food-grid-animate');
-      void grid.offsetWidth;
-      grid.innerHTML = filtered
-        .slice(0, 24)
-        .map(
-          (f) => `
+
+    document.querySelectorAll('[data-reply-student]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.chatPeerId = btn.dataset.replyStudent;
+        state.coachChatOpen = true;
+        navigateTo('messages');
+      });
+    });
+
+    const emojiPop = document.getElementById('chatEmojiPop');
+    const tagPop = document.getElementById('chatTagPop');
+    const chatInp = document.getElementById('chatTextInput');
+
+    document.getElementById('chatEmojiBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      tagPop?.classList.add('d-none');
+      emojiPop?.classList.toggle('d-none');
+    });
+
+    document.getElementById('chatTagExBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      emojiPop?.classList.add('d-none');
+      tagPop?.classList.toggle('d-none');
+      if (!tagPop?.classList.contains('d-none')) {
+        setTimeout(() => document.getElementById('chatTagSearch')?.focus(), 40);
+      }
+    });
+
+    document.querySelectorAll('[data-insert-emoji]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!chatInp) return;
+        chatInp.value += btn.dataset.insertEmoji;
+        chatInp.focus();
+        emojiPop?.classList.add('d-none');
+      });
+    });
+
+    document.querySelectorAll('[data-insert-ex]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.chatPendingTags = state.chatPendingTags || [];
+        const exId = btn.dataset.insertEx;
+        const exName = btn.dataset.exName;
+        if (!state.chatPendingTags.some((t) => t.id === exId)) {
+          state.chatPendingTags.push({ id: exId, name: exName });
+        }
+        tagPop?.classList.add('d-none');
+        const bar = document.getElementById('chatPendingTagsBar');
+        if (bar) {
+          bar.classList.remove('d-none');
+          bar.innerHTML = state.chatPendingTags
+            .map((t, i) => `<span class="quiet-chip quiet-chip-accent d-inline-flex align-items-center gap-1" style="padding:2px 8px;font-size:12px;">@${escapeHtml(t.name)} <button type="button" class="border-0 bg-transparent p-0 ms-1" style="color:inherit;font-weight:700;cursor:pointer;line-height:1;" data-remove-chat-tag="${i}" aria-label="Quitar">×</button></span>`)
+            .join('');
+          bar.querySelectorAll('[data-remove-chat-tag]').forEach((rb) => {
+            rb.addEventListener('click', () => {
+              state.chatPendingTags.splice(Number(rb.dataset.removeChatTag), 1);
+              renderView();
+            });
+          });
+        }
+        chatInp?.focus();
+      });
+    });
+
+    document.querySelectorAll('[data-remove-chat-tag]').forEach((rb) => {
+      rb.addEventListener('click', () => {
+        state.chatPendingTags = state.chatPendingTags || [];
+        state.chatPendingTags.splice(Number(rb.dataset.removeChatTag), 1);
+        renderView();
+      });
+    });
+
+    document.getElementById('chatTagSearch')?.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('#chatTagList .chat-tag-item').forEach((item) => {
+        item.classList.toggle('d-none', Boolean(q) && !item.textContent.toLowerCase().includes(q));
+      });
+    });
+
+    document.getElementById('chatSendForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chatTextInput');
+      const rawText = inp?.value?.trim() || '';
+      const tags = (state.chatPendingTags || []).map((t) => `[[ex:${t.id}|${t.name}]]`).join(' ');
+      const text = [rawText, tags].filter(Boolean).join(' ').trim();
+      if (!text || !state.chatPeerId) return;
+      state.chatPendingTags = [];
+      window.ProfitChat.sendMessage({
+        from_id: state.user.id,
+        from_name: state.user.name,
+        to_id: state.chatPeerId,
+        text
+      });
+      renderView();
+    });
+
+    // GymMane events: Nutrition category/search/add/delete & Recovery timer with audio
+    document.querySelectorAll('[data-food-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextCat = btn.dataset.foodCat;
+        if (state.foodCat === nextCat) return;
+        state.foodCat = nextCat;
+        document.querySelectorAll('[data-food-cat]').forEach((b) => {
+          b.classList.toggle('quiet-chip-accent', b.dataset.foodCat === nextCat);
+        });
+        const grid = document.getElementById('foodResultsGrid');
+        if (grid) {
+          const allFoods = (window.GYMMANE_DATA && window.GYMMANE_DATA.foods) || [];
+          const q = (state.foodQuery || '').trim().toLowerCase();
+          const matchFn = {
+            all: () => true,
+            fruit: (f) => f.cat === 'fruit',
+            veg: (f) => f.cat === 'veg',
+            protein: (f) => ['meat', 'fish', 'egg', 'legume'].includes(f.cat),
+            dairy: (f) => f.cat === 'dairy',
+            grain: (f) => ['grain', 'nut'].includes(f.cat)
+          }[nextCat] || (() => true);
+          const filtered = allFoods.filter((f) => matchFn(f) && (!q || f.name.toLowerCase().includes(q)));
+          const countEl = document.getElementById('foodCountLabel');
+          if (countEl) countEl.textContent = `${filtered.length} alimentos`;
+          grid.classList.remove('food-grid-animate');
+          void grid.offsetWidth;
+          grid.innerHTML = filtered
+            .slice(0, 24)
+            .map(
+              (f) => `
             <div class="col-sm-6">
               <div class="glass-subcard p-2 px-3 d-flex align-items-center justify-content-between gap-2 h-100">
                 <div class="d-flex align-items-center gap-2" style="min-width:0;">
@@ -6060,376 +6077,376 @@ document.querySelectorAll('[data-food-cat]').forEach((btn) => {
               </div>
             </div>
           `
-        )
-        .join('');
-      grid.classList.add('food-grid-animate');
-      grid.querySelectorAll('[data-add-food]').forEach((ab) => {
-        ab.addEventListener('click', () => {
-          const food = allFoods.find((f) => f.id === ab.dataset.addFood);
-          if (!food) return;
+            )
+            .join('');
+          grid.classList.add('food-grid-animate');
+          grid.querySelectorAll('[data-add-food]').forEach((ab) => {
+            ab.addEventListener('click', () => {
+              const food = allFoods.find((f) => f.id === ab.dataset.addFood);
+              if (!food) return;
+              const updated = window.GymMane.addFood(state.user.id, food);
+              state.lastAddedFoodUid = updated[0]?.uid || null;
+              showToast('Alimento registrado', `${food.name} añadido a tu diario`);
+              syncMyNutritionToCoach();
+              checkAndCelebrateNewBadges(true);
+              renderView();
+              state.lastAddedFoodUid = null;
+            });
+          });
+        } else {
+          renderView();
+        }
+      });
+    });
+
+    document.getElementById('foodSearchInput')?.addEventListener('input', (e) => {
+      state.foodQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      renderView();
+      const inp = document.getElementById('foodSearchInput');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(pos, pos);
+      }
+    });
+
+    ['startFreestyleBtn', 'startFreestyleFromEmptyBtn'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        state.tab = isCoachLike() ? 'routines' : 'library';
+        const roleRoutes = isCoachLike() ? ROUTES.coach : ROUTES.student;
+        history.replaceState(null, '', roleRoutes[state.tab] || '#/ejercicios');
+        renderAppShell();
+      });
+    });
+
+    document.querySelectorAll('#appView [data-open-onboarding]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!window.ProfitOnboarding) return;
+        window.ProfitOnboarding.open(state.user, (res) => {
+          if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
+          renderView();
+        }, state.db.exercises, { mode: 'planner' });
+      });
+    });
+
+    document.querySelectorAll('[data-badges-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.badgesFilter = btn.dataset.badgesFilter;
+        renderView();
+      });
+    });
+
+    document.querySelectorAll('[data-badges-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.badgesCat = btn.dataset.badgesCat;
+        renderView();
+      });
+    });
+
+    document.querySelectorAll('[data-progress-sub]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.progressSub || 'summary';
+        if ((state.progressSubTab || 'summary') === next) return;
+        const seg = document.getElementById('progressSeg');
+        if (seg) {
+          seg.dataset.pos = next === 'badges' ? '1' : '0';
+          seg.querySelectorAll('.ios-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        }
+        state.progressSubTab = next;
+        setTimeout(() => renderView(), 210);
+      });
+    });
+
+    document.querySelectorAll('#profileModal [data-open-onboarding]').forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        if (!window.ProfitOnboarding) return;
+        setTimeout(() => {
+          window.ProfitOnboarding.open(state.user, (res) => {
+            if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
+            renderView();
+          }, state.db.exercises, { mode: 'planner' });
+        }, 180);
+      });
+    });
+
+    document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTab = btn.dataset.jumpTab;
+        if (!nextTab || state.tab === nextTab) return;
+        state.tab = nextTab;
+        const roleRoutes = isCoachLike() ? ROUTES.coach : ROUTES.student;
+        const targetHash = roleRoutes[nextTab] || (isCoachLike() ? '#/panel' : '#/mi-rutina');
+        history.replaceState(null, '', targetHash);
+        renderAppShell();
+      });
+    });
+
+    document.querySelectorAll('[data-water-delta]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = `profit_water_v1_${state.user.id}_${new Date().toISOString().slice(0, 10)}`;
+        const cur = Math.max(0, Number(localStorage.getItem(key) ?? 1000));
+        const next = Math.max(0, Math.min(6000, cur + Number(btn.dataset.waterDelta || 0)));
+        localStorage.setItem(key, String(next));
+        const statEl = document.getElementById('nutritionWaterStat');
+        if (statEl) {
+          const pct = Math.min(100, Math.round((next / 2500) * 100));
+          statEl.innerHTML = `${(next / 1000).toFixed(2).replace(/0$/, '')} <span class="text-muted-c" style="font-size:13px;font-family:var(--font-mono);">/ 2.5 L · ${pct}%</span>`;
+        }
+        syncMyNutritionToCoach();
+      });
+    });
+
+    document.getElementById('addProteinShakeBtn')?.addEventListener('click', () => {
+      const shake = { id: 'custom-protein-shake', name: 'Batido post-entreno', k: 130, p: 32, c: 3, f: 1.5, g: 100 };
+      const updated = window.GymMane.addFood(state.user.id, shake);
+      state.lastAddedFoodUid = updated[0]?.uid || null;
+      showToast('Batido registrado', '32g de proteína añadidos a tu diario');
+      syncMyNutritionToCoach();
+      renderView();
+      state.lastAddedFoodUid = null;
+    });
+
+    document.querySelectorAll('[data-add-food]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const food = (window.GYMMANE_DATA?.foods || []).find((f) => f.id === btn.dataset.addFood);
+        if (!food) return;
+        const updated = window.GymMane.addFood(state.user.id, food);
+        state.lastAddedFoodUid = updated[0]?.uid || null;
+        showToast('Alimento registrado', `${food.name} añadido a tu diario`);
+        syncMyNutritionToCoach();
+        renderView();
+        state.lastAddedFoodUid = null;
+      });
+    });
+
+    document.querySelectorAll('[data-del-food]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const uid = btn.dataset.delFood;
+        const row = btn.closest('.food-log-row');
+        if (row) {
+          row.classList.add('is-leaving');
+          setTimeout(() => {
+            window.GymMane.removeFood(state.user.id, uid);
+            syncMyNutritionToCoach();
+            renderView();
+          }, 220);
+        } else {
+          window.GymMane.removeFood(state.user.id, uid);
+          syncMyNutritionToCoach();
+          renderView();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-anatomy-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.anatomyTab === 'recovery' ? 'recovery' : 'map';
+        if (state.anatomyTab === next && state.tab === 'anatomy') return;
+        state.anatomyTab = next;
+        const seg = document.getElementById('anatomySeg');
+        if (seg) seg.dataset.pos = next === 'recovery' ? '1' : '0';
+        document.querySelectorAll('[data-anatomy-tab]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.anatomyTab === next);
+        });
+        if (state.tab !== 'anatomy') {
+          navigateTo('anatomy');
+        } else {
+          renderView();
+        }
+      });
+    });
+
+    if (!window.__profit360Delegated) {
+      window.__profit360Delegated = true;
+      document.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-open-360]') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        const sid = btn.getAttribute('data-open-360');
+        const tab = btn.getAttribute('data-s360-tab') || btn.getAttribute('data-360-tab') || 'resumen';
+        if (sid) openStudent360Modal(sid, tab);
+      });
+    }
+    if (!window.__profitScrollLockBound) {
+      window.__profitScrollLockBound = true;
+      let startY = 0;
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) startY = e.touches[0].clientY;
+      }, { passive: true });
+      document.addEventListener('touchmove', (e) => {
+        const hasOverlay = document.body.classList.contains('modal-open') || Boolean(document.querySelector('.ob-overlay, .bc-overlay'));
+        if (!hasOverlay) return;
+        const scroller = e.target && e.target.closest
+          ? e.target.closest('.modal-body, .ob-card, .bc-card, .lg-select-menu, .cf-suggest-list, .s360-tabs')
+          : null;
+        if (!scroller) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (scroller.classList.contains('s360-tabs')) return;
+        const canScroll = scroller.scrollHeight > scroller.clientHeight + 1;
+        if (!canScroll) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        const curY = e.touches && e.touches[0] ? e.touches[0].clientY : startY;
+        const goingUp = curY > startY;
+        const goingDown = curY < startY;
+        const atTop = scroller.scrollTop <= 0;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((goingUp && atTop) || (goingDown && atBottom)) {
+          if (e.cancelable) e.preventDefault();
+        }
+      }, { passive: false });
+      document.addEventListener('show.bs.modal', () => {
+        document.documentElement.classList.add('profit-scroll-lock');
+      });
+      document.addEventListener('hidden.bs.modal', () => {
+        setTimeout(() => {
+          if (!document.querySelector('.modal.show, .ob-overlay, .bc-overlay')) {
+            document.documentElement.classList.remove('profit-scroll-lock');
+          }
+        }, 50);
+      });
+    }
+
+    document.querySelectorAll('[data-edit-nut-goal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openNutritionGoalModal(
+          btn.dataset.editNutGoal,
+          btn.dataset.nutName || 'Alumno',
+          btn.dataset.nutK || 2200,
+          btn.dataset.nutP || 140
+        );
+      });
+    });
+
+    document.querySelectorAll('[data-quick-food]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        try {
+          const food = JSON.parse(btn.dataset.quickFood);
           const updated = window.GymMane.addFood(state.user.id, food);
           state.lastAddedFoodUid = updated[0]?.uid || null;
-          showToast('Alimento registrado', `${food.name} añadido a tu diario`);
+          showToast('Comida registrada', `${food.name} · ${food.k} kcal`);
           syncMyNutritionToCoach();
           checkAndCelebrateNewBadges(true);
           renderView();
           state.lastAddedFoodUid = null;
-        });
+        } catch (_) { }
       });
-    } else {
-      renderView();
-    }
-  });
-});
-
-document.getElementById('foodSearchInput')?.addEventListener('input', (e) => {
-  state.foodQuery = e.target.value;
-  const pos = e.target.selectionStart;
-  renderView();
-  const inp = document.getElementById('foodSearchInput');
-  if (inp) {
-    inp.focus();
-    inp.setSelectionRange(pos, pos);
-  }
-});
-
-['startFreestyleBtn', 'startFreestyleFromEmptyBtn'].forEach((id) => {
-  document.getElementById(id)?.addEventListener('click', () => {
-    state.tab = isCoachLike() ? 'routines' : 'library';
-    const roleRoutes = isCoachLike() ? ROUTES.coach : ROUTES.student;
-    history.replaceState(null, '', roleRoutes[state.tab] || '#/ejercicios');
-    renderAppShell();
-  });
-});
-
-document.querySelectorAll('#appView [data-open-onboarding]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    if (!window.ProfitOnboarding) return;
-    window.ProfitOnboarding.open(state.user, (res) => {
-      if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
-      renderView();
-    }, state.db.exercises, { mode: 'planner' });
-  });
-});
-
-document.querySelectorAll('[data-badges-filter]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.badgesFilter = btn.dataset.badgesFilter;
-    renderView();
-  });
-});
-
-document.querySelectorAll('[data-badges-cat]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.badgesCat = btn.dataset.badgesCat;
-    renderView();
-  });
-});
-
-document.querySelectorAll('[data-progress-sub]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const next = btn.dataset.progressSub || 'summary';
-    if ((state.progressSubTab || 'summary') === next) return;
-    const seg = document.getElementById('progressSeg');
-    if (seg) {
-      seg.dataset.pos = next === 'badges' ? '1' : '0';
-      seg.querySelectorAll('.ios-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
-    }
-    state.progressSubTab = next;
-    setTimeout(() => renderView(), 210);
-  });
-});
-
-document.querySelectorAll('#profileModal [data-open-onboarding]').forEach((btn) => {
-  if (btn.dataset.bound === '1') return;
-  btn.dataset.bound = '1';
-  btn.addEventListener('click', () => {
-    if (!window.ProfitOnboarding) return;
-    setTimeout(() => {
-      window.ProfitOnboarding.open(state.user, (res) => {
-        if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
-        renderView();
-      }, state.db.exercises, { mode: 'planner' });
-    }, 180);
-  });
-});
-
-document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const nextTab = btn.dataset.jumpTab;
-    if (!nextTab || state.tab === nextTab) return;
-    state.tab = nextTab;
-    const roleRoutes = isCoachLike() ? ROUTES.coach : ROUTES.student;
-    const targetHash = roleRoutes[nextTab] || (isCoachLike() ? '#/panel' : '#/mi-rutina');
-    history.replaceState(null, '', targetHash);
-    renderAppShell();
-  });
-});
-
-document.querySelectorAll('[data-water-delta]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const key = `profit_water_v1_${state.user.id}_${new Date().toISOString().slice(0, 10)}`;
-    const cur = Math.max(0, Number(localStorage.getItem(key) ?? 1000));
-    const next = Math.max(0, Math.min(6000, cur + Number(btn.dataset.waterDelta || 0)));
-    localStorage.setItem(key, String(next));
-    const statEl = document.getElementById('nutritionWaterStat');
-    if (statEl) {
-      const pct = Math.min(100, Math.round((next / 2500) * 100));
-      statEl.innerHTML = `${(next / 1000).toFixed(2).replace(/0$/, '')} <span class="text-muted-c" style="font-size:13px;font-family:var(--font-mono);">/ 2.5 L · ${pct}%</span>`;
-    }
-    syncMyNutritionToCoach();
-  });
-});
-
-document.getElementById('addProteinShakeBtn')?.addEventListener('click', () => {
-  const shake = { id: 'custom-protein-shake', name: 'Batido post-entreno', k: 130, p: 32, c: 3, f: 1.5, g: 100 };
-  const updated = window.GymMane.addFood(state.user.id, shake);
-  state.lastAddedFoodUid = updated[0]?.uid || null;
-  showToast('Batido registrado', '32g de proteína añadidos a tu diario');
-  syncMyNutritionToCoach();
-  renderView();
-  state.lastAddedFoodUid = null;
-});
-
-document.querySelectorAll('[data-add-food]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const food = (window.GYMMANE_DATA?.foods || []).find((f) => f.id === btn.dataset.addFood);
-    if (!food) return;
-    const updated = window.GymMane.addFood(state.user.id, food);
-    state.lastAddedFoodUid = updated[0]?.uid || null;
-    showToast('Alimento registrado', `${food.name} añadido a tu diario`);
-    syncMyNutritionToCoach();
-    renderView();
-    state.lastAddedFoodUid = null;
-  });
-});
-
-document.querySelectorAll('[data-del-food]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const uid = btn.dataset.delFood;
-    const row = btn.closest('.food-log-row');
-    if (row) {
-      row.classList.add('is-leaving');
-      setTimeout(() => {
-        window.GymMane.removeFood(state.user.id, uid);
-        syncMyNutritionToCoach();
-        renderView();
-      }, 220);
-    } else {
-      window.GymMane.removeFood(state.user.id, uid);
-      syncMyNutritionToCoach();
-      renderView();
-    }
-  });
-});
-
-document.querySelectorAll('[data-anatomy-tab]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const next = btn.dataset.anatomyTab === 'recovery' ? 'recovery' : 'map';
-    if (state.anatomyTab === next && state.tab === 'anatomy') return;
-    state.anatomyTab = next;
-    const seg = document.getElementById('anatomySeg');
-    if (seg) seg.dataset.pos = next === 'recovery' ? '1' : '0';
-    document.querySelectorAll('[data-anatomy-tab]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.anatomyTab === next);
     });
-    if (state.tab !== 'anatomy') {
-      navigateTo('anatomy');
-    } else {
-      renderView();
-    }
-  });
-});
 
-if (!window.__profit360Delegated) {
-  window.__profit360Delegated = true;
-  document.addEventListener('click', (ev) => {
-    const btn = ev.target && ev.target.closest ? ev.target.closest('[data-open-360]') : null;
-    if (!btn) return;
-    ev.preventDefault();
-    const sid = btn.getAttribute('data-open-360');
-    const tab = btn.getAttribute('data-s360-tab') || btn.getAttribute('data-360-tab') || 'resumen';
-    if (sid) openStudent360Modal(sid, tab);
-  });
-}
-if (!window.__profitScrollLockBound) {
-  window.__profitScrollLockBound = true;
-  let startY = 0;
-  document.addEventListener('touchstart', (e) => {
-    if (e.touches && e.touches[0]) startY = e.touches[0].clientY;
-  }, { passive: true });
-  document.addEventListener('touchmove', (e) => {
-    const hasOverlay = document.body.classList.contains('modal-open') || Boolean(document.querySelector('.ob-overlay, .bc-overlay'));
-    if (!hasOverlay) return;
-    const scroller = e.target && e.target.closest
-      ? e.target.closest('.modal-body, .ob-card, .bc-card, .lg-select-menu, .cf-suggest-list, .s360-tabs')
-      : null;
-    if (!scroller) {
-      if (e.cancelable) e.preventDefault();
-      return;
-    }
-    if (scroller.classList.contains('s360-tabs')) return;
-    const canScroll = scroller.scrollHeight > scroller.clientHeight + 1;
-    if (!canScroll) {
-      if (e.cancelable) e.preventDefault();
-      return;
-    }
-    const curY = e.touches && e.touches[0] ? e.touches[0].clientY : startY;
-    const goingUp = curY > startY;
-    const goingDown = curY < startY;
-    const atTop = scroller.scrollTop <= 0;
-    const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
-    if ((goingUp && atTop) || (goingDown && atBottom)) {
-      if (e.cancelable) e.preventDefault();
-    }
-  }, { passive: false });
-  document.addEventListener('show.bs.modal', () => {
-    document.documentElement.classList.add('profit-scroll-lock');
-  });
-  document.addEventListener('hidden.bs.modal', () => {
-    setTimeout(() => {
-      if (!document.querySelector('.modal.show, .ob-overlay, .bc-overlay')) {
-        document.documentElement.classList.remove('profit-scroll-lock');
+    const PERUVIAN_FOOD_DB = [
+      { n: 'Lomo saltado', por: '1 plato (arroz + papa)', k: 640, p: 36, c: 62, f: 24, t: 'carne res arroz papa' },
+      { n: 'Arroz con pollo', por: '1 plato', k: 560, p: 34, c: 68, f: 16, t: 'culantro presa verde' },
+      { n: 'Ají de gallina', por: '1 plato con arroz y papa', k: 590, p: 30, c: 58, f: 25, t: 'aji pollo crema' },
+      { n: 'Pollo a la brasa (1/4 pecho)', por: 'sin piel + ensalada', k: 430, p: 46, c: 12, f: 20, t: 'brasa pechuga pollo' },
+      { n: 'Pollo a la brasa (1/4 pierna + papas)', por: 'con papas fritas', k: 780, p: 38, c: 56, f: 42, t: 'brasa pierna fritas' },
+      { n: 'Arroz chaufa de pollo', por: '1 plato', k: 580, p: 28, c: 74, f: 18, t: 'chifa arroz sillao' },
+      { n: 'Arroz chaufa de carne', por: '1 plato', k: 620, p: 32, c: 72, f: 22, t: 'chifa res' },
+      { n: 'Arroz chaufa de mariscos', por: '1 plato', k: 540, p: 30, c: 68, f: 15, t: 'chifa pescado' },
+      { n: 'Tallarín verde con bistec', por: '1 plato', k: 680, p: 38, c: 70, f: 26, t: 'pasta albahaca espinaca' },
+      { n: 'Tallarín saltado de pollo', por: '1 plato', k: 520, p: 30, c: 64, f: 14, t: 'fideos chifa' },
+      { n: 'Tallarín saltado de carne', por: '1 plato', k: 560, p: 34, c: 62, f: 18, t: 'fideos res' },
+      { n: 'Seco de res con frejoles y arroz', por: '1 plato', k: 690, p: 38, c: 78, f: 22, t: 'guiso frijol menestra' },
+      { n: 'Seco de pollo con arroz', por: '1 plato', k: 540, p: 34, c: 64, f: 15, t: 'guiso culantro' },
+      { n: 'Ceviche clásico', por: '1 plato + camote + choclo', k: 340, p: 36, c: 32, f: 6, t: 'pescado limon' },
+      { n: 'Ceviche mixto', por: '1 plato', k: 390, p: 38, c: 34, f: 9, t: 'mariscos pescado' },
+      { n: 'Tiradito de pescado', por: '1 porción', k: 270, p: 32, c: 16, f: 7, t: 'pescado limon' },
+      { n: 'Sudado de pescado', por: '1 plato + yuca o arroz', k: 410, p: 36, c: 34, f: 12, t: 'pescado caldo' },
+      { n: 'Pescado a la plancha + ensalada', por: 'filete 200g', k: 290, p: 40, c: 10, f: 9, t: 'filete fit' },
+      { n: 'Jalea mixta', por: '1 porción', k: 650, p: 32, c: 54, f: 34, t: 'frito mariscos yuca' },
+      { n: 'Pollo a la plancha + papa', por: '1 plato', k: 420, p: 42, c: 38, f: 9, t: 'pechuga sancochada fit' },
+      { n: 'Pollo a la plancha + arroz', por: '1 plato', k: 460, p: 42, c: 48, f: 9, t: 'pechuga fit' },
+      { n: 'Arroz tapado', por: '1 plato', k: 570, p: 28, c: 64, f: 21, t: 'carne molida huevo' },
+      { n: 'Lentejas con arroz y huevo', por: '1 plato', k: 510, p: 24, c: 76, f: 11, t: 'menestra legumbre' },
+      { n: 'Frejoles con arroz y pollo', por: '1 plato', k: 580, p: 36, c: 76, f: 13, t: 'menestra frijol' },
+      { n: 'Garbanzos con pescado', por: '1 plato', k: 490, p: 34, c: 60, f: 11, t: 'menestra legumbre' },
+      { n: 'Quinua guisada con pollo', por: '1 plato', k: 440, p: 34, c: 46, f: 12, t: 'quinoa fit' },
+      { n: 'Causa rellena de pollo', por: '1 porción', k: 380, p: 20, c: 40, f: 15, t: 'papa amarilla palta' },
+      { n: 'Causa rellena de atún', por: '1 porción', k: 340, p: 22, c: 38, f: 11, t: 'papa atun' },
+      { n: 'Papa a la huancaína', por: '1 entrada', k: 320, p: 9, c: 34, f: 16, t: 'entrada aji queso' },
+      { n: 'Papa rellena', por: '1 unidad mediana', k: 410, p: 15, c: 44, f: 19, t: 'carne frito' },
+      { n: 'Anticuchos de corazón', por: '2 palitos + papa + choclo', k: 430, p: 36, c: 30, f: 18, t: 'parrilla res' },
+      { n: 'Caldo de gallina', por: '1 tazón + huevo + presa', k: 460, p: 32, c: 42, f: 16, t: 'sopa fideos' },
+      { n: 'Aguadito de pollo', por: '1 plato hondo', k: 380, p: 26, c: 44, f: 10, t: 'sopa arroz culantro' },
+      { n: 'Sopa criolla', por: '1 tazón', k: 420, p: 22, c: 40, f: 18, t: 'sopa carne leche' },
+      { n: 'Dieta de pollo', por: '1 plato hondo', k: 260, p: 26, c: 28, f: 4, t: 'sopa fit' },
+      { n: 'Tacu tacu con bistec', por: '1 plato', k: 720, p: 38, c: 76, f: 28, t: 'frejol arroz' },
+      { n: 'Rocoto relleno con pastel de papa', por: '1 porción', k: 560, p: 26, c: 42, f: 30, t: 'arequipa carne' },
+      { n: 'Olluco con charqui', por: '1 plato con arroz', k: 470, p: 28, c: 60, f: 12, t: 'guiso criollo' },
+      { n: 'Carapulcra con sopa seca', por: '1 plato', k: 740, p: 30, c: 88, f: 28, t: 'chincha papa seca' },
+      { n: '3 huevos revueltos', por: '1 porción', k: 220, p: 18, c: 2, f: 15, t: 'desayuno proteina' },
+      { n: 'Avena con plátano', por: '1 tazón', k: 310, p: 10, c: 56, f: 5, t: 'desayuno fruta' },
+      { n: 'Pan con palta', por: '1 pan francés + 1/2 palta', k: 260, p: 6, c: 29, f: 13, t: 'desayuno' },
+      { n: 'Pan con huevo', por: '1 pan francés', k: 245, p: 11, c: 29, f: 9, t: 'desayuno' },
+      { n: 'Pan con chicharrón', por: '1 sanguche + camote', k: 540, p: 24, c: 46, f: 29, t: 'desayuno cerdo' },
+      { n: 'Tamal criollo', por: '1 unidad', k: 390, p: 12, c: 42, f: 19, t: 'desayuno maiz' },
+      { n: 'Humita dulce', por: '1 unidad', k: 240, p: 5, c: 38, f: 8, t: 'desayuno choclo' },
+      { n: 'Quinua con manzana y leche', por: '1 vaso grande', k: 210, p: 7, c: 36, f: 4, t: 'desayuno bebida' },
+      { n: 'Atún con galletas soda', por: '1 lata + 1 paq', k: 280, p: 26, c: 24, f: 8, t: 'snack proteina' },
+      { n: 'Yogur griego con plátano', por: '1 vaso', k: 230, p: 18, c: 28, f: 4, t: 'snack desayuno' },
+      { n: 'Batido de proteína con plátano', por: '1 scoop + 1 plátano', k: 235, p: 26, c: 29, f: 2, t: 'whey post entreno' },
+      { n: 'Menú casero ejecutivo', por: 'sopa + segundo', k: 680, p: 32, c: 82, f: 22, t: 'almuerzo menu' }
+    ];
+    const normFoodTxt = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const searchPeruvianFoods = (q) => {
+      const nq = normFoodTxt(q);
+      if (!nq) return [];
+      const tokens = nq.split(/\s+/).filter(Boolean);
+      const scored = [];
+      for (const item of PERUVIAN_FOOD_DB) {
+        const hay = normFoodTxt(`${item.n} ${item.t} ${item.por}`);
+        if (!tokens.every((tok) => hay.includes(tok))) continue;
+        const nameNorm = normFoodTxt(item.n);
+        let score = 0;
+        if (nameNorm === nq) score += 100;
+        else if (nameNorm.startsWith(nq)) score += 60;
+        else if (nameNorm.includes(nq)) score += 35;
+        else score += 15;
+        scored.push({ item, score });
       }
-    }, 50);
-  });
-}
+      scored.sort((a, b) => b.score - a.score || a.item.n.length - b.item.n.length);
+      return scored.slice(0, 6).map((x) => x.item);
+    };
 
-document.querySelectorAll('[data-edit-nut-goal]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    openNutritionGoalModal(
-      btn.dataset.editNutGoal,
-      btn.dataset.nutName || 'Alumno',
-      btn.dataset.nutK || 2200,
-      btn.dataset.nutP || 140
-    );
-  });
-});
+    const cfForm = document.getElementById('customFoodForm');
+    if (cfForm) {
+      const cfName = document.getElementById('cfName');
+      const cfKcal = document.getElementById('cfKcal');
+      const cfProt = document.getElementById('cfProt');
+      const cfCarb = document.getElementById('cfCarb');
+      const cfSuggest = document.getElementById('cfSuggest');
+      const cfAutoHint = document.getElementById('cfAutoHint');
+      let cfMatches = [];
+      let cfActiveIdx = -1;
 
-document.querySelectorAll('[data-quick-food]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    try {
-      const food = JSON.parse(btn.dataset.quickFood);
-      const updated = window.GymMane.addFood(state.user.id, food);
-      state.lastAddedFoodUid = updated[0]?.uid || null;
-      showToast('Comida registrada', `${food.name} · ${food.k} kcal`);
-      syncMyNutritionToCoach();
-      checkAndCelebrateNewBadges(true);
-      renderView();
-      state.lastAddedFoodUid = null;
-    } catch (_) { }
-  });
-});
-
-const PERUVIAN_FOOD_DB = [
-  { n: 'Lomo saltado', por: '1 plato (arroz + papa)', k: 640, p: 36, c: 62, f: 24, t: 'carne res arroz papa' },
-  { n: 'Arroz con pollo', por: '1 plato', k: 560, p: 34, c: 68, f: 16, t: 'culantro presa verde' },
-  { n: 'Ají de gallina', por: '1 plato con arroz y papa', k: 590, p: 30, c: 58, f: 25, t: 'aji pollo crema' },
-  { n: 'Pollo a la brasa (1/4 pecho)', por: 'sin piel + ensalada', k: 430, p: 46, c: 12, f: 20, t: 'brasa pechuga pollo' },
-  { n: 'Pollo a la brasa (1/4 pierna + papas)', por: 'con papas fritas', k: 780, p: 38, c: 56, f: 42, t: 'brasa pierna fritas' },
-  { n: 'Arroz chaufa de pollo', por: '1 plato', k: 580, p: 28, c: 74, f: 18, t: 'chifa arroz sillao' },
-  { n: 'Arroz chaufa de carne', por: '1 plato', k: 620, p: 32, c: 72, f: 22, t: 'chifa res' },
-  { n: 'Arroz chaufa de mariscos', por: '1 plato', k: 540, p: 30, c: 68, f: 15, t: 'chifa pescado' },
-  { n: 'Tallarín verde con bistec', por: '1 plato', k: 680, p: 38, c: 70, f: 26, t: 'pasta albahaca espinaca' },
-  { n: 'Tallarín saltado de pollo', por: '1 plato', k: 520, p: 30, c: 64, f: 14, t: 'fideos chifa' },
-  { n: 'Tallarín saltado de carne', por: '1 plato', k: 560, p: 34, c: 62, f: 18, t: 'fideos res' },
-  { n: 'Seco de res con frejoles y arroz', por: '1 plato', k: 690, p: 38, c: 78, f: 22, t: 'guiso frijol menestra' },
-  { n: 'Seco de pollo con arroz', por: '1 plato', k: 540, p: 34, c: 64, f: 15, t: 'guiso culantro' },
-  { n: 'Ceviche clásico', por: '1 plato + camote + choclo', k: 340, p: 36, c: 32, f: 6, t: 'pescado limon' },
-  { n: 'Ceviche mixto', por: '1 plato', k: 390, p: 38, c: 34, f: 9, t: 'mariscos pescado' },
-  { n: 'Tiradito de pescado', por: '1 porción', k: 270, p: 32, c: 16, f: 7, t: 'pescado limon' },
-  { n: 'Sudado de pescado', por: '1 plato + yuca o arroz', k: 410, p: 36, c: 34, f: 12, t: 'pescado caldo' },
-  { n: 'Pescado a la plancha + ensalada', por: 'filete 200g', k: 290, p: 40, c: 10, f: 9, t: 'filete fit' },
-  { n: 'Jalea mixta', por: '1 porción', k: 650, p: 32, c: 54, f: 34, t: 'frito mariscos yuca' },
-  { n: 'Pollo a la plancha + papa', por: '1 plato', k: 420, p: 42, c: 38, f: 9, t: 'pechuga sancochada fit' },
-  { n: 'Pollo a la plancha + arroz', por: '1 plato', k: 460, p: 42, c: 48, f: 9, t: 'pechuga fit' },
-  { n: 'Arroz tapado', por: '1 plato', k: 570, p: 28, c: 64, f: 21, t: 'carne molida huevo' },
-  { n: 'Lentejas con arroz y huevo', por: '1 plato', k: 510, p: 24, c: 76, f: 11, t: 'menestra legumbre' },
-  { n: 'Frejoles con arroz y pollo', por: '1 plato', k: 580, p: 36, c: 76, f: 13, t: 'menestra frijol' },
-  { n: 'Garbanzos con pescado', por: '1 plato', k: 490, p: 34, c: 60, f: 11, t: 'menestra legumbre' },
-  { n: 'Quinua guisada con pollo', por: '1 plato', k: 440, p: 34, c: 46, f: 12, t: 'quinoa fit' },
-  { n: 'Causa rellena de pollo', por: '1 porción', k: 380, p: 20, c: 40, f: 15, t: 'papa amarilla palta' },
-  { n: 'Causa rellena de atún', por: '1 porción', k: 340, p: 22, c: 38, f: 11, t: 'papa atun' },
-  { n: 'Papa a la huancaína', por: '1 entrada', k: 320, p: 9, c: 34, f: 16, t: 'entrada aji queso' },
-  { n: 'Papa rellena', por: '1 unidad mediana', k: 410, p: 15, c: 44, f: 19, t: 'carne frito' },
-  { n: 'Anticuchos de corazón', por: '2 palitos + papa + choclo', k: 430, p: 36, c: 30, f: 18, t: 'parrilla res' },
-  { n: 'Caldo de gallina', por: '1 tazón + huevo + presa', k: 460, p: 32, c: 42, f: 16, t: 'sopa fideos' },
-  { n: 'Aguadito de pollo', por: '1 plato hondo', k: 380, p: 26, c: 44, f: 10, t: 'sopa arroz culantro' },
-  { n: 'Sopa criolla', por: '1 tazón', k: 420, p: 22, c: 40, f: 18, t: 'sopa carne leche' },
-  { n: 'Dieta de pollo', por: '1 plato hondo', k: 260, p: 26, c: 28, f: 4, t: 'sopa fit' },
-  { n: 'Tacu tacu con bistec', por: '1 plato', k: 720, p: 38, c: 76, f: 28, t: 'frejol arroz' },
-  { n: 'Rocoto relleno con pastel de papa', por: '1 porción', k: 560, p: 26, c: 42, f: 30, t: 'arequipa carne' },
-  { n: 'Olluco con charqui', por: '1 plato con arroz', k: 470, p: 28, c: 60, f: 12, t: 'guiso criollo' },
-  { n: 'Carapulcra con sopa seca', por: '1 plato', k: 740, p: 30, c: 88, f: 28, t: 'chincha papa seca' },
-  { n: '3 huevos revueltos', por: '1 porción', k: 220, p: 18, c: 2, f: 15, t: 'desayuno proteina' },
-  { n: 'Avena con plátano', por: '1 tazón', k: 310, p: 10, c: 56, f: 5, t: 'desayuno fruta' },
-  { n: 'Pan con palta', por: '1 pan francés + 1/2 palta', k: 260, p: 6, c: 29, f: 13, t: 'desayuno' },
-  { n: 'Pan con huevo', por: '1 pan francés', k: 245, p: 11, c: 29, f: 9, t: 'desayuno' },
-  { n: 'Pan con chicharrón', por: '1 sanguche + camote', k: 540, p: 24, c: 46, f: 29, t: 'desayuno cerdo' },
-  { n: 'Tamal criollo', por: '1 unidad', k: 390, p: 12, c: 42, f: 19, t: 'desayuno maiz' },
-  { n: 'Humita dulce', por: '1 unidad', k: 240, p: 5, c: 38, f: 8, t: 'desayuno choclo' },
-  { n: 'Quinua con manzana y leche', por: '1 vaso grande', k: 210, p: 7, c: 36, f: 4, t: 'desayuno bebida' },
-  { n: 'Atún con galletas soda', por: '1 lata + 1 paq', k: 280, p: 26, c: 24, f: 8, t: 'snack proteina' },
-  { n: 'Yogur griego con plátano', por: '1 vaso', k: 230, p: 18, c: 28, f: 4, t: 'snack desayuno' },
-  { n: 'Batido de proteína con plátano', por: '1 scoop + 1 plátano', k: 235, p: 26, c: 29, f: 2, t: 'whey post entreno' },
-  { n: 'Menú casero ejecutivo', por: 'sopa + segundo', k: 680, p: 32, c: 82, f: 22, t: 'almuerzo menu' }
-];
-const normFoodTxt = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-const searchPeruvianFoods = (q) => {
-  const nq = normFoodTxt(q);
-  if (!nq) return [];
-  const tokens = nq.split(/\s+/).filter(Boolean);
-  const scored = [];
-  for (const item of PERUVIAN_FOOD_DB) {
-    const hay = normFoodTxt(`${item.n} ${item.t} ${item.por}`);
-    if (!tokens.every((tok) => hay.includes(tok))) continue;
-    const nameNorm = normFoodTxt(item.n);
-    let score = 0;
-    if (nameNorm === nq) score += 100;
-    else if (nameNorm.startsWith(nq)) score += 60;
-    else if (nameNorm.includes(nq)) score += 35;
-    else score += 15;
-    scored.push({ item, score });
-  }
-  scored.sort((a, b) => b.score - a.score || a.item.n.length - b.item.n.length);
-  return scored.slice(0, 6).map((x) => x.item);
-};
-
-const cfForm = document.getElementById('customFoodForm');
-if (cfForm) {
-  const cfName = document.getElementById('cfName');
-  const cfKcal = document.getElementById('cfKcal');
-  const cfProt = document.getElementById('cfProt');
-  const cfCarb = document.getElementById('cfCarb');
-  const cfSuggest = document.getElementById('cfSuggest');
-  const cfAutoHint = document.getElementById('cfAutoHint');
-  let cfMatches = [];
-  let cfActiveIdx = -1;
-
-  const closeCfSuggest = () => {
-    if (cfSuggest) cfSuggest.classList.add('d-none');
-    cfActiveIdx = -1;
-  };
-  const flashField = (el) => {
-    if (!el) return;
-    el.classList.remove('cf-field-autofilled');
-    void el.offsetWidth;
-    el.classList.add('cf-field-autofilled');
-  };
-  const applyCfSuggestion = (item) => {
-    if (!item) return;
-    if (cfName) cfName.value = item.n;
-    if (cfKcal) { cfKcal.value = item.k; flashField(cfKcal); }
-    if (cfProt) { cfProt.value = item.p; flashField(cfProt); }
-    if (cfCarb) { cfCarb.value = item.c; flashField(cfCarb); }
-    cfForm.dataset.fat = String(item.f || 0);
-    if (cfAutoHint) cfAutoHint.style.display = 'inline';
-    closeCfSuggest();
-  };
-  const renderCfSuggest = (items) => {
-    if (!cfSuggest) return;
-    if (!items.length) { closeCfSuggest(); return; }
-    cfSuggest.innerHTML = items.map((it, i) => `
+      const closeCfSuggest = () => {
+        if (cfSuggest) cfSuggest.classList.add('d-none');
+        cfActiveIdx = -1;
+      };
+      const flashField = (el) => {
+        if (!el) return;
+        el.classList.remove('cf-field-autofilled');
+        void el.offsetWidth;
+        el.classList.add('cf-field-autofilled');
+      };
+      const applyCfSuggestion = (item) => {
+        if (!item) return;
+        if (cfName) cfName.value = item.n;
+        if (cfKcal) { cfKcal.value = item.k; flashField(cfKcal); }
+        if (cfProt) { cfProt.value = item.p; flashField(cfProt); }
+        if (cfCarb) { cfCarb.value = item.c; flashField(cfCarb); }
+        cfForm.dataset.fat = String(item.f || 0);
+        if (cfAutoHint) cfAutoHint.style.display = 'inline';
+        closeCfSuggest();
+      };
+      const renderCfSuggest = (items) => {
+        if (!cfSuggest) return;
+        if (!items.length) { closeCfSuggest(); return; }
+        cfSuggest.innerHTML = items.map((it, i) => `
           <button type="button" class="cf-suggest-item ${i === cfActiveIdx ? 'is-active' : ''}" data-cf-idx="${i}" role="option">
             <span class="min-w-0">
               <span class="cf-suggest-name d-block text-truncate">${escapeHtml(it.n)}</span>
@@ -6440,731 +6457,731 @@ if (cfForm) {
               <span class="cf-suggest-macros font-mono-num d-block">P ${it.p}g · C ${it.c}g · G ${it.f}g</span>
             </span>
           </button>`).join('');
-    cfSuggest.classList.remove('d-none');
-    cfSuggest.querySelectorAll('[data-cf-idx]').forEach((b) => {
-      b.addEventListener('mousedown', (ev) => {
-        ev.preventDefault();
-        applyCfSuggestion(cfMatches[Number(b.dataset.cfIdx)]);
-      });
-    });
-  };
-
-  cfName?.addEventListener('input', () => {
-    if (cfAutoHint) cfAutoHint.style.display = 'none';
-    cfForm.dataset.fat = '0';
-    const q = cfName.value.trim();
-    if (q.length < 2) { closeCfSuggest(); return; }
-    cfMatches = searchPeruvianFoods(q);
-    cfActiveIdx = cfMatches.length ? 0 : -1;
-    renderCfSuggest(cfMatches);
-  });
-  cfName?.addEventListener('keydown', (e) => {
-    if (!cfSuggest || cfSuggest.classList.contains('d-none') || !cfMatches.length) return;
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      cfActiveIdx = (cfActiveIdx + 1) % cfMatches.length;
-      renderCfSuggest(cfMatches);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      cfActiveIdx = (cfActiveIdx - 1 + cfMatches.length) % cfMatches.length;
-      renderCfSuggest(cfMatches);
-    } else if (e.key === 'Enter' && cfActiveIdx >= 0 && !cfKcal?.value) {
-      e.preventDefault();
-      applyCfSuggestion(cfMatches[cfActiveIdx]);
-    } else if (e.key === 'Escape') {
-      closeCfSuggest();
-    }
-  });
-  cfName?.addEventListener('blur', () => { setTimeout(closeCfSuggest, 140); });
-
-  cfForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = String(cfName?.value || '').trim();
-    if (!name) return;
-    let k = Math.max(0, Number(cfKcal?.value || 0));
-    let p = Math.max(0, Number(cfProt?.value || 0));
-    let c = Math.max(0, Number(cfCarb?.value || 0));
-    let f = Math.max(0, Number(cfForm.dataset.fat || 0));
-    if (k === 0) {
-      const best = searchPeruvianFoods(name)[0];
-      if (best) { k = best.k; p = best.p; c = best.c; f = best.f || 0; }
-    }
-    const food = { id: `custom-${Date.now()}`, name, k, p, c, f, cat: 'custom' };
-    const updated = window.GymMane.addFood(state.user.id, food);
-    state.lastAddedFoodUid = updated[0]?.uid || null;
-    showToast('Comida agregada', `${name} · ${k} kcal`);
-    syncMyNutritionToCoach();
-    checkAndCelebrateNewBadges(true);
-    renderView();
-    state.lastAddedFoodUid = null;
-  });
-}
-
-document.querySelectorAll('[data-rec-timer]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const sec = parseInt(btn.dataset.recTimer, 10);
-    const title = btn.dataset.recTitle;
-    startRecoverySession(title, sec);
-  });
-});
-
-document.getElementById('recPauseBtn')?.addEventListener('click', () => {
-  activeRecovery.paused = !activeRecovery.paused;
-  updateActiveRecoveryDom();
-});
-
-document.getElementById('recCompleteNowBtn')?.addEventListener('click', () => {
-  completeActiveRecovery();
-});
-
-document.getElementById('recCancelBtn')?.addEventListener('click', () => {
-  stopRecoveryTimer();
-  showToast('Sesión cancelada', 'Puedes iniciar otro protocolo cuando gustes');
-  renderView();
-});
-
-// openGym Tools events
-document.getElementById('plateRangeInput')?.addEventListener('input', (e) => {
-  state.plateTarget = parseFloat(e.target.value) || 20;
-  const lbl = document.getElementById('plateTotalLabel');
-  const mount = document.getElementById('barbellMount');
-  if (lbl) lbl.textContent = `${state.plateTarget} kg`;
-  if (mount) mount.innerHTML = window.OpenGymTools.renderBarbellVisual(state.plateTarget);
-});
-
-const update1RM = () => {
-  state.rmWeight = parseFloat(document.getElementById('rmWeightInput')?.value || '60');
-  state.rmReps = parseInt(document.getElementById('rmRepsInput')?.value || '8', 10);
-  const val = window.OpenGymTools.calc1RM(state.rmWeight, state.rmReps);
-  const res = document.getElementById('oneRmResult');
-  const tbl = document.getElementById('oneRmTableMount');
-  if (res) res.textContent = `${val} kg 1RM`;
-  if (tbl) tbl.innerHTML = window.OpenGymTools.render1RMTable(val);
-};
-document.getElementById('rmWeightInput')?.addEventListener('input', update1RM);
-document.getElementById('rmRepsInput')?.addEventListener('input', update1RM);
-
-document.getElementById('bwLogForm')?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const val = parseFloat(document.getElementById('bwInput')?.value || '0');
-  if (!val) return;
-  const list = window.OpenGymTools.loadBodyWeight(state.user.id);
-  list.push({ date: new Date().toISOString().slice(0, 10), kg: Math.round(val * 10) / 10 });
-  window.OpenGymTools.saveBodyWeight(state.user.id, list);
-  showToast('Peso registrado', `${val} kg guardados en tu historial`);
-  renderView();
-});
-
-// My-Workouts events: Attendance, Body Measurements & Cardio tracker
-document.getElementById('mwAttendanceBtn')?.addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
-  if (btn?.disabled) return;
-  if (btn) btn.disabled = true;
-  const res = window.MyWorkouts.toggleAttendance(state.user.id);
-  if (res.alreadyChecked) {
-    showToast('Asistencia ya registrada', 'Solo puedes marcar asistencia una vez al día');
-    renderView();
-    return;
-  }
-  try {
-    if (window.ProfitAPI?.checkInAttendance) {
-      const out = await window.ProfitAPI.checkInAttendance();
-      if (out && typeof out.streak_days === 'number') {
-        state.user.streak_days = out.streak_days;
-      }
-      if (out && out.already_checked) {
-        showToast('Asistencia ya registrada', 'Tu asistencia de hoy ya está guardada');
-      } else {
-        window.MyWorkouts.burst();
-        showToast('Asistencia registrada', 'Tu entrenador fue notificado. ¡Buen entrenamiento!', 'positive');
-      }
-    } else {
-      window.MyWorkouts.burst();
-      showToast('Asistencia registrada', 'Buen trabajo hoy', 'positive');
-    }
-  } catch (err) {
-    showToast('Asistencia guardada localmente', err.message || 'Se sincronizará luego');
-  }
-  renderView();
-});
-
-document.querySelectorAll('[data-meas-key]').forEach((inp) => {
-  inp.addEventListener('change', () => {
-    window.MyWorkouts.saveMeasurement(state.user.id, inp.dataset.measKey, inp.value);
-    showToast('Medida guardada', `${inp.value} cm actualizados`);
-  });
-});
-
-document.querySelectorAll('[data-cardio-mode]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const mode = btn.dataset.cardioMode;
-    state.cardioMode = mode;
-    const seg = document.getElementById('cardioSeg');
-    if (seg) seg.dataset.pos = mode === 'Cinta' ? '1' : '0';
-    document.querySelectorAll('[data-cardio-mode]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.cardioMode === mode);
-    });
-  });
-});
-
-document.getElementById('cardioToggleBtn')?.addEventListener('click', () => {
-  toggleCardioRunning();
-  renderView();
-});
-
-document.getElementById('cardioResetBtn')?.addEventListener('click', () => {
-  if (state.cardioRaf) {
-    cancelAnimationFrame(state.cardioRaf);
-    state.cardioRaf = null;
-  }
-  state.cardioRunning = false;
-  state.cardioStartEpoch = null;
-  state.cardioAccumulatedMs = 0;
-  saveCardioState();
-  syncMiniCardioPill();
-  renderView();
-});
-
-document.getElementById('cardioSaveBtn')?.addEventListener('click', () => {
-  const dist = parseFloat(document.getElementById('cardioDistInput')?.value || '3');
-  const totalMs = getCardioElapsedMs();
-  if (state.cardioRaf) {
-    cancelAnimationFrame(state.cardioRaf);
-    state.cardioRaf = null;
-  }
-  state.cardioRunning = false;
-  state.cardioStartEpoch = null;
-  state.cardioAccumulatedMs = 0;
-  saveCardioState();
-  const dur = Math.max(1, Math.round(totalMs / 1000) || 900);
-  window.MyWorkouts.addRun(state.user.id, {
-    distance_km: dist,
-    duration_sec: dur,
-    mode: state.cardioMode || 'Exterior',
-    kcal: Math.round(dist * 65)
-  });
-  syncMiniCardioPill();
-  window.MyWorkouts.burst();
-  showToast('Sesión guardada', `${dist.toFixed(1)} km registrados`);
-  checkAndCelebrateNewBadges(true);
-  renderView();
-});
-
-document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({ user: state.user, assignments: state.db.assignments, routines: state.db.routines }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `profit-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast('Respaldo descargado', 'Archivo JSON generado correctamente');
-});
-
-document.getElementById('shuffleFreePlanBtn')?.addEventListener('click', () => {
-  state.freePlanRoll = (state.freePlanRoll || 0) + 1;
-  renderView();
-});
-
-document.getElementById('finishWorkoutBtn')?.addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
-  const asgId = btn.dataset.asg;
-  const asg = state.db.assignments.find((a) => a.id === asgId);
-  if (!asg) {
-    showToast('Error', 'No se encontró la rutina asignada', true);
-    return;
-  }
-  const routine =
-    state.db.routines.find((r) => r.id === asg.routine_id) ||
-    { id: asg.routine_id, title: asg.routine_title || 'Rutina', duration_min: 45, exercises: [] };
-  const draft = state.workoutDraft[asgId] || {};
-  const exIds = Array.isArray(routine.exercises) ? routine.exercises : [];
-  const logs = exIds.map((exId) => {
-    const ex = state.db.exercises.find((item) => item.id === exId);
-    const d = draft[exId] || { done: true, weight: 20 };
-    return {
-      exercise_id: exId,
-      exercise_name: ex ? ex.name : exId,
-      sets_done: d.done ? (ex ? ex.sets : 3) : 0,
-      sets_total: ex ? ex.sets : 3,
-      weight_kg: Number(d.weight) || 0,
-      completed: Boolean(d.done)
-    };
-  });
-  const totalVolume = logs.reduce((acc, l) => acc + (Number(l.sets_done) || 0) * (Number(l.weight_kg) || 0) * 10, 0);
-  const rpe = parseInt(document.getElementById('finishRpe')?.value || '8', 10);
-  const note = document.getElementById('finishNote')?.value?.trim() || '';
-
-  btn.disabled = true;
-  const prevHtml = btn.innerHTML;
-  btn.textContent = 'Enviando al Coach...';
-
-  try {
-    await window.ProfitAPI.completeWorkout({
-      assignment_id: asgId,
-      routine_title: routine.title || asg.routine_title || 'Rutina',
-      duration_min: Number(routine.duration_min) || 45,
-      total_volume_kg: Math.round(totalVolume),
-      perceived_effort: Math.min(10, Math.max(1, rpe)),
-      student_note: note,
-      logs
-    });
-    asg.status = 'completed';
-    await loadSessionData();
-    window.MyWorkouts?.burst?.();
-    showToast('Rutina finalizada', 'El Coach ha recibido la notificación');
-    renderAppShell();
-    checkAndCelebrateNewBadges(true);
-  } catch (err) {
-    btn.disabled = false;
-    btn.innerHTML = prevHtml;
-    showToast('Error', err?.message || 'No se pudo enviar al Coach', true);
-  }
-});
-  }
-
-async function init() {
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  window.scrollTo(0, 0);
-  loadCardioState();
-  const savedTheme = localStorage.getItem(THEME_KEY);
-  applyTheme(savedTheme || getSystemTheme(), Boolean(savedTheme));
-
-  // Dismiss cinematic opening splash screen smoothly (~1.55s, 100% GPU composited)
-  const splashEl = document.getElementById('profitSplash');
-  if (splashEl) {
-    window.__profitSplashActive = true;
-    document.documentElement.classList.add('is-splash-active');
-    let dismissed = false;
-    const dismissSplash = () => {
-      if (dismissed) return;
-      dismissed = true;
-      document.documentElement.classList.remove('is-splash-active');
-      splashEl.classList.add('is-exiting');
-      setTimeout(() => {
-        window.__profitSplashActive = false;
-        splashEl.remove();
-      }, 380);
-    };
-    splashEl.addEventListener('click', dismissSplash);
-    setTimeout(dismissSplash, 2250);
-  }
-  if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
-      if (!localStorage.getItem(THEME_KEY)) {
-        applyTheme(e.matches ? 'light' : 'dark', false);
-        document.querySelectorAll('.ios-switch[data-toggle-theme]').forEach((sw) => {
-          sw.classList.toggle('on', !e.matches);
+        cfSuggest.classList.remove('d-none');
+        cfSuggest.querySelectorAll('[data-cf-idx]').forEach((b) => {
+          b.addEventListener('mousedown', (ev) => {
+            ev.preventDefault();
+            applyCfSuggestion(cfMatches[Number(b.dataset.cfIdx)]);
+          });
         });
-      }
-    });
-  }
+      };
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state.cardioRunning) {
-      pushCardioNotification();
-    } else if (!document.hidden && state.cardioRunning) {
-      ensureCardioLoop();
-      syncMiniCardioPill();
-    }
-  });
-  const modalOpts = { backdrop: 'static', keyboard: false };
-  assignModal = new bootstrap.Modal('#assignModal', modalOpts);
-  clientModal = new bootstrap.Modal('#clientModal', modalOpts);
-  exerciseModal = new bootstrap.Modal('#exerciseModal', modalOpts);
-  document.getElementById('exerciseModal')?.addEventListener('hidden.bs.modal', () => {
-    window.Profit3D?.unmount();
-    state.exModalMediaMode = null;
-  });
-  profileModal = new bootstrap.Modal('#profileModal', modalOpts);
-  subscriptionModal = new bootstrap.Modal('#subscriptionModal', modalOpts);
-  accessModal = new bootstrap.Modal('#accessModal', modalOpts);
-  coachStudentsModal = new bootstrap.Modal('#coachStudentsModal', modalOpts);
-
-  // Guardar alumnos asignados a un entrenador o asistente
-  document.getElementById('coachStudentsForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const coachId = document.getElementById('coachStudentsCoachId')?.value;
-    if (!coachId) return;
-    const checkedIds = new Set(
-      Array.from(document.querySelectorAll('#coachStudentsList input[name="coachStudentChk"]:checked')).map((el) => el.value)
-    );
-    const stList = students();
-    const updates = [];
-    stList.forEach((s) => {
-      const wasMine = s.coach_id === coachId;
-      const shouldBeMine = checkedIds.has(s.id);
-      if (!wasMine && shouldBeMine) {
-        updates.push({ id: s.id, nextCoach: coachId });
-      } else if (wasMine && !shouldBeMine) {
-        // Si se desmarca de un asistente, regresa por defecto al admin Humberto Salinas
-        if (coachId !== 'u-hsalinas') {
-          updates.push({ id: s.id, nextCoach: 'u-hsalinas' });
+      cfName?.addEventListener('input', () => {
+        if (cfAutoHint) cfAutoHint.style.display = 'none';
+        cfForm.dataset.fat = '0';
+        const q = cfName.value.trim();
+        if (q.length < 2) { closeCfSuggest(); return; }
+        cfMatches = searchPeruvianFoods(q);
+        cfActiveIdx = cfMatches.length ? 0 : -1;
+        renderCfSuggest(cfMatches);
+      });
+      cfName?.addEventListener('keydown', (e) => {
+        if (!cfSuggest || cfSuggest.classList.contains('d-none') || !cfMatches.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          cfActiveIdx = (cfActiveIdx + 1) % cfMatches.length;
+          renderCfSuggest(cfMatches);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          cfActiveIdx = (cfActiveIdx - 1 + cfMatches.length) % cfMatches.length;
+          renderCfSuggest(cfMatches);
+        } else if (e.key === 'Enter' && cfActiveIdx >= 0 && !cfKcal?.value) {
+          e.preventDefault();
+          applyCfSuggestion(cfMatches[cfActiveIdx]);
+        } else if (e.key === 'Escape') {
+          closeCfSuggest();
         }
-      }
-    });
-    try {
-      for (const u of updates) {
-        const updated = await window.ProfitAPI.updateUserAccess(u.id, { role: 'student', coach_id: u.nextCoach });
-        const idx = state.db.users.findIndex((x) => x.id === u.id);
-        if (idx >= 0) state.db.users[idx] = { ...state.db.users[idx], ...updated };
-      }
-      coachStudentsModal?.hide();
-      showToast('Asignación guardada', `${checkedIds.size} ${checkedIds.size === 1 ? 'alumno asignado' : 'alumnos asignados'}`);
-      renderView();
-    } catch (err) {
-      showToast('Error', err.message, true);
-    }
-  });
+      });
+      cfName?.addEventListener('blur', () => { setTimeout(closeCfSuggest, 140); });
 
-  // Eventos del modal de privilegios y entrenador (exclusivo Administrador: Humberto Salinas)
-  document.getElementById('accessForm')?.addEventListener('change', (e) => {
-    if (e.target?.id === 'accessRoleSelect') {
-      const wrap = document.getElementById('accessCoachWrap');
-      if (wrap) wrap.style.display = e.target.value === 'assistant' ? 'none' : '';
-    }
-  });
-  document.getElementById('accessForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const userId = document.getElementById('accessUserId')?.value;
-    const role = document.getElementById('accessRoleSelect')?.value || 'student';
-    const coachId = document.getElementById('accessCoachSelect')?.value || 'u-hsalinas';
-    try {
-      const updated = await window.ProfitAPI.updateUserAccess(userId, { role, coach_id: coachId });
-      const idx = state.db.users.findIndex((u) => u.id === userId);
-      if (idx >= 0) state.db.users[idx] = { ...state.db.users[idx], ...updated };
-      accessModal?.hide();
-      showToast('Privilegios actualizados', `${updated.name} · ${updated.role === 'assistant' ? 'Entrenador asistente' : 'Alumno'}`);
-      renderView();
-    } catch (err) {
-      showToast('Error', err.message, true);
-    }
-  });
-
-  // Eventos del modal de suscripciones / matrículas (delegación única para widgets Liquid Glass)
-  const syncSubEndDate = () => {
-    const planVal = document.getElementById('subPlanSelect')?.value || 'Mensual|30';
-    const days = Number(planVal.split('|')[1]) || 0;
-    const startVal = document.getElementById('subStartDate')?.value;
-    if (days > 0 && startVal && window.ProfitUI) {
-      window.ProfitUI.renderDatePicker(document.getElementById('subEndDateMount'), {
-        id: 'subEndDate',
-        value: addDaysToIso(startVal, days)
+      cfForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = String(cfName?.value || '').trim();
+        if (!name) return;
+        let k = Math.max(0, Number(cfKcal?.value || 0));
+        let p = Math.max(0, Number(cfProt?.value || 0));
+        let c = Math.max(0, Number(cfCarb?.value || 0));
+        let f = Math.max(0, Number(cfForm.dataset.fat || 0));
+        if (k === 0) {
+          const best = searchPeruvianFoods(name)[0];
+          if (best) { k = best.k; p = best.p; c = best.c; f = best.f || 0; }
+        }
+        const food = { id: `custom-${Date.now()}`, name, k, p, c, f, cat: 'custom' };
+        const updated = window.GymMane.addFood(state.user.id, food);
+        state.lastAddedFoodUid = updated[0]?.uid || null;
+        showToast('Comida agregada', `${name} · ${k} kcal`);
+        syncMyNutritionToCoach();
+        checkAndCelebrateNewBadges(true);
+        renderView();
+        state.lastAddedFoodUid = null;
       });
     }
-  };
-  document.getElementById('subscriptionForm')?.addEventListener('change', (e) => {
-    const id = e.target?.id;
-    if (id === 'subStudentSelect') {
-      populateSubModalFields(e.target.value);
-    } else if (id === 'subPlanSelect' || id === 'subStartDate') {
-      syncSubEndDate();
-    }
-  });
-  document.getElementById('subDeleteBtn')?.addEventListener('click', () => {
-    const sid = document.getElementById('subStudentSelect')?.value;
-    if (!sid) return;
-    openConfirmModal({
-      title: 'Quitar matrícula',
-      message: '¿Quitar la matrícula registrada de este alumno?',
-      confirmText: 'Quitar',
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await window.ProfitAPI.deleteSubscription(sid);
-          state.db.subscriptions = (state.db.subscriptions || []).filter((s) => s.student_id !== sid);
-          subscriptionModal?.hide();
-          showToast('Matrícula eliminada', 'Se quitó el registro de suscripción');
-          renderView();
-        } catch (err) {
-          showToast('Error', err.message, true);
-        }
-      }
-    });
-  });
-  document.getElementById('subscriptionForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const studentId = document.getElementById('subStudentSelect')?.value;
-    const planVal = document.getElementById('subPlanSelect')?.value || 'Mensual|30';
-    const [planName, daysStr] = planVal.split('|');
-    const startDate = document.getElementById('subStartDate')?.value;
-    const endDate = document.getElementById('subEndDate')?.value;
-    const paidDate = document.getElementById('subPaidDate')?.value;
-    const amount = Number(document.getElementById('subAmount')?.value || 0);
-    const notes = document.getElementById('subNotes')?.value || '';
-    const computedDays = Math.max(1, Math.round((new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`)) / 86400000) || Number(daysStr) || 30);
-    try {
-      const saved = await window.ProfitAPI.saveSubscription({
-        student_id: studentId,
-        plan_name: planName,
-        duration_days: Number(daysStr) > 0 ? Number(daysStr) : computedDays,
-        amount,
-        paid_date: paidDate,
-        start_date: startDate,
-        end_date: endDate,
-        notes
-      });
-      const idx = (state.db.subscriptions || []).findIndex((s) => s.student_id === studentId);
-      if (idx >= 0) state.db.subscriptions[idx] = saved;
-      else state.db.subscriptions.push(saved);
-      subscriptionModal?.hide();
-      showToast('Matrícula guardada', `Vence el ${formatShortDateOnly(saved.end_date)} · Avisos automáticos 10d y 3d activos`);
-      renderView();
-    } catch (err) {
-      showToast('Error', err.message, true);
-    }
-  });
 
-  document.getElementById('editPhotoInput')?.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      pendingPhotoDataUrl = String(reader.result || '');
-      document.getElementById('editPhotoPreview').src = pendingPhotoDataUrl;
+    document.querySelectorAll('[data-rec-timer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sec = parseInt(btn.dataset.recTimer, 10);
+        const title = btn.dataset.recTitle;
+        startRecoverySession(title, sec);
+      });
+    });
+
+    document.getElementById('recPauseBtn')?.addEventListener('click', () => {
+      activeRecovery.paused = !activeRecovery.paused;
+      updateActiveRecoveryDom();
+    });
+
+    document.getElementById('recCompleteNowBtn')?.addEventListener('click', () => {
+      completeActiveRecovery();
+    });
+
+    document.getElementById('recCancelBtn')?.addEventListener('click', () => {
+      stopRecoveryTimer();
+      showToast('Sesión cancelada', 'Puedes iniciar otro protocolo cuando gustes');
+      renderView();
+    });
+
+    // openGym Tools events
+    document.getElementById('plateRangeInput')?.addEventListener('input', (e) => {
+      state.plateTarget = parseFloat(e.target.value) || 20;
+      const lbl = document.getElementById('plateTotalLabel');
+      const mount = document.getElementById('barbellMount');
+      if (lbl) lbl.textContent = `${state.plateTarget} kg`;
+      if (mount) mount.innerHTML = window.OpenGymTools.renderBarbellVisual(state.plateTarget);
+    });
+
+    const update1RM = () => {
+      state.rmWeight = parseFloat(document.getElementById('rmWeightInput')?.value || '60');
+      state.rmReps = parseInt(document.getElementById('rmRepsInput')?.value || '8', 10);
+      const val = window.OpenGymTools.calc1RM(state.rmWeight, state.rmReps);
+      const res = document.getElementById('oneRmResult');
+      const tbl = document.getElementById('oneRmTableMount');
+      if (res) res.textContent = `${val} kg 1RM`;
+      if (tbl) tbl.innerHTML = window.OpenGymTools.render1RMTable(val);
     };
-    reader.readAsDataURL(file);
-  });
+    document.getElementById('rmWeightInput')?.addEventListener('input', update1RM);
+    document.getElementById('rmRepsInput')?.addEventListener('input', update1RM);
 
-  const pwGenBtn = document.getElementById('pwGenBtn');
-  if (pwGenBtn && pwGenBtn.dataset.bound !== '1') {
-    pwGenBtn.dataset.bound = '1';
-    pwGenBtn.addEventListener('click', () => {
-      const newEl = document.getElementById('pwNew');
-      if (!newEl) return;
-      const arr = new Uint16Array(1);
-      window.crypto.getRandomValues(arr);
-      const num = String(1000 + (arr[0] % 9000));
-      newEl.value = `Profit${num}`;
-      newEl.type = 'text';
-      newEl.focus();
-      newEl.select();
+    document.getElementById('bwLogForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('bwInput')?.value || '0');
+      if (!val) return;
+      const list = window.OpenGymTools.loadBodyWeight(state.user.id);
+      list.push({ date: new Date().toISOString().slice(0, 10), kg: Math.round(val * 10) / 10 });
+      window.OpenGymTools.saveBodyWeight(state.user.id, list);
+      showToast('Peso registrado', `${val} kg guardados en tu historial`);
+      renderView();
     });
-  }
 
-  const pwBtn = document.getElementById('changePasswordBtn');
-  if (pwBtn && pwBtn.dataset.bound !== '1') {
-    pwBtn.dataset.bound = '1';
-    pwBtn.addEventListener('click', async () => {
-      const curEl = document.getElementById('pwCurrent');
-      const newEl = document.getElementById('pwNew');
-      const msgEl = document.getElementById('pwFeedback');
-      if (!newEl || !msgEl) return;
-      const newPw = String(newEl.value || '');
-      const adminTargetId = pwBtn.dataset.adminTargetId || '';
-      msgEl.classList.remove('d-none');
-      if (adminTargetId) {
-        if (newPw.length < 4 || newPw.length > 128) {
-          msgEl.style.color = 'var(--danger)';
-          msgEl.textContent = 'La contraseña debe tener entre 4 y 128 caracteres.';
-          return;
-        }
-      } else if (newPw.length < 8 || !/[a-zA-Z]/.test(newPw) || !/[0-9]/.test(newPw)) {
-        msgEl.style.color = 'var(--danger)';
-        msgEl.textContent = 'Usa mínimo 8 caracteres con al menos una letra y un número.';
+    // My-Workouts events: Attendance, Body Measurements & Cardio tracker
+    document.getElementById('mwAttendanceBtn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      if (btn?.disabled) return;
+      if (btn) btn.disabled = true;
+      const res = window.MyWorkouts.toggleAttendance(state.user.id);
+      if (res.alreadyChecked) {
+        showToast('Asistencia ya registrada', 'Solo puedes marcar asistencia una vez al día');
+        renderView();
         return;
       }
       try {
-        if (adminTargetId) {
-          await window.ProfitAPI.adminResetPassword(adminTargetId, newPw);
-          const tName = pwBtn.dataset.adminTargetName || 'usuario';
-          const tUser = pwBtn.dataset.adminTargetUser || '';
-          const tPhone = normalizePeruPhoneDigits(pwBtn.dataset.adminTargetPhone || '');
-          const waText = `Hola ${tName}, tu nueva contraseña de PROFIT es: ${newPw}${tUser ? ` (usuario: ${tUser})` : ''}`;
-          const waHref = tPhone.length >= 9 ? waUrl(tPhone, waText) : '';
-          msgEl.style.color = 'var(--positive)';
-          msgEl.innerHTML = waHref
-            ? `Clave restablecida. <a href="${waHref}" target="_blank" rel="noopener" style="color:var(--positive);text-decoration:underline;">Enviar por WhatsApp</a>`
-            : `Clave restablecida: <strong>${escapeHtml(newPw)}</strong>`;
-          showToast('Contraseña restablecida', `Ya puede ingresar con su nueva clave`, 'positive');
+        if (window.ProfitAPI?.checkInAttendance) {
+          const out = await window.ProfitAPI.checkInAttendance();
+          if (out && typeof out.streak_days === 'number') {
+            state.user.streak_days = out.streak_days;
+          }
+          if (out && out.already_checked) {
+            showToast('Asistencia ya registrada', 'Tu asistencia de hoy ya está guardada');
+          } else {
+            window.MyWorkouts.burst();
+            showToast('Asistencia registrada', 'Tu entrenador fue notificado. ¡Buen entrenamiento!', 'positive');
+          }
         } else {
-          await window.ProfitAPI.changePassword(curEl?.value || '', newPw);
-          state.user.must_change_password = false;
-          if (curEl) curEl.value = '';
-          newEl.value = '';
-          msgEl.style.color = 'var(--positive)';
-          msgEl.textContent = 'Contraseña actualizada con seguridad.';
-          showToast('Contraseña actualizada', 'Ya puedes ingresar con tu nueva clave', 'positive');
+          window.MyWorkouts.burst();
+          showToast('Asistencia registrada', 'Buen trabajo hoy', 'positive');
         }
       } catch (err) {
-        msgEl.style.color = 'var(--danger)';
-        msgEl.textContent = err.message || 'No se pudo cambiar la contraseña.';
+        showToast('Asistencia guardada localmente', err.message || 'Se sincronizará luego');
+      }
+      renderView();
+    });
+
+    document.querySelectorAll('[data-meas-key]').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        window.MyWorkouts.saveMeasurement(state.user.id, inp.dataset.measKey, inp.value);
+        showToast('Medida guardada', `${inp.value} cm actualizados`);
+      });
+    });
+
+    document.querySelectorAll('[data-cardio-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.cardioMode;
+        state.cardioMode = mode;
+        const seg = document.getElementById('cardioSeg');
+        if (seg) seg.dataset.pos = mode === 'Cinta' ? '1' : '0';
+        document.querySelectorAll('[data-cardio-mode]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.cardioMode === mode);
+        });
+      });
+    });
+
+    document.getElementById('cardioToggleBtn')?.addEventListener('click', () => {
+      toggleCardioRunning();
+      renderView();
+    });
+
+    document.getElementById('cardioResetBtn')?.addEventListener('click', () => {
+      if (state.cardioRaf) {
+        cancelAnimationFrame(state.cardioRaf);
+        state.cardioRaf = null;
+      }
+      state.cardioRunning = false;
+      state.cardioStartEpoch = null;
+      state.cardioAccumulatedMs = 0;
+      saveCardioState();
+      syncMiniCardioPill();
+      renderView();
+    });
+
+    document.getElementById('cardioSaveBtn')?.addEventListener('click', () => {
+      const dist = parseFloat(document.getElementById('cardioDistInput')?.value || '3');
+      const totalMs = getCardioElapsedMs();
+      if (state.cardioRaf) {
+        cancelAnimationFrame(state.cardioRaf);
+        state.cardioRaf = null;
+      }
+      state.cardioRunning = false;
+      state.cardioStartEpoch = null;
+      state.cardioAccumulatedMs = 0;
+      saveCardioState();
+      const dur = Math.max(1, Math.round(totalMs / 1000) || 900);
+      window.MyWorkouts.addRun(state.user.id, {
+        distance_km: dist,
+        duration_sec: dur,
+        mode: state.cardioMode || 'Exterior',
+        kcal: Math.round(dist * 65)
+      });
+      syncMiniCardioPill();
+      window.MyWorkouts.burst();
+      showToast('Sesión guardada', `${dist.toFixed(1)} km registrados`);
+      checkAndCelebrateNewBadges(true);
+      renderView();
+    });
+
+    document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ user: state.user, assignments: state.db.assignments, routines: state.db.routines }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `profit-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo descargado', 'Archivo JSON generado correctamente');
+    });
+
+    document.getElementById('shuffleFreePlanBtn')?.addEventListener('click', () => {
+      state.freePlanRoll = (state.freePlanRoll || 0) + 1;
+      renderView();
+    });
+
+    document.getElementById('finishWorkoutBtn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const asgId = btn.dataset.asg;
+      const asg = state.db.assignments.find((a) => a.id === asgId);
+      if (!asg) {
+        showToast('Error', 'No se encontró la rutina asignada', true);
+        return;
+      }
+      const routine =
+        state.db.routines.find((r) => r.id === asg.routine_id) ||
+        { id: asg.routine_id, title: asg.routine_title || 'Rutina', duration_min: 45, exercises: [] };
+      const draft = state.workoutDraft[asgId] || {};
+      const exIds = Array.isArray(routine.exercises) ? routine.exercises : [];
+      const logs = exIds.map((exId) => {
+        const ex = state.db.exercises.find((item) => item.id === exId);
+        const d = draft[exId] || { done: true, weight: 20 };
+        return {
+          exercise_id: exId,
+          exercise_name: ex ? ex.name : exId,
+          sets_done: d.done ? (ex ? ex.sets : 3) : 0,
+          sets_total: ex ? ex.sets : 3,
+          weight_kg: Number(d.weight) || 0,
+          completed: Boolean(d.done)
+        };
+      });
+      const totalVolume = logs.reduce((acc, l) => acc + (Number(l.sets_done) || 0) * (Number(l.weight_kg) || 0) * 10, 0);
+      const rpe = parseInt(document.getElementById('finishRpe')?.value || '8', 10);
+      const note = document.getElementById('finishNote')?.value?.trim() || '';
+
+      btn.disabled = true;
+      const prevHtml = btn.innerHTML;
+      btn.textContent = 'Enviando al Coach...';
+
+      try {
+        await window.ProfitAPI.completeWorkout({
+          assignment_id: asgId,
+          routine_title: routine.title || asg.routine_title || 'Rutina',
+          duration_min: Number(routine.duration_min) || 45,
+          total_volume_kg: Math.round(totalVolume),
+          perceived_effort: Math.min(10, Math.max(1, rpe)),
+          student_note: note,
+          logs
+        });
+        asg.status = 'completed';
+        await loadSessionData();
+        window.MyWorkouts?.burst?.();
+        showToast('Rutina finalizada', 'El Coach ha recibido la notificación');
+        renderAppShell();
+        checkAndCelebrateNewBadges(true);
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+        showToast('Error', err?.message || 'No se pudo enviar al Coach', true);
       }
     });
   }
 
-  document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = document.getElementById('editUserId').value;
-    const payload = {
-      name: document.getElementById('editName').value.trim(),
-      email: document.getElementById('editEmail').value.trim(),
-      phone: document.getElementById('editPhone').value.trim(),
-      address: document.getElementById('editAddress').value.trim(),
-      goal: document.getElementById('editGoal').value.trim(),
-      level: document.getElementById('editLevel')?.value
-    };
-    if (pendingPhotoDataUrl) payload.photo_url = pendingPhotoDataUrl;
-    try {
-      await window.ProfitAPI.updateUser(id, payload);
-      await loadSessionData();
-      profileModal.hide();
-      showToast('Perfil actualizado', 'Cambios guardados correctamente');
-      renderAppShell();
-    } catch (err) {
-      showToast('Error', err.message, true);
+  async function init() {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    loadCardioState();
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    applyTheme(savedTheme || getSystemTheme(), Boolean(savedTheme));
+
+    // Dismiss cinematic opening splash screen smoothly (~1.55s, 100% GPU composited)
+    const splashEl = document.getElementById('profitSplash');
+    if (splashEl) {
+      window.__profitSplashActive = true;
+      document.documentElement.classList.add('is-splash-active');
+      let dismissed = false;
+      const dismissSplash = () => {
+        if (dismissed) return;
+        dismissed = true;
+        document.documentElement.classList.remove('is-splash-active');
+        splashEl.classList.add('is-exiting');
+        setTimeout(() => {
+          window.__profitSplashActive = false;
+          splashEl.remove();
+        }, 380);
+      };
+      splashEl.addEventListener('click', dismissSplash);
+      setTimeout(dismissSplash, 2250);
     }
-  });
-
-  await window.ProfitAPI.init();
-  if (window.ProfitMusic && window.ProfitMusic.handleOAuthCallback) {
-    await window.ProfitMusic.handleOAuthCallback();
-  }
-  await loadSessionData();
-
-  window.ProfitAPI.onWorkoutCompleted(async (notif) => {
-    if (state.user && isCoachLike()) {
-      await loadSessionData();
-      showToast(`Rutina completada · ${notif.student_name}`, notif.summary);
-      renderAppShell();
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+        if (!localStorage.getItem(THEME_KEY)) {
+          applyTheme(e.matches ? 'light' : 'dark', false);
+          document.querySelectorAll('.ios-switch[data-toggle-theme]').forEach((sw) => {
+            sw.classList.toggle('on', !e.matches);
+          });
+        }
+      });
     }
-  });
 
-  window.ProfitChat.onMessage((msg) => {
-    if (!state.user || msg.to_id !== state.user.id) return;
-    if (state.tab === 'messages' && state.chatPeerId === msg.from_id) {
-      window.ProfitChat.markThreadRead(state.user.id, msg.from_id);
-      renderView();
-    } else {
-      showToast(`Mensaje de ${msg.from_name}`, msg.text.slice(0, 48));
-      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-        try { new Notification(`PROFIT · ${msg.from_name}`, { body: msg.text }); } catch (_) { }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.cardioRunning) {
+        pushCardioNotification();
+      } else if (!document.hidden && state.cardioRunning) {
+        ensureCardioLoop();
+        syncMiniCardioPill();
       }
-      renderAppShell();
+    });
+    const modalOpts = { backdrop: 'static', keyboard: false };
+    assignModal = new bootstrap.Modal('#assignModal', modalOpts);
+    clientModal = new bootstrap.Modal('#clientModal', modalOpts);
+    exerciseModal = new bootstrap.Modal('#exerciseModal', modalOpts);
+    document.getElementById('exerciseModal')?.addEventListener('hidden.bs.modal', () => {
+      window.Profit3D?.unmount();
+      state.exModalMediaMode = null;
+    });
+    profileModal = new bootstrap.Modal('#profileModal', modalOpts);
+    subscriptionModal = new bootstrap.Modal('#subscriptionModal', modalOpts);
+    accessModal = new bootstrap.Modal('#accessModal', modalOpts);
+    coachStudentsModal = new bootstrap.Modal('#coachStudentsModal', modalOpts);
+
+    // Guardar alumnos asignados a un entrenador o asistente
+    document.getElementById('coachStudentsForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const coachId = document.getElementById('coachStudentsCoachId')?.value;
+      if (!coachId) return;
+      const checkedIds = new Set(
+        Array.from(document.querySelectorAll('#coachStudentsList input[name="coachStudentChk"]:checked')).map((el) => el.value)
+      );
+      const stList = students();
+      const updates = [];
+      stList.forEach((s) => {
+        const wasMine = s.coach_id === coachId;
+        const shouldBeMine = checkedIds.has(s.id);
+        if (!wasMine && shouldBeMine) {
+          updates.push({ id: s.id, nextCoach: coachId });
+        } else if (wasMine && !shouldBeMine) {
+          // Si se desmarca de un asistente, regresa por defecto al admin Humberto Salinas
+          if (coachId !== 'u-hsalinas') {
+            updates.push({ id: s.id, nextCoach: 'u-hsalinas' });
+          }
+        }
+      });
+      try {
+        for (const u of updates) {
+          const updated = await window.ProfitAPI.updateUserAccess(u.id, { role: 'student', coach_id: u.nextCoach });
+          const idx = state.db.users.findIndex((x) => x.id === u.id);
+          if (idx >= 0) state.db.users[idx] = { ...state.db.users[idx], ...updated };
+        }
+        coachStudentsModal?.hide();
+        showToast('Asignación guardada', `${checkedIds.size} ${checkedIds.size === 1 ? 'alumno asignado' : 'alumnos asignados'}`);
+        renderView();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
+
+    // Eventos del modal de privilegios y entrenador (exclusivo Administrador: Humberto Salinas)
+    document.getElementById('accessForm')?.addEventListener('change', (e) => {
+      if (e.target?.id === 'accessRoleSelect') {
+        const wrap = document.getElementById('accessCoachWrap');
+        if (wrap) wrap.style.display = e.target.value === 'assistant' ? 'none' : '';
+      }
+    });
+    document.getElementById('accessForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userId = document.getElementById('accessUserId')?.value;
+      const role = document.getElementById('accessRoleSelect')?.value || 'student';
+      const coachId = document.getElementById('accessCoachSelect')?.value || 'u-hsalinas';
+      try {
+        const updated = await window.ProfitAPI.updateUserAccess(userId, { role, coach_id: coachId });
+        const idx = state.db.users.findIndex((u) => u.id === userId);
+        if (idx >= 0) state.db.users[idx] = { ...state.db.users[idx], ...updated };
+        accessModal?.hide();
+        showToast('Privilegios actualizados', `${updated.name} · ${updated.role === 'assistant' ? 'Entrenador asistente' : 'Alumno'}`);
+        renderView();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
+
+    // Eventos del modal de suscripciones / matrículas (delegación única para widgets Liquid Glass)
+    const syncSubEndDate = () => {
+      const planVal = document.getElementById('subPlanSelect')?.value || 'Mensual|30';
+      const days = Number(planVal.split('|')[1]) || 0;
+      const startVal = document.getElementById('subStartDate')?.value;
+      if (days > 0 && startVal && window.ProfitUI) {
+        window.ProfitUI.renderDatePicker(document.getElementById('subEndDateMount'), {
+          id: 'subEndDate',
+          value: addDaysToIso(startVal, days)
+        });
+      }
+    };
+    document.getElementById('subscriptionForm')?.addEventListener('change', (e) => {
+      const id = e.target?.id;
+      if (id === 'subStudentSelect') {
+        populateSubModalFields(e.target.value);
+      } else if (id === 'subPlanSelect' || id === 'subStartDate') {
+        syncSubEndDate();
+      }
+    });
+    document.getElementById('subDeleteBtn')?.addEventListener('click', () => {
+      const sid = document.getElementById('subStudentSelect')?.value;
+      if (!sid) return;
+      openConfirmModal({
+        title: 'Quitar matrícula',
+        message: '¿Quitar la matrícula registrada de este alumno?',
+        confirmText: 'Quitar',
+        danger: true,
+        onConfirm: async () => {
+          try {
+            await window.ProfitAPI.deleteSubscription(sid);
+            state.db.subscriptions = (state.db.subscriptions || []).filter((s) => s.student_id !== sid);
+            subscriptionModal?.hide();
+            showToast('Matrícula eliminada', 'Se quitó el registro de suscripción');
+            renderView();
+          } catch (err) {
+            showToast('Error', err.message, true);
+          }
+        }
+      });
+    });
+    document.getElementById('subscriptionForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const studentId = document.getElementById('subStudentSelect')?.value;
+      const planVal = document.getElementById('subPlanSelect')?.value || 'Mensual|30';
+      const [planName, daysStr] = planVal.split('|');
+      const startDate = document.getElementById('subStartDate')?.value;
+      const endDate = document.getElementById('subEndDate')?.value;
+      const paidDate = document.getElementById('subPaidDate')?.value;
+      const amount = Number(document.getElementById('subAmount')?.value || 0);
+      const notes = document.getElementById('subNotes')?.value || '';
+      const computedDays = Math.max(1, Math.round((new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`)) / 86400000) || Number(daysStr) || 30);
+      try {
+        const saved = await window.ProfitAPI.saveSubscription({
+          student_id: studentId,
+          plan_name: planName,
+          duration_days: Number(daysStr) > 0 ? Number(daysStr) : computedDays,
+          amount,
+          paid_date: paidDate,
+          start_date: startDate,
+          end_date: endDate,
+          notes
+        });
+        const idx = (state.db.subscriptions || []).findIndex((s) => s.student_id === studentId);
+        if (idx >= 0) state.db.subscriptions[idx] = saved;
+        else state.db.subscriptions.push(saved);
+        subscriptionModal?.hide();
+        showToast('Matrícula guardada', `Vence el ${formatShortDateOnly(saved.end_date)} · Avisos automáticos 10d y 3d activos`);
+        renderView();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
+
+    document.getElementById('editPhotoInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingPhotoDataUrl = String(reader.result || '');
+        document.getElementById('editPhotoPreview').src = pendingPhotoDataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const pwGenBtn = document.getElementById('pwGenBtn');
+    if (pwGenBtn && pwGenBtn.dataset.bound !== '1') {
+      pwGenBtn.dataset.bound = '1';
+      pwGenBtn.addEventListener('click', () => {
+        const newEl = document.getElementById('pwNew');
+        if (!newEl) return;
+        const arr = new Uint16Array(1);
+        window.crypto.getRandomValues(arr);
+        const num = String(1000 + (arr[0] % 9000));
+        newEl.value = `Profit${num}`;
+        newEl.type = 'text';
+        newEl.focus();
+        newEl.select();
+      });
     }
-  });
+
+    const pwBtn = document.getElementById('changePasswordBtn');
+    if (pwBtn && pwBtn.dataset.bound !== '1') {
+      pwBtn.dataset.bound = '1';
+      pwBtn.addEventListener('click', async () => {
+        const curEl = document.getElementById('pwCurrent');
+        const newEl = document.getElementById('pwNew');
+        const msgEl = document.getElementById('pwFeedback');
+        if (!newEl || !msgEl) return;
+        const newPw = String(newEl.value || '');
+        const adminTargetId = pwBtn.dataset.adminTargetId || '';
+        msgEl.classList.remove('d-none');
+        if (adminTargetId) {
+          if (newPw.length < 4 || newPw.length > 128) {
+            msgEl.style.color = 'var(--danger)';
+            msgEl.textContent = 'La contraseña debe tener entre 4 y 128 caracteres.';
+            return;
+          }
+        } else if (newPw.length < 8 || !/[a-zA-Z]/.test(newPw) || !/[0-9]/.test(newPw)) {
+          msgEl.style.color = 'var(--danger)';
+          msgEl.textContent = 'Usa mínimo 8 caracteres con al menos una letra y un número.';
+          return;
+        }
+        try {
+          if (adminTargetId) {
+            await window.ProfitAPI.adminResetPassword(adminTargetId, newPw);
+            const tName = pwBtn.dataset.adminTargetName || 'usuario';
+            const tUser = pwBtn.dataset.adminTargetUser || '';
+            const tPhone = normalizePeruPhoneDigits(pwBtn.dataset.adminTargetPhone || '');
+            const waText = `Hola ${tName}, tu nueva contraseña de PROFIT es: ${newPw}${tUser ? ` (usuario: ${tUser})` : ''}`;
+            const waHref = tPhone.length >= 9 ? waUrl(tPhone, waText) : '';
+            msgEl.style.color = 'var(--positive)';
+            msgEl.innerHTML = waHref
+              ? `Clave restablecida. <a href="${waHref}" target="_blank" rel="noopener" style="color:var(--positive);text-decoration:underline;">Enviar por WhatsApp</a>`
+              : `Clave restablecida: <strong>${escapeHtml(newPw)}</strong>`;
+            showToast('Contraseña restablecida', `Ya puede ingresar con su nueva clave`, 'positive');
+          } else {
+            await window.ProfitAPI.changePassword(curEl?.value || '', newPw);
+            state.user.must_change_password = false;
+            if (curEl) curEl.value = '';
+            newEl.value = '';
+            msgEl.style.color = 'var(--positive)';
+            msgEl.textContent = 'Contraseña actualizada con seguridad.';
+            showToast('Contraseña actualizada', 'Ya puedes ingresar con tu nueva clave', 'positive');
+          }
+        } catch (err) {
+          msgEl.style.color = 'var(--danger)';
+          msgEl.textContent = err.message || 'No se pudo cambiar la contraseña.';
+        }
+      });
+    }
+
+    document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editUserId').value;
+      const payload = {
+        name: document.getElementById('editName').value.trim(),
+        email: document.getElementById('editEmail').value.trim(),
+        phone: document.getElementById('editPhone').value.trim(),
+        address: document.getElementById('editAddress').value.trim(),
+        goal: document.getElementById('editGoal').value.trim(),
+        level: document.getElementById('editLevel')?.value
+      };
+      if (pendingPhotoDataUrl) payload.photo_url = pendingPhotoDataUrl;
+      try {
+        await window.ProfitAPI.updateUser(id, payload);
+        await loadSessionData();
+        profileModal.hide();
+        showToast('Perfil actualizado', 'Cambios guardados correctamente');
+        renderAppShell();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
+
+    await window.ProfitAPI.init();
+    if (window.ProfitMusic && window.ProfitMusic.handleOAuthCallback) {
+      await window.ProfitMusic.handleOAuthCallback();
+    }
+    await loadSessionData();
+
+    window.ProfitAPI.onWorkoutCompleted(async (notif) => {
+      if (state.user && isCoachLike()) {
+        await loadSessionData();
+        showToast(`Rutina completada · ${notif.student_name}`, notif.summary);
+        renderAppShell();
+      }
+    });
+
+    window.ProfitChat.onMessage((msg) => {
+      if (!state.user || msg.to_id !== state.user.id) return;
+      if (state.tab === 'messages' && state.chatPeerId === msg.from_id) {
+        window.ProfitChat.markThreadRead(state.user.id, msg.from_id);
+        renderView();
+      } else {
+        showToast(`Mensaje de ${msg.from_name}`, msg.text.slice(0, 48));
+        if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+          try { new Notification(`PROFIT · ${msg.from_name}`, { body: msg.text }); } catch (_) { }
+        }
+        renderAppShell();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const mediaBtn = e.target.closest('[data-media-mode]');
+      if (mediaBtn) {
+        state.mediaMode = mediaBtn.dataset.mediaMode;
+        renderExerciseModalContent();
+      }
+    });
+
+    document.querySelectorAll('[data-assign-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => applyAssignMode(btn.dataset.assignMode));
+    });
+    document.getElementById('customRtSearch')?.addEventListener('input', (e) => {
+      renderCustomAssignCatalog(e.target.value || '');
+    });
+
+    document.getElementById('assignForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const studentId = document.getElementById('assignStudent').value;
+        const assignedDate = document.getElementById('assignDate').value;
+        const coachNote = document.getElementById('assignNote').value.trim();
+
+        if (customAssignState.mode === 'custom') {
+          const customTitle = (document.getElementById('customRtTitle')?.value || '').trim().toUpperCase();
+          if (customTitle.length < 2) {
+            showToast('Falta el título', 'Escribe un título para el plan personalizado', true);
+            return;
+          }
+          if (!customAssignState.items.length) {
+            showToast('Sin ejercicios', 'Agrega al menos un ejercicio al paquete', true);
+            return;
+          }
+          await window.ProfitAPI.assignRoutine({
+            student_id: studentId,
+            assigned_date: assignedDate,
+            coach_note: coachNote,
+            routine_title: customTitle,
+            custom_routine: {
+              title: customTitle,
+              level: document.getElementById('customRtLevel')?.value || 'Intermedio',
+              duration_min: Number(document.getElementById('customRtDuration')?.value) || 45,
+              focus: 'Plan personalizado por tu coach',
+              items: customAssignState.items.map((it) => ({
+                id: it.id,
+                sets: Number(it.sets) || 3,
+                reps: String(it.reps || '10-12').trim(),
+                rest: String(it.rest || '60s').trim()
+              }))
+            }
+          });
+        } else {
+          const rtId = document.getElementById('assignRoutine').value;
+          const rtObj = state.db.routines.find((r) => r.id === rtId);
+          await window.ProfitAPI.assignRoutine({
+            student_id: studentId,
+            routine_id: rtId,
+            routine_title: rtObj ? rtObj.title : 'Rutina diaria',
+            assigned_date: assignedDate,
+            coach_note: coachNote
+          });
+        }
+        await loadSessionData();
+        assignModal.hide();
+        e.target.reset();
+        customAssignState.items = [];
+        showToast('Plan enviado', 'El alumno ya puede verlo en Mi rutina');
+        renderAppShell();
+      } catch (err) {
+        showToast('Error al enviar', err.message, true);
+      }
+    });
+
+    document.getElementById('clientForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await window.ProfitAPI.createClient({
+          name: document.getElementById('clientName').value.trim(),
+          email: document.getElementById('clientEmail').value.trim(),
+          password: document.getElementById('clientPassword').value,
+          goal: document.getElementById('clientGoal').value.trim(),
+          level: document.getElementById('clientLevel').value
+        });
+        await loadSessionData();
+        clientModal.hide();
+        e.target.reset();
+        showToast('Alumno creado', 'Cuenta lista para iniciar sesión');
+        renderAppShell();
+      } catch (err) {
+        showToast('Acceso denegado', err.message, true);
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      if (!state.user) return;
+      const next = resolveTabFromHash();
+      if (next !== state.tab) {
+        state.tab = next;
+        renderAppShell();
+      }
+    });
+
+    if (state.user) {
+      state.tab = resolveTabFromHash();
+      renderAppShell();
+    } else if (window.location.hash === '#/login') {
+      renderLogin();
+    } else {
+      window.location.hash = '#/inicio';
+      renderWelcome();
+    }
+  }
 
   document.addEventListener('click', (e) => {
-    const mediaBtn = e.target.closest('[data-media-mode]');
-    if (mediaBtn) {
-      state.mediaMode = mediaBtn.dataset.mediaMode;
-      renderExerciseModalContent();
-    }
+    const btn = e.target.closest('[data-toggle-pw]');
+    if (!btn) return;
+    const inp = document.getElementById(btn.dataset.togglePw);
+    if (!inp) return;
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" style="width:16px;height:16px;"></i>`;
+    if (window.lucide) window.lucide.createIcons();
   });
-
-  document.querySelectorAll('[data-assign-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => applyAssignMode(btn.dataset.assignMode));
-  });
-  document.getElementById('customRtSearch')?.addEventListener('input', (e) => {
-    renderCustomAssignCatalog(e.target.value || '');
-  });
-
-  document.getElementById('assignForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-      const studentId = document.getElementById('assignStudent').value;
-      const assignedDate = document.getElementById('assignDate').value;
-      const coachNote = document.getElementById('assignNote').value.trim();
-
-      if (customAssignState.mode === 'custom') {
-        const customTitle = (document.getElementById('customRtTitle')?.value || '').trim().toUpperCase();
-        if (customTitle.length < 2) {
-          showToast('Falta el título', 'Escribe un título para el plan personalizado', true);
-          return;
-        }
-        if (!customAssignState.items.length) {
-          showToast('Sin ejercicios', 'Agrega al menos un ejercicio al paquete', true);
-          return;
-        }
-        await window.ProfitAPI.assignRoutine({
-          student_id: studentId,
-          assigned_date: assignedDate,
-          coach_note: coachNote,
-          routine_title: customTitle,
-          custom_routine: {
-            title: customTitle,
-            level: document.getElementById('customRtLevel')?.value || 'Intermedio',
-            duration_min: Number(document.getElementById('customRtDuration')?.value) || 45,
-            focus: 'Plan personalizado por tu coach',
-            items: customAssignState.items.map((it) => ({
-              id: it.id,
-              sets: Number(it.sets) || 3,
-              reps: String(it.reps || '10-12').trim(),
-              rest: String(it.rest || '60s').trim()
-            }))
-          }
-        });
-      } else {
-        const rtId = document.getElementById('assignRoutine').value;
-        const rtObj = state.db.routines.find((r) => r.id === rtId);
-        await window.ProfitAPI.assignRoutine({
-          student_id: studentId,
-          routine_id: rtId,
-          routine_title: rtObj ? rtObj.title : 'Rutina diaria',
-          assigned_date: assignedDate,
-          coach_note: coachNote
-        });
-      }
-      await loadSessionData();
-      assignModal.hide();
-      e.target.reset();
-      customAssignState.items = [];
-      showToast('Plan enviado', 'El alumno ya puede verlo en Mi rutina');
-      renderAppShell();
-    } catch (err) {
-      showToast('Error al enviar', err.message, true);
-    }
-  });
-
-  document.getElementById('clientForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-      await window.ProfitAPI.createClient({
-        name: document.getElementById('clientName').value.trim(),
-        email: document.getElementById('clientEmail').value.trim(),
-        password: document.getElementById('clientPassword').value,
-        goal: document.getElementById('clientGoal').value.trim(),
-        level: document.getElementById('clientLevel').value
-      });
-      await loadSessionData();
-      clientModal.hide();
-      e.target.reset();
-      showToast('Alumno creado', 'Cuenta lista para iniciar sesión');
-      renderAppShell();
-    } catch (err) {
-      showToast('Acceso denegado', err.message, true);
-    }
-  });
-
-  window.addEventListener('hashchange', () => {
-    if (!state.user) return;
-    const next = resolveTabFromHash();
-    if (next !== state.tab) {
-      state.tab = next;
-      renderAppShell();
-    }
-  });
-
-  if (state.user) {
-    state.tab = resolveTabFromHash();
-    renderAppShell();
-  } else if (window.location.hash === '#/login') {
-    renderLogin();
-  } else {
-    window.location.hash = '#/inicio';
-    renderWelcome();
-  }
-}
-
-document.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-toggle-pw]');
-  if (!btn) return;
-  const inp = document.getElementById(btn.dataset.togglePw);
-  if (!inp) return;
-  const show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password';
-  btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" style="width:16px;height:16px;"></i>`;
-  if (window.lucide) window.lucide.createIcons();
-});
-document.addEventListener('DOMContentLoaded', init);
-}) ();
+  document.addEventListener('DOMContentLoaded', init);
+})();

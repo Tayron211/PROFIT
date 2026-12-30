@@ -740,7 +740,7 @@ window.ProfitAPI = (function () {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({
-          title: badge.title || badge.name || 'Nuevo logro',
+          title: badge.label || badge.title || badge.name || 'Nuevo logro',
           description: badge.req || badge.desc || ''
         })
       });

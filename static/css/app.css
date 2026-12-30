@@ -5332,6 +5332,12 @@ img {
 .progress-content-in {
   animation: glassEnter 280ms var(--ease-enter) backwards;
 }
+.alert-ach-thumb svg {
+  width: 34px !important;
+  height: 34px !important;
+  margin: 0 !important;
+  display: block;
+}
 #appView .glass-card,
 #appView .hero-glass-banner {
   transition: opacity 220ms var(--ease-enter), border-color 180ms ease, background-color 180ms ease;

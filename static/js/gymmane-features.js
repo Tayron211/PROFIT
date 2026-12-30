@@ -272,9 +272,15 @@ window.GymMane = (function () {
     return out;
   }
 
-  function celebrateBadge(badge) {
-    if (!badge) return;
-    document.querySelectorAll('.badge-celebrate-overlay').forEach((el) => el.remove());
+  const celebrateQueue = [];
+  let celebrateActive = false;
+
+  function renderNextCelebration() {
+    if (celebrateActive || !celebrateQueue.length) return;
+    const badge = celebrateQueue.shift();
+    if (!badge) return renderNextCelebration();
+    celebrateActive = true;
+    const remaining = celebrateQueue.length;
     const colors = ['#e86a3a', '#f59e0b', '#10b981', '#38bdf8', '#ffffff'];
     const particles = Array.from({ length: 28 }, (_, i) => {
       const angle = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.25;
@@ -291,23 +297,42 @@ window.GymMane = (function () {
       <div class="bc-card">
         <div class="bc-confetti">${particles}</div>
         <div class="bc-emblem-wrap">${makeBadgeSvg(badge.icon, badge.tier, true)}</div>
-        <div class="bc-eyebrow">¡Logro desbloqueado!</div>
+        <div class="bc-eyebrow">¡Logro desbloqueado!${remaining > 0 ? ` · +${remaining} más` : ''}</div>
         <div class="bc-title">${badge.label}</div>
         <div class="bc-req">${badge.req}</div>
-        <button type="button" class="btn-glass-accent px-4 mt-3" id="bcCloseBtn">Seguir entrenando</button>
+        <button type="button" class="btn-glass-accent px-4 mt-3" id="bcCloseBtn">${remaining > 0 ? `Ver siguiente (${remaining})` : 'Seguir entrenando'}</button>
       </div>
     `;
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('is-open'));
     playRestOverSound();
+    let closed = false;
     const close = () => {
+      if (closed) return;
+      closed = true;
       el.classList.remove('is-open');
-      setTimeout(() => el.remove(), 240);
+      setTimeout(() => {
+        el.remove();
+        celebrateActive = false;
+        renderNextCelebration();
+      }, 240);
     };
     el.querySelector('#bcCloseBtn')?.addEventListener('click', close);
     el.addEventListener('click', (e) => {
       if (e.target === el) close();
     });
+  }
+
+  function celebrateBadge(badge) {
+    if (!badge) return;
+    celebrateQueue.push(badge);
+    renderNextCelebration();
+  }
+
+  function celebrateBadges(badges) {
+    if (!Array.isArray(badges) || !badges.length) return;
+    badges.forEach((b) => { if (b) celebrateQueue.push(b); });
+    renderNextCelebration();
   }
 
   return {
@@ -320,6 +345,7 @@ window.GymMane = (function () {
     totals,
     getBadgesWithStatus,
     makeBadgeSvg,
-    celebrateBadge
+    celebrateBadge,
+    celebrateBadges
   };
 })();
