@@ -169,6 +169,27 @@ window.ProfitUI = (function () {
     const hidden = wrap.querySelector('input[type="hidden"]');
     const labelEl = wrap.querySelector('.lg-date-label');
     const pop = wrap.querySelector('.lg-calendar-popover');
+    wrap._portalMenu = pop;
+
+    const positionCalendarPortal = () => {
+      const r = trigger.getBoundingClientRect();
+      pop.style.position = 'fixed';
+      pop.style.zIndex = '2050';
+      pop.style.right = 'auto';
+      pop.style.width = `${Math.max(264, Math.min(312, Math.round(r.width)))}px`;
+      if (pop.parentNode !== document.body) document.body.appendChild(pop);
+      const popW = pop.offsetWidth || 280;
+      const popH = pop.offsetHeight || 310;
+      const left = Math.max(10, Math.min(window.innerWidth - popW - 10, Math.round(r.left)));
+      const fitsBelow = r.bottom + 6 + popH <= window.innerHeight - 10;
+      const top = fitsBelow
+        ? Math.round(r.bottom + 6)
+        : Math.max(10, Math.round(r.top - popH - 6));
+      pop.style.left = `${left}px`;
+      pop.style.top = `${top}px`;
+      void pop.offsetWidth;
+      pop.classList.add('is-portal-open');
+    };
 
     function drawCalendar() {
       const firstDay = new Date(viewY, viewM, 1);
@@ -223,7 +244,7 @@ window.ProfitUI = (function () {
           currentValue = btn.dataset.calIso;
           hidden.value = currentValue;
           labelEl.textContent = formatDisplayDate(currentValue);
-          wrap.classList.remove('open');
+          closeAllPopovers();
           drawCalendar();
           hidden.dispatchEvent(new Event('change', { bubbles: true }));
         });
@@ -237,7 +258,7 @@ window.ProfitUI = (function () {
         hidden.value = currentValue;
         labelEl.textContent = formatDisplayDate(currentValue);
         drawCalendar();
-        wrap.classList.remove('open');
+        closeAllPopovers();
         hidden.dispatchEvent(new Event('change', { bubbles: true }));
       });
     }
@@ -248,7 +269,12 @@ window.ProfitUI = (function () {
       e.stopPropagation();
       const willOpen = !wrap.classList.contains('open');
       closeAllPopovers(wrap);
-      wrap.classList.toggle('open', willOpen);
+      if (willOpen) {
+        wrap.classList.add('open');
+        positionCalendarPortal();
+      } else {
+        closeAllPopovers();
+      }
     });
   }
 

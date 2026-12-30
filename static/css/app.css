@@ -1353,7 +1353,8 @@ input[type="range"].form-range::-moz-range-thumb {
 
 .lg-dropdown-wrap.open .lg-select-menu,
 .lg-datepicker-wrap.open .lg-calendar-popover,
-.lg-select-menu.is-portal-open {
+.lg-select-menu.is-portal-open,
+.lg-calendar-popover.is-portal-open {
   opacity: 1;
   transform: translateY(0) scale(1);
   pointer-events: auto;
