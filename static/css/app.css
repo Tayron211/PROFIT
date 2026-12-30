@@ -5329,6 +5329,9 @@ img {
 #appView.is-navigating .view-enter {
   animation: glassEnter 320ms var(--ease-enter) backwards;
 }
+.progress-content-in {
+  animation: glassEnter 280ms var(--ease-enter) backwards;
+}
 #appView .glass-card,
 #appView .hero-glass-banner {
   transition: opacity 220ms var(--ease-enter), border-color 180ms ease, background-color 180ms ease;

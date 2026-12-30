@@ -3997,6 +3997,7 @@
       return `
       <div class="view-enter">
         ${headerHtml}
+        <div class="progress-content-in">
         <div class="row g-2 mb-3">
           <div class="col-6 col-md-3">
             <button type="button" class="glass-card glass-card-interactive p-3 text-start w-100 border-0" style="color:var(--text-primary);cursor:pointer;" data-jump-tab="${state.user.role === 'coach' ? 'routines' : 'today'}">
@@ -4023,7 +4024,6 @@
             </button>
           </div>
         </div>
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
           <div class="d-inline-flex gap-1">
             <button type="button" class="panel-filter-pill ${badgesFilter === 'all' ? 'is-active' : ''}" data-badges-filter="all">Todos <span class="panel-filter-count font-mono-num">${badges.length}</span></button>
@@ -4066,6 +4066,7 @@
           )
           .join('') || '<div class="col-12"><div class="glass-card p-4 text-center text-muted-c">Sin logros en este filtro.</div></div>'}
         </div>
+        </div>
       </div>
       `;
     }
@@ -4073,6 +4074,7 @@
     return `
       <div class="view-enter">
         ${headerHtml}
+        <div class="progress-content-in">
 
         <div class="row g-2 mb-3">
           <div class="col-6 col-md-3">
@@ -4142,6 +4144,7 @@
 
         ${window.ProfitGymWP ? window.ProfitGymWP.renderMuscleFatigueCard(state.user.id, state.db.assignments, state.db.routines) : ''}
         ${window.ProfitGymWP ? window.ProfitGymWP.renderTechniquesCard() : ''}
+        </div>
       </div>
     `;
   }
