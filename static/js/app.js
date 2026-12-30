@@ -1266,15 +1266,17 @@
         const libMode = state.studentLibMode === 'gifs' ? 'gifs' : '3d';
         container.innerHTML = `
           <div class="view-enter">
-            <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-              <div>
-                <h1 class="page-title">Ejercicios</h1>
-                <p class="page-subtitle">Ejercicios guiados y catálogo completo en movimiento</p>
-              </div>
-              <div class="ios-segmented" id="studentLibSeg" data-pos="${libMode === 'gifs' ? '1' : '0'}" style="min-width:256px;height:38px;">
-                <span class="ios-seg-thumb"></span>
-                <button type="button" class="ios-seg-btn ${libMode === '3d' ? 'active' : ''}" data-slib-mode="3d">Guiados (${state.db.exercises.length})</button>
-                <button type="button" class="ios-seg-btn ${libMode === 'gifs' ? 'active' : ''}" data-slib-mode="gifs">Catálogo (1323)</button>
+            <div class="hero-glass-banner hb-library mb-4">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div>
+                  <h1 class="page-title">Ejercicios</h1>
+                  <p class="page-subtitle mb-0">Ejercicios guiados y catálogo completo en movimiento</p>
+                </div>
+                <div class="ios-segmented banner-seg" id="studentLibSeg" data-pos="${libMode === 'gifs' ? '1' : '0'}" style="min-width:256px;height:38px;">
+                  <span class="ios-seg-thumb"></span>
+                  <button type="button" class="ios-seg-btn ${libMode === '3d' ? 'active' : ''}" data-slib-mode="3d">Guiados (${state.db.exercises.length})</button>
+                  <button type="button" class="ios-seg-btn ${libMode === 'gifs' ? 'active' : ''}" data-slib-mode="gifs">Catálogo (1323)</button>
+                </div>
               </div>
             </div>
             <div id="studentLibContent" class="routines-animate">${libMode === '3d' ? renderExerciseGrid() : ''}</div>
