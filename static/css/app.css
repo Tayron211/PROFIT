@@ -1474,9 +1474,12 @@ input[type="range"].form-range::-moz-range-thumb {
   color: var(--accent);
 }
 
-.lg-cal-day.selected {
+.lg-cal-day.selected,
+.lg-cal-day.selected:hover,
+[data-theme="light"] .lg-cal-day.selected,
+[data-theme="light"] .lg-cal-day.today.selected {
   background: var(--accent);
-  color: var(--accent-ink);
+  color: #ffffff !important;
   font-weight: 600;
 }
 
@@ -2192,7 +2195,7 @@ button.quiet-chip-accent:hover {
 [data-theme="light"] .quiet-chip-warning { color: #854d0e; }
 [data-theme="light"] .count-pill { color: #9e3712; background: rgba(201, 77, 32, 0.18); border-color: rgba(201, 77, 32, 0.36); }
 [data-theme="light"] .lg-cal-today-btn,
-[data-theme="light"] .lg-cal-day.today { color: #b84218; }
+[data-theme="light"] .lg-cal-day.today:not(.selected) { color: #b84218; }
 [data-theme="light"] #cardioClock { color: #b84218 !important; }
 [data-theme="light"] .btn-glass-primary { background: #111310; color: #f5f5f2; border-color: #111310; }
 [data-theme="light"] .btn-glass-secondary { color: #111310; background: rgba(16, 18, 15, 0.06); border-color: rgba(16, 18, 15, 0.14); }
