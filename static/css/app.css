@@ -5394,6 +5394,29 @@ img {
 .alert-item-row.is-hidden-cap {
   display: none !important;
 }
+.alert-rt-toggle {
+  cursor: pointer;
+}
+.alert-rt-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 240ms var(--ease-move), opacity 180ms var(--ease-enter);
+}
+.alert-rt-detail > .alert-rt-detail-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.alert-rt-detail.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.alert-rt-thumb-strip img {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--glass-border);
+}
 #appView .glass-card,
 #appView .hero-glass-banner {
   transition: opacity 220ms var(--ease-enter), border-color 180ms ease, background-color 180ms ease;

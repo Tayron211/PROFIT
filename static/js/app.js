@@ -4528,8 +4528,50 @@
                     achThumbHtml = `<div class="alert-ach-thumb flex-shrink-0 d-flex align-items-center justify-content-center" style="width:50px;height:50px;border-radius:14px;background:rgba(232,106,58,0.10);border:1px solid var(--accent-border);padding:3px;">${window.GymMane.makeBadgeSvg(icon, tier, true)}</div>`;
                   }
                   const overCap = itemIdx >= 6;
+                  let rtExObjs = [];
+                  let rtMeta = {};
+                  if (isWorkout) {
+                    const rawTitleLower = String(dispTitle || '').trim().toLowerCase();
+                    const matchedRt = (state.db.routines || []).find(
+                      (r) => String(r.title || '').trim().toLowerCase() === rawTitleLower
+                    );
+                    if (matchedRt && Array.isArray(matchedRt.exercises)) {
+                      rtMeta = matchedRt.exercise_meta || {};
+                      rtExObjs = matchedRt.exercises
+                        .map((exId) => (state.db.exercises || []).find((e) => e.id === exId))
+                        .filter(Boolean);
+                    }
+                  }
+                  const hasRtExercises = rtExObjs.length > 0;
+                  const rtThumbStrip = hasRtExercises
+                    ? `<div class="d-flex align-items-center gap-1 flex-wrap mt-1 alert-rt-thumb-strip">
+                         ${rtExObjs.slice(0, 4).map((ex) => customExThumbHtml(ex)).join('')}
+                         ${rtExObjs.length > 4 ? `<span class="quiet-chip font-mono-num" style="font-size:11px;padding:2px 7px;">+${rtExObjs.length - 4}</span>` : ''}
+                         <span class="ms-1 fw-medium" style="font-size:12px;color:var(--accent-text);">Ver ${rtExObjs.length} ${rtExObjs.length === 1 ? 'ejercicio' : 'ejercicios'} ▾</span>
+                       </div>`
+                    : '';
+                  const rtDetailAccordion = hasRtExercises
+                    ? `<div class="alert-rt-detail" data-alert-rt-detail="${escapeHtml(n.id)}">
+                         <div class="alert-rt-detail-inner">
+                           <div class="d-flex flex-column gap-2 pt-2 mt-2 border-top" style="border-color:var(--glass-border)!important;">
+                             ${rtExObjs.map((ex, eIdx) => {
+                               const m = rtMeta[ex.id] || {};
+                               const setsLbl = `${m.sets || ex.sets || 3} × ${m.reps || ex.reps || '10-12'}`;
+                               return `<button type="button" class="d-flex align-items-center gap-2 p-2 rounded-3 border-0 text-start w-100" style="background:rgba(255,255,255,0.04);color:var(--text-primary);cursor:pointer;" data-open-ex="${escapeHtml(ex.id)}">
+                                 ${customExThumbHtml(ex)}
+                                 <div class="min-w-0 flex-grow-1">
+                                   <div class="fw-medium text-truncate" style="font-size:13px;">${eIdx + 1}. ${escapeHtml(ex.name)}</div>
+                                   <div class="text-muted-c font-mono-num" style="font-size:11px;">${escapeHtml(ex.category || 'Fuerza')} · ${escapeHtml(setsLbl)}${m.rest ? ` · ${escapeHtml(m.rest)}` : ''}</div>
+                                 </div>
+                                 <i data-lucide="chevron-right" style="width:14px;height:14px;opacity:0.6;flex-shrink:0;"></i>
+                               </button>`;
+                             }).join('')}
+                           </div>
+                         </div>
+                       </div>`
+                    : '';
                   return `
-                            <div class="glass-subcard p-3 d-flex align-items-start gap-3 alert-item-row ${overCap ? 'is-hidden-cap' : ''}" data-alert-type="${escapeHtml(n.type || 'other')}" data-alert-idx="${itemIdx}">
+                            <div class="glass-subcard p-3 d-flex align-items-start gap-3 alert-item-row ${hasRtExercises ? 'alert-rt-toggle' : ''} ${overCap ? 'is-hidden-cap' : ''}" data-alert-type="${escapeHtml(n.type || 'other')}" data-alert-idx="${itemIdx}" ${hasRtExercises ? `data-toggle-alert-rt="${escapeHtml(n.id)}"` : ''}>
                               ${achThumbHtml}
                               <div class="flex-grow-1 min-w-0 d-flex flex-column gap-1">
                                 <div class="d-flex align-items-center justify-content-between gap-2">
@@ -4549,14 +4591,17 @@
                       : ''
                     }
                                 ${noteTxt ? `<div class="alert-row-note">${escapeHtml(noteTxt)}</div>` : ''}
+                                ${rtThumbStrip}
+                                ${rtDetailAccordion}
                               </div>
                             </div>`;
                 })
                 .join('')}
                       </div>
                       ${g.items.length > 6 ? `<div class="text-center mb-2"><button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-alert-show-more="${escapeHtml(g.sid)}" data-alert-total="${g.items.length}">Ver más (+${g.items.length - 6})</button></div>` : ''}
-                      <div class="d-flex justify-content-end gap-2">
+                      <div class="d-flex flex-wrap justify-content-end gap-2">
                         <button type="button" class="btn-glass-secondary px-3" style="height:34px;font-size:12.5px;" data-toggle-alert-user="${escapeHtml(g.sid)}">Cerrar</button>
+                        ${g.student ? `<button type="button" class="btn-glass-secondary px-3" style="height:34px;font-size:12.5px;" data-open-360="${escapeHtml(g.student.id)}"><i data-lucide="history" style="width:14px;height:14px;"></i>Historial 360°</button>` : ''}
                         <button type="button" class="btn-glass-accent px-3" style="height:34px;font-size:12.5px;" data-reply-student="${escapeHtml(g.sid)}">
                           <i data-lucide="message-square" style="width:14px;height:14px;"></i>Responder al chat
                         </button>
@@ -6002,6 +6047,20 @@
         card.dataset.alertExpandedAll = '1';
         card.querySelectorAll('.alert-item-row').forEach((row) => row.classList.remove('is-hidden-cap'));
         btn.remove();
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-alert-rt]').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('[data-open-ex]')) return;
+        const id = row.getAttribute('data-toggle-alert-rt');
+        const detail = row.querySelector(`[data-alert-rt-detail="${CSS.escape(id)}"]`);
+        if (detail) {
+          detail.classList.toggle('is-open');
+          if (detail.classList.contains('is-open') && window.ProfitMachineThumbs?.hydrate) {
+            window.ProfitMachineThumbs.hydrate(detail);
+          }
+        }
       });
     });
 
