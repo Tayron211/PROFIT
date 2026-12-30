@@ -995,7 +995,7 @@ export async function onRequest(context) {
       if (session.role === 'coach') {
         const usersRes = await db.prepare('SELECT * FROM users ORDER BY created_at DESC').all();
         const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
-        const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' ORDER BY created_at DESC LIMIT 50").all();
+        const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' OR (type = 'attendance' AND user_id = ?) ORDER BY created_at DESC LIMIT 50").bind(session.user_id).all();
         const subsRes = await db.prepare('SELECT * FROM subscriptions ORDER BY end_date ASC').all().catch(() => ({ results: [] }));
         const nutRes = await db.prepare('SELECT * FROM nutrition_daily WHERE date = ?').bind(todayLima).all().catch(() => ({ results: [] }));
         return json({
@@ -1016,8 +1016,8 @@ export async function onRequest(context) {
         const myStudentIds = new Set(myStudents.map((u) => u.id));
         const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
         const myAsgs = (asgRes.results || []).filter((a) => myStudentIds.has(a.student_id)).map(parseAssignment);
-        const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' ORDER BY created_at DESC LIMIT 50").all();
-        const myNotifs = (notifRes.results || []).filter((n) => myStudentIds.has(n.user_id)).map((n) => ({ ...n, read: Boolean(n.read) }));
+        const notifRes = await db.prepare("SELECT * FROM notifications WHERE type IN ('workout_completed', 'attendance') ORDER BY created_at DESC LIMIT 50").all();
+        const myNotifs = (notifRes.results || []).filter((n) => (n.type === 'attendance' ? n.user_id === session.user_id : myStudentIds.has(n.user_id))).map((n) => ({ ...n, read: Boolean(n.read) }));
         const nutRes = await db.prepare('SELECT * FROM nutrition_daily WHERE date = ?').bind(todayLima).all().catch(() => ({ results: [] }));
         const myNut = (nutRes.results || []).filter((n) => myStudentIds.has(n.user_id));
         // El entrenador asistente NO recibe datos de suscripciones ni cobranza
@@ -1365,7 +1365,7 @@ export async function onRequest(context) {
         await db.prepare('UPDATE notifications SET read = 1 WHERE user_id = ?').bind(session.user_id).run();
         return json({ ok: true });
       }
-      await db.prepare("UPDATE notifications SET read = 1 WHERE type = 'workout_completed'").run();
+      await db.prepare("UPDATE notifications SET read = 1 WHERE type = 'workout_completed' OR (type = 'attendance' AND user_id = ?)").bind(session.user_id).run();
       return json({ ok: true });
     }
 
