@@ -125,17 +125,17 @@ window.ProfitAnatomy = (function () {
               ${isBack ? 'Girar a vista frontal' : 'Girar a vista trasera'}
             </button>
           </div>
-        </div>
-        <div class="d-flex flex-wrap justify-content-center gap-3 mt-3" style="font-size: 12px; color: var(--text-muted);">
-          <span class="d-inline-flex align-items-center gap-1">
-            <span class="status-dot" style="background: var(--accent);"></span>Principal
-          </span>
-          <span class="d-inline-flex align-items-center gap-1">
-            <span class="status-dot" style="background: rgba(232, 106, 58, 0.46);"></span>Secundario
-          </span>
-          <span class="d-inline-flex align-items-center gap-1">
-            <span class="status-dot dot-inactive"></span>Sin trabajar
-          </span>
+          <div class="d-flex flex-wrap justify-content-center gap-3 mt-3 pt-2" style="font-size: 12px; color: var(--text-muted);">
+            <span class="d-inline-flex align-items-center gap-1">
+              <span class="status-dot" style="background: var(--accent);"></span>Principal
+            </span>
+            <span class="d-inline-flex align-items-center gap-1">
+              <span class="status-dot" style="background: rgba(232, 106, 58, 0.46);"></span>Secundario
+            </span>
+            <span class="d-inline-flex align-items-center gap-1">
+              <span class="status-dot dot-inactive"></span>Sin trabajar
+            </span>
+          </div>
         </div>
       `;
     }
