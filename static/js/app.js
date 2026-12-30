@@ -1162,7 +1162,7 @@
                         <td class="text-end">
                           ${
                             a.status === 'completed'
-                              ? `<span class="quiet-chip quiet-chip-positive"><span class="status-dot dot-positive"></span>Lista ${a.completed_at ? `· ${a.completed_at}` : ''}</span>`
+                              ? `<span class="quiet-chip quiet-chip-positive"><span class="status-dot dot-positive"></span>Lista${a.completed_at ? ` · ${escapeHtml(formatShortDateTime(a.completed_at))}` : ''}</span>`
                               : `<span class="quiet-chip quiet-chip-warning"><span class="status-dot dot-warning"></span>Pendiente</span>`
                           }
                         </td>
@@ -2706,6 +2706,24 @@
         </div>
       </div>
     `;
+  }
+
+  function formatShortDateTime(raw) {
+    if (!raw) return '';
+    const s = String(raw).trim();
+    if (/^\d{1,2}:\d{2}$/.test(s)) return s;
+    const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s) ? s.replace(' ', 'T') : s;
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) return s.slice(0, 16).replace('T', ' ');
+    const time = d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const now = new Date();
+    const isToday =
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate();
+    if (isToday) return `Hoy · ${time}`;
+    const day = d.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }).replace('.', '');
+    return `${day} · ${time}`;
   }
 
   function formatClock(sec) {
