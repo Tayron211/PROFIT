@@ -2713,10 +2713,13 @@ button.quiet-chip-accent:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-width: 280px;
-  padding: 13px 22px;
-  border-radius: 16px;
+  gap: 11px;
+  min-width: 310px;
+  max-width: calc(100vw - 24px);
+  padding: 15px 24px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  border-radius: 18px;
   background: rgba(20, 22, 28, 0.70);
   backdrop-filter: blur(36px) saturate(185%);
   -webkit-backdrop-filter: blur(36px) saturate(185%);

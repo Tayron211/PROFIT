@@ -112,14 +112,17 @@
   }
 
   function showToast(title, body, isError = false) {
+    const isErr = isError === true;
+    const isPos = isError === 'positive';
     const container = document.getElementById('toastContainer');
     const el = document.createElement('div');
     el.className = 'toast-glass';
-    if (isError) el.style.borderColor = 'rgba(248, 113, 113, 0.45)';
+    if (isErr) el.style.borderColor = 'rgba(248, 113, 113, 0.5)';
+    else if (isPos) el.style.borderColor = 'rgba(74, 222, 128, 0.42)';
     el.innerHTML = `
-      <span class="status-dot ${isError ? '' : 'dot-accent'}" style="${isError ? 'background: var(--danger);' : ''}"></span>
+      <span class="status-dot ${isErr ? '' : isPos ? 'dot-positive' : 'dot-accent'}" style="${isErr ? 'background: var(--danger);' : ''}"></span>
       <span class="fw-medium">${escapeHtml(title)}</span>
-      ${body ? `<span class="text-secondary-c" style="font-size:12px;">· ${escapeHtml(body)}</span>` : ''}
+      ${body ? `<span class="text-secondary-c" style="font-size:13px;">· ${escapeHtml(body)}</span>` : ''}
     `;
     container.appendChild(el);
     requestAnimationFrame(() => el.classList.add('is-visible'));
@@ -127,7 +130,7 @@
       el.classList.remove('is-visible');
       el.classList.add('is-leaving');
       setTimeout(() => el.remove(), 260);
-    }, 4600);
+    }, 6200);
   }
 
   // ---- Escena persistente única: Welcome <-> Login sin reconstruir el DOM (transición limpia a 120fps) ----
