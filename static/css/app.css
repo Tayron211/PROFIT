@@ -4421,14 +4421,16 @@ html.is-splash-active #welcomeMount {
 .alert-user-card {
   cursor: pointer;
   color: var(--text-primary);
-  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: background 180ms ease;
 }
 .alert-user-card:hover {
-  transform: translateY(-2px);
+  background: rgba(232, 106, 58, 0.04);
 }
 .alert-user-card.is-open {
   background: var(--accent-soft);
-  border: 1px solid var(--accent-border) !important;
+  border: 0 !important;
 }
 .alert-user-card i,
 .alert-user-card svg {
@@ -4436,8 +4438,6 @@ html.is-splash-active #welcomeMount {
 }
 .alert-expand-panel {
   transform-origin: top center;
-  animation: alertPanelExpand 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
 }
 @keyframes alertPanelExpand {
   from {
@@ -4450,7 +4450,7 @@ html.is-splash-active #welcomeMount {
   }
 }
 .alert-expand-panel .glass-subcard {
-  animation: alertItemFade 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: none;
 }
 .alert-expand-panel .col-12:nth-child(2) .glass-subcard { animation-delay: 40ms; }
 .alert-expand-panel .col-12:nth-child(3) .glass-subcard { animation-delay: 80ms; }
