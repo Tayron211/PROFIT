@@ -1002,11 +1002,20 @@ export async function onRequest(context) {
       await ensureNutritionTable(db);
       await checkAndSendSubscriptionReminders(db);
       const todayLima = localTodayLima();
+      const alertTypesSql = "('workout_completed', 'attendance', 'achievement', 'recovery_completed')";
 
       if (session.role === 'coach') {
         const usersRes = await db.prepare('SELECT * FROM users ORDER BY created_at DESC').all();
+        const myStudentIds = new Set(
+          (usersRes.results || [])
+            .filter((u) => u.role === 'student' && (!u.coach_id || u.coach_id === session.user_id))
+            .map((u) => u.id)
+        );
         const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
-        const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' OR (type = 'attendance' AND user_id = ?) ORDER BY created_at DESC LIMIT 50").bind(session.user_id).all();
+        const notifRes = await db.prepare(`SELECT * FROM notifications WHERE type IN ${alertTypesSql} ORDER BY created_at DESC LIMIT 80`).all();
+        const myNotifs = (notifRes.results || [])
+          .filter((n) => n.user_id === session.user_id || (n.type === 'workout_completed' && myStudentIds.has(n.user_id)))
+          .map((n) => ({ ...n, read: Boolean(n.read) }));
         const subsRes = await db.prepare('SELECT * FROM subscriptions ORDER BY end_date ASC').all().catch(() => ({ results: [] }));
         const nutRes = await db.prepare('SELECT * FROM nutrition_daily WHERE date = ?').bind(todayLima).all().catch(() => ({ results: [] }));
         return json({
@@ -1016,7 +1025,7 @@ export async function onRequest(context) {
           custom_routines: mappedCustomRoutines,
           subscriptions: subsRes.results || [],
           nutrition_today: nutRes.results || [],
-          notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
+          notifications: myNotifs,
           messages: mappedMsgs
         });
       }
@@ -1027,8 +1036,10 @@ export async function onRequest(context) {
         const myStudentIds = new Set(myStudents.map((u) => u.id));
         const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
         const myAsgs = (asgRes.results || []).filter((a) => myStudentIds.has(a.student_id)).map(parseAssignment);
-        const notifRes = await db.prepare("SELECT * FROM notifications WHERE type IN ('workout_completed', 'attendance') ORDER BY created_at DESC LIMIT 50").all();
-        const myNotifs = (notifRes.results || []).filter((n) => (n.type === 'attendance' ? n.user_id === session.user_id : myStudentIds.has(n.user_id))).map((n) => ({ ...n, read: Boolean(n.read) }));
+        const notifRes = await db.prepare(`SELECT * FROM notifications WHERE type IN ${alertTypesSql} ORDER BY created_at DESC LIMIT 80`).all();
+        const myNotifs = (notifRes.results || [])
+          .filter((n) => n.user_id === session.user_id || (n.type === 'workout_completed' && myStudentIds.has(n.user_id)))
+          .map((n) => ({ ...n, read: Boolean(n.read) }));
         const nutRes = await db.prepare('SELECT * FROM nutrition_daily WHERE date = ?').bind(todayLima).all().catch(() => ({ results: [] }));
         const myNut = (nutRes.results || []).filter((n) => myStudentIds.has(n.user_id));
         // El entrenador asistente NO recibe datos de suscripciones ni cobranza
@@ -1323,12 +1334,13 @@ export async function onRequest(context) {
         .bind(JSON.stringify(body.progress || {}), now, asgId)
         .run();
 
-      const student = await db.prepare('SELECT name FROM users WHERE id = ?').bind(row.student_id).first();
+      const student = await db.prepare('SELECT name, coach_id FROM users WHERE id = ?').bind(row.student_id).first();
       await db
         .prepare('UPDATE users SET streak_days = streak_days + 1, updated_at = ? WHERE id = ?')
         .bind(now, row.student_id)
         .run();
 
+      const assignedCoachId = student?.coach_id && String(student.coach_id).trim() ? String(student.coach_id).trim() : 'u-hsalinas';
       const notifId = uid('ntf');
       const rtTitle = String(body.routine_title || row.routine_title || '').trim();
       const rawNote = String(body.student_note || body.note || '').trim();
@@ -1342,7 +1354,7 @@ export async function onRequest(context) {
         )
         .bind(
           notifId,
-          row.student_id,
+          assignedCoachId,
           'workout_completed',
           notifTitle,
           notifBody,
@@ -1376,7 +1388,9 @@ export async function onRequest(context) {
         await db.prepare('UPDATE notifications SET read = 1 WHERE user_id = ?').bind(session.user_id).run();
         return json({ ok: true });
       }
-      await db.prepare("UPDATE notifications SET read = 1 WHERE type = 'workout_completed' OR (type = 'attendance' AND user_id = ?)").bind(session.user_id).run();
+      await db.prepare(
+        "UPDATE notifications SET read = 1 WHERE user_id = ? OR (type = 'workout_completed' AND user_id IN (SELECT id FROM users WHERE coach_id = ?))"
+      ).bind(session.user_id, session.user_id).run();
       return json({ ok: true });
     }
 
@@ -1713,7 +1727,34 @@ export async function onRequest(context) {
         )
         .bind(id, session.user_id, todayLima, title, durationSec, nowIso)
         .run();
+      try {
+        const stu = await db.prepare('SELECT name, coach_id FROM users WHERE id = ?').bind(session.user_id).first();
+        const coachId = stu?.coach_id && String(stu.coach_id).trim() ? String(stu.coach_id).trim() : 'u-hsalinas';
+        const stuName = stu?.name || 'Un alumno';
+        const durLabel = durationSec >= 60 ? `${Math.round(durationSec / 60)} min` : `${durationSec} s`;
+        await db
+          .prepare('INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)')
+          .bind(uid('ntf'), coachId, 'recovery_completed', `${stuName} completó recuperación`, `${title} · ${durLabel}`, nowIso)
+          .run();
+      } catch (_) {}
       return json({ id, user_id: session.user_id, date: todayLima, title, duration_sec: durationSec, completed_at: nowIso }, 201);
+    }
+
+    // Notificar logro desbloqueado al coach asignado del alumno
+    if (path === '/api/achievements/unlock' && method === 'POST') {
+      const body = (await readJson(request, 16384)) || {};
+      const badgeTitle = String(body.title || 'Nuevo logro').trim().slice(0, 100);
+      const badgeDesc = String(body.description || '').trim().slice(0, 180);
+      const stu = await db.prepare('SELECT name, coach_id FROM users WHERE id = ?').bind(session.user_id).first();
+      const coachId = stu?.coach_id && String(stu.coach_id).trim() ? String(stu.coach_id).trim() : 'u-hsalinas';
+      const stuName = stu?.name || 'Un alumno';
+      const nowIso = new Date().toISOString();
+      const notifId = uid('ntf');
+      await db
+        .prepare('INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)')
+        .bind(notifId, coachId, 'achievement', `${stuName} desbloqueó un logro`, badgeDesc ? `${badgeTitle} · ${badgeDesc}` : badgeTitle, nowIso)
+        .run();
+      return json({ ok: true, id: notifId }, 201);
     }
 
     // Ficha unificada de Seguimiento 360° por alumno

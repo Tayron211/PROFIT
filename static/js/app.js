@@ -3930,6 +3930,9 @@
       if (allowCelebrate) {
         window.GymMane.celebrateBadge(newlyUnlocked[0]);
       }
+      if (state.user.role === 'student' && window.ProfitAPI?.notifyAchievementUnlocked) {
+        newlyUnlocked.slice(0, 3).forEach((b) => window.ProfitAPI.notifyAchievementUnlocked(b));
+      }
     }
   }
 
@@ -4341,15 +4344,16 @@
       state.alertsFilter === 'unread' ? !n.read : true
     );
     sourceNotifs.forEach((n) => {
-      const isAttendance = n.type === 'attendance';
-      const inferredName = isAttendance
-        ? String(n.title || '').replace(/\s*marc[óo]\s+asistencia.*$/i, '').trim()
-        : '';
-      const matchedByName = isAttendance && inferredName
+      const isCoachRouted = ['attendance', 'achievement', 'recovery_completed', 'workout_completed'].includes(n.type);
+      const inferredName = String(n.title || '')
+        .replace(/\s*(marc[óo]\s+asistencia|desbloque[óo]\s+un\s+logro|complet[óo]\s+recuperaci[óo]n|complet[óo]\s*:).*$/i, '')
+        .trim();
+      const matchedByName = inferredName && inferredName !== String(n.title || '').trim()
         ? (state.db.users || []).find((u) => String(u.name || '').trim().toLowerCase() === inferredName.toLowerCase())
         : null;
-      const sid = matchedByName?.id || (!isAttendance ? (n.student_id || n.user_id) : `att-${inferredName || n.id}`) || `misc-${n.id}`;
-      const student = matchedByName || (!isAttendance ? state.db.users.find((u) => u.id === sid) : null);
+      const directStudent = (state.db.users || []).find((u) => u.id === (n.student_id || n.user_id) && u.role === 'student');
+      const sid = matchedByName?.id || directStudent?.id || (isCoachRouted && inferredName ? `stu-${inferredName}` : `misc-${n.id}`);
+      const student = matchedByName || directStudent || null;
       const name = n.student_name || student?.name || inferredName || n.title || 'Alumno';
       if (!byId.has(sid)) {
         const g = { sid, student, name, items: [], unread: 0, latestTime: '' };
@@ -4408,12 +4412,18 @@
               return raw;
             };
             const latest = g.items[0];
-            const latestIsAttendance = latest?.type === 'attendance';
-            const onlyWorkouts = g.items.every((item) => item.type !== 'attendance');
-            const previewLabel = latestIsAttendance ? 'Asistencia' : 'Última rutina';
-            const preview = latestIsAttendance
-              ? String(latest.body || 'Asistió hoy').trim()
-              : (latest ? cleanTitle(latest) : 'Sesión finalizada');
+            const typeMeta = (t) => {
+              if (t === 'attendance') return { label: 'Asistencia', chip: 'Asistencia', title: 'Marcó asistencia hoy', dot: 'dot-positive' };
+              if (t === 'achievement') return { label: 'Logro', chip: 'Logro', title: 'Desbloqueó un logro', dot: 'dot-accent' };
+              if (t === 'recovery_completed') return { label: 'Recuperación', chip: 'Recuperación', title: 'Completó recuperación activa', dot: 'dot-positive' };
+              return { label: 'Última rutina', chip: 'Rutina', title: null, dot: 'dot-positive' };
+            };
+            const lm = typeMeta(latest?.type);
+            const onlyWorkouts = g.items.every((item) => item.type === 'workout_completed');
+            const previewLabel = lm.label;
+            const preview = latest?.type === 'workout_completed'
+              ? (latest ? cleanTitle(latest) : 'Sesión finalizada')
+              : String(latest?.body || lm.title || 'Actividad registrada').trim();
             const countLabel = onlyWorkouts
               ? `${g.items.length} ${g.items.length === 1 ? 'sesión' : 'sesiones'}`
               : `${g.items.length} ${g.items.length === 1 ? 'alerta' : 'alertas'}`;
@@ -4447,18 +4457,19 @@
                       <div class="d-flex flex-column gap-2 mb-3">
                         ${g.items
                   .map((n) => {
-                    const isAtt = n.type === 'attendance';
-                    const dispTitle = isAtt ? 'Marcó asistencia hoy' : cleanTitle(n);
+                    const tm = typeMeta(n.type);
+                    const isWorkout = n.type === 'workout_completed';
+                    const dispTitle = tm.title || cleanTitle(n);
                     const dispTime = formatShortDateTime(n.created_at);
-                    const noteTxt = isAtt ? String(n.body || '').trim() : cleanNote(n);
-                    const hasStats = !isAtt && Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
+                    const noteTxt = isWorkout ? cleanNote(n) : String(n.body || '').trim();
+                    const hasStats = isWorkout && Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
                     return `
                             <div class="glass-subcard p-3 d-flex flex-column gap-2">
                               <div class="d-flex align-items-center justify-content-between gap-2">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
-                                  <span class="status-dot dot-positive flex-shrink-0"></span>
+                                  <span class="status-dot ${tm.dot} flex-shrink-0"></span>
                                   <span class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(dispTitle)}</span>
-                                  ${isAtt ? `<span class="quiet-chip flex-shrink-0" style="font-size:10.5px;">Asistencia</span>` : ''}
+                                  <span class="quiet-chip flex-shrink-0 ${n.type === 'achievement' ? 'quiet-chip-accent' : ''}" style="font-size:10.5px;">${tm.chip}</span>
                                 </div>
                                 <span class="font-mono-num text-muted-c text-nowrap flex-shrink-0" style="font-size:11.5px;">${escapeHtml(dispTime)}</span>
                               </div>

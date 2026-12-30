@@ -733,6 +733,20 @@ window.ProfitAPI = (function () {
     return data;
   }
 
+  async function notifyAchievementUnlocked(badge) {
+    if (!useRustBackend || !badge) return;
+    try {
+      await fetch('/api/achievements/unlock', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          title: badge.title || badge.name || 'Nuevo logro',
+          description: badge.req || badge.desc || ''
+        })
+      });
+    } catch (_) {}
+  }
+
   return {
     init,
     isRustConnected,
@@ -758,6 +772,7 @@ window.ProfitAPI = (function () {
     setStudentNutritionGoals,
     syncRecoverySession,
     getStudentTracking,
-    checkInAttendance
+    checkInAttendance,
+    notifyAchievementUnlocked
   };
 })();
