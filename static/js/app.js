@@ -2578,7 +2578,7 @@
                 <img src="${userAvatarSrc(c)}" alt="${escapeHtml(c.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
                 <div class="min-w-0 flex-grow-1">
                   <div class="fw-medium text-truncate">${escapeHtml(coachDisplayName(c))}</div>
-                  <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(c.email)}</div>
+                  <div class="text-muted-c text-truncate" style="font-size:12px;">${c.username ? `<span class="font-mono-num" style="color:var(--accent-text);">@${escapeHtml(c.username)}</span> · ` : ''}${escapeHtml(c.email)}</div>
                 </div>
                 <span class="quiet-chip ${isHead ? 'quiet-chip-accent' : ''}">${isHead ? 'Admin' : 'Asistente'}</span>
               </div>
@@ -2650,7 +2650,7 @@
               <img src="${userAvatarSrc(s)}" alt="${escapeHtml(s.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
               <div class="min-w-0 flex-grow-1">
                 <div class="fw-medium text-truncate">${escapeHtml(s.name)}</div>
-                <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(s.email)}</div>
+                <div class="text-muted-c text-truncate" style="font-size:12px;">${s.username ? `<span class="font-mono-num" style="color:var(--accent-text);">@${escapeHtml(s.username)}</span> · ` : ''}${escapeHtml(s.email)}</div>
               </div>
               <span class="quiet-chip">${escapeHtml(s.level)}</span>
             </div>
