@@ -5312,9 +5312,9 @@ img {
   }
 }
 
-/* Deslizamiento nativo 120fps SIN cambio de opacidad (cero parpadeo garantizado) */
+/* Deslizamiento nativo ultra-suave 120fps SIN cambio de opacidad (cero parpadeo) */
 @keyframes glassEnter {
-  0%   { transform: translate3d(0, 8px, 0); }
+  0%   { transform: translate3d(0, 14px, 0); }
   100% { transform: translate3d(0, 0, 0); }
 }
 @keyframes shellFadeIn {
@@ -5326,15 +5326,15 @@ img {
   to   { opacity: 0; }
 }
 #rootMount.is-shell-entering {
-  animation: shellFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: shellFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 #rootMount.is-shell-exiting {
-  animation: shellFadeOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: shellFadeOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
 }
 #appView .view-enter,
 #appView.is-navigating .view-enter {
-  animation: glassEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: glassEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .progress-content-in {
   animation: glassEnter 280ms var(--ease-enter) backwards;
