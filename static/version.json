@@ -1,11 +1,11 @@
 {
-  "version": "4.2.4",
-  "apkVersion": "4.2.4",
+  "version": "4.2.5",
+  "apkVersion": "4.2.5",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.2.4 · Buscador de comidas sin recorte",
+  "title": "PROFIT APK v4.2.5 · Contador flotante de Recuperación activa",
   "highlights": [
-    "El desplegable de sugerencias de comidas peruanas ahora se muestra completo sobre las tarjetas sin cortarse.",
-    "Texto del buscador simplificado a 'Busca un plato'."
+    "Pastilla flotante persistente al iniciar una sesión de Recuperación activa: sigue visible al navegar por cualquier apartado.",
+    "Controles rápidos de pausa, completar ahora, cancelar y acceso directo a la sesión."
   ]
 }
