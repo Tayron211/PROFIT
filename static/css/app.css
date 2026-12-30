@@ -4834,3 +4834,41 @@ html.is-splash-active #welcomeMount {
 .quick-food-card:active {
   transform: scale(0.98);
 }
+
+/* Seguridad Auth: honeypot invisible + medidor de contraseña */
+.hp-field {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.pw-strength-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+[data-theme="light"] .pw-strength-track {
+  background: rgba(15, 23, 42, 0.1);
+}
+.pw-strength-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 220ms ease, background-color 220ms ease;
+}
+.pw-strength-fill.is-weak { background: #ef4444; }
+.pw-strength-fill.is-fair { background: #f59e0b; }
+.pw-strength-fill.is-good { background: #3b82f6; }
+.pw-strength-fill.is-strong { background: #10b981; }
+.pw-strength-label {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.pw-strength-label.is-weak { color: #ef4444; }
+.pw-strength-label.is-fair { color: #f59e0b; }
+.pw-strength-label.is-good { color: #3b82f6; }
+.pw-strength-label.is-strong { color: #10b981; }

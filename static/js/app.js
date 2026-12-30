@@ -189,40 +189,52 @@
             </div>
 
             <form id="loginForm" class="d-flex flex-column gap-3">
+              <div class="hp-field" aria-hidden="true">
+                <label for="loginWebsite">No completar</label>
+                <input type="text" id="loginWebsite" name="website" tabindex="-1" autocomplete="off" />
+              </div>
               <div>
                 <label for="loginEmail" class="section-label">Usuario o correo</label>
-                <input type="text" id="loginEmail" class="form-control form-control-glass w-100" placeholder="Usuario o correo" autocomplete="username" required />
+                <input type="text" id="loginEmail" class="form-control form-control-glass w-100" placeholder="Usuario o correo" maxlength="120" autocomplete="username" required />
               </div>
               <div>
                 <label for="loginPassword" class="section-label">Contraseña</label>
                 <div class="position-relative">
-                  <input type="password" id="loginPassword" class="form-control form-control-glass w-100 pe-5" placeholder="••••••••" autocomplete="current-password" required />
+                  <input type="password" id="loginPassword" class="form-control form-control-glass w-100 pe-5" placeholder="••••••••" maxlength="128" autocomplete="current-password" required />
                   <button type="button" class="pw-toggle-btn" data-toggle-pw="loginPassword" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
                 </div>
               </div>
               <div id="loginError" class="d-none p-2 px-3 rounded auth-error-box"></div>
-              <button type="submit" class="btn-glass-accent w-100 mt-1" style="height: 44px; border-radius: 12px;">Entrar</button>
+              <button type="submit" id="loginSubmitBtn" class="btn-glass-accent w-100 mt-1" style="height: 44px; border-radius: 12px;">Entrar</button>
             </form>
 
             <form id="registerForm" class="d-none flex-column gap-2">
+              <div class="hp-field" aria-hidden="true">
+                <label for="regWebsite">No completar</label>
+                <input type="text" id="regWebsite" name="website" tabindex="-1" autocomplete="off" />
+              </div>
               <div>
                 <label for="regName" class="section-label">Nombre completo</label>
-                <input type="text" id="regName" class="form-control form-control-glass w-100" placeholder="Ej. María Gómez" autocomplete="name" required />
+                <input type="text" id="regName" class="form-control form-control-glass w-100" placeholder="Ej. María Gómez" maxlength="100" autocomplete="name" required />
               </div>
               <div>
                 <label for="regEmail" class="section-label">Correo</label>
-                <input type="email" id="regEmail" class="form-control form-control-glass w-100" placeholder="maria@correo.com" autocomplete="email" required />
+                <input type="email" id="regEmail" class="form-control form-control-glass w-100" placeholder="maria@correo.com" maxlength="120" autocomplete="email" required />
               </div>
               <div>
                 <label for="regPhone" class="section-label">Celular (WhatsApp)</label>
-                <input type="tel" id="regPhone" class="form-control form-control-glass w-100 font-mono-num" placeholder="+51 999 999 999" autocomplete="tel" required />
+                <input type="tel" id="regPhone" class="form-control form-control-glass w-100 font-mono-num" placeholder="+51 999 999 999" maxlength="30" autocomplete="tel" required />
               </div>
               <div>
-                <label for="regPassword" class="section-label">Contraseña (mín. 6 caracteres)</label>
+                <div class="d-flex justify-content-between align-items-center">
+                  <label for="regPassword" class="section-label mb-1">Contraseña</label>
+                  <span id="regPwLabel" class="pw-strength-label"></span>
+                </div>
                 <div class="position-relative">
-                  <input type="password" id="regPassword" class="form-control form-control-glass w-100 pe-5" placeholder="••••••••" minlength="6" autocomplete="new-password" required />
+                  <input type="password" id="regPassword" class="form-control form-control-glass w-100 pe-5" placeholder="Mín. 8 caracteres (letras y números)" minlength="8" maxlength="128" autocomplete="new-password" required />
                   <button type="button" class="pw-toggle-btn" data-toggle-pw="regPassword" aria-label="Mostrar contraseña"><i data-lucide="eye" style="width:16px;height:16px;"></i></button>
                 </div>
+                <div class="pw-strength-track mt-1"><div id="regPwFill" class="pw-strength-fill"></div></div>
               </div>
               <div id="regError" class="d-none p-2 px-3 rounded auth-error-box"></div>
               <button type="submit" class="btn-glass-accent w-100 mt-2" style="height: 44px; border-radius: 12px;">Crear mi cuenta</button>
@@ -291,6 +303,40 @@
       });
     });
 
+    const regPwInput = document.getElementById('regPassword');
+    const regPwFill = document.getElementById('regPwFill');
+    const regPwLabel = document.getElementById('regPwLabel');
+    const updatePwStrength = () => {
+      if (!regPwInput || !regPwFill || !regPwLabel) return;
+      const v = regPwInput.value || '';
+      if (!v) {
+        regPwFill.style.width = '0%';
+        regPwFill.className = 'pw-strength-fill';
+        regPwLabel.textContent = '';
+        regPwLabel.className = 'pw-strength-label';
+        return;
+      }
+      let score = 0;
+      if (v.length >= 8) score++;
+      if (v.length >= 12) score++;
+      if (/[a-z]/.test(v) && /[A-Z]/.test(v)) score++;
+      if (/[0-9]/.test(v)) score++;
+      if (/[^a-zA-Z0-9]/.test(v)) score++;
+      const levels = [
+        { pct: '25%', cls: 'is-weak', txt: 'Débil' },
+        { pct: '50%', cls: 'is-fair', txt: 'Media' },
+        { pct: '75%', cls: 'is-good', txt: 'Fuerte' },
+        { pct: '100%', cls: 'is-strong', txt: 'Muy fuerte' }
+      ];
+      const idx = Math.max(0, Math.min(3, score - 1));
+      const lv = levels[idx];
+      regPwFill.style.width = lv.pct;
+      regPwFill.className = `pw-strength-fill ${lv.cls}`;
+      regPwLabel.textContent = lv.txt;
+      regPwLabel.className = `pw-strength-label ${lv.cls}`;
+    };
+    regPwInput?.addEventListener('input', updatePwStrength);
+
     document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const errBox = document.getElementById('regError');
@@ -300,7 +346,8 @@
           name: document.getElementById('regName').value,
           email: document.getElementById('regEmail').value,
           phone: document.getElementById('regPhone').value,
-          password: document.getElementById('regPassword').value
+          password: document.getElementById('regPassword').value,
+          website: document.getElementById('regWebsite')?.value || ''
         });
         state.user = user;
         state.onboardingPrompted = false;
@@ -324,14 +371,43 @@
       }
     });
 
+    let loginLockTimer = null;
+    const startLoginLockCountdown = (seconds, errBox, btn) => {
+      if (loginLockTimer) clearInterval(loginLockTimer);
+      let left = Math.max(1, Math.round(seconds));
+      const tick = () => {
+        if (!btn || !errBox) { clearInterval(loginLockTimer); return; }
+        if (left <= 0) {
+          clearInterval(loginLockTimer);
+          loginLockTimer = null;
+          btn.disabled = false;
+          btn.textContent = 'Entrar';
+          errBox.classList.add('d-none');
+          return;
+        }
+        const m = Math.floor(left / 60);
+        const s = String(left % 60).padStart(2, '0');
+        btn.disabled = true;
+        btn.textContent = `Espera ${m}:${s}`;
+        errBox.textContent = `Demasiados intentos fallidos. Por seguridad, espera ${m}:${s} para volver a intentar.`;
+        errBox.classList.remove('d-none');
+        left -= 1;
+      };
+      tick();
+      loginLockTimer = setInterval(tick, 1000);
+    };
+
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errBox = document.getElementById('loginError');
+      const submitBtn = document.getElementById('loginSubmitBtn');
       errBox.classList.add('d-none');
+      if (submitBtn) submitBtn.disabled = true;
       try {
         const user = await window.ProfitAPI.login(
           document.getElementById('loginEmail').value,
-          document.getElementById('loginPassword').value
+          document.getElementById('loginPassword').value,
+          { website: document.getElementById('loginWebsite')?.value || '' }
         );
         state.user = user;
         state.onboardingPrompted = false;
@@ -340,6 +416,11 @@
         await loadSessionData();
         renderAppShell();
       } catch (err) {
+        if (err.status === 429 && err.retryAfter > 0) {
+          startLoginLockCountdown(err.retryAfter, errBox, submitBtn);
+          return;
+        }
+        if (submitBtn) submitBtn.disabled = false;
         errBox.textContent = err.message || 'No se pudo iniciar sesión';
         errBox.classList.remove('d-none');
       }

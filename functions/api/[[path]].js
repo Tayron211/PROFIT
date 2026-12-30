@@ -3,15 +3,185 @@
 
 const ITERATIONS = 100000;
 const SESSION_DAYS = 7;
+const MAX_JSON_BYTES = 131072; // 128 KB
 
-function json(data, status = 200) {
+const SECURITY_HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload'
+};
+
+function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
-    }
+    headers: { ...SECURITY_HEADERS, ...extraHeaders }
   });
+}
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+  return toHex(new Uint8Array(buf));
+}
+
+async function hashToken(rawToken) {
+  return `sha256:${await sha256Hex(rawToken)}`;
+}
+
+function getClientIp(request) {
+  return String(request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown').split(',')[0].trim().slice(0, 64);
+}
+
+function getUserAgent(request) {
+  return String(request.headers.get('User-Agent') || '').slice(0, 180);
+}
+
+function isAllowedOrigin(request) {
+  const origin = request.headers.get('Origin');
+  if (!origin) return true; // Clientes nativos (Android APK / curl) sin Origin
+  try {
+    const reqOrigin = new URL(request.url).origin;
+    if (origin === reqOrigin) return true;
+    const u = new URL(origin);
+    if (u.hostname === 'profit-pe.pages.dev' || u.hostname.endsWith('.profit-pe.pages.dev')) return true;
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return true;
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
+const COMMON_WEAK_PASSWORDS = new Set([
+  '12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123',
+  'abc12345', 'iloveyou', 'admin123', 'profit123', 'letmein1', 'welcome1', '00000000'
+]);
+
+function validateStrongPassword(pw) {
+  const s = String(pw || '');
+  if (s.length < 8) return 'La contraseña debe tener al menos 8 caracteres';
+  if (s.length > 128) return 'La contraseña no puede superar los 128 caracteres';
+  if (!/[a-zA-Z]/.test(s) || !/[0-9]/.test(s)) {
+    return 'La contraseña debe incluir al menos una letra y un número';
+  }
+  if (COMMON_WEAK_PASSWORDS.has(s.toLowerCase())) {
+    return 'Elige una contraseña menos común';
+  }
+  return null;
+}
+
+let securityTablesReady = false;
+async function ensureSecurityTables(db) {
+  if (securityTablesReady) return;
+  try {
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS auth_rate_limits (
+        k TEXT PRIMARY KEY,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        window_start INTEGER NOT NULL,
+        locked_until INTEGER NOT NULL DEFAULT 0
+      )`
+    ).run();
+    await db.prepare(
+      `CREATE TABLE IF NOT EXISTS security_events (
+        id TEXT PRIMARY KEY,
+        event TEXT NOT NULL,
+        user_id TEXT DEFAULT '',
+        ip TEXT DEFAULT '',
+        user_agent TEXT DEFAULT '',
+        detail TEXT DEFAULT '',
+        created_at TEXT NOT NULL
+      )`
+    ).run();
+    securityTablesReady = true;
+  } catch (_) {}
+}
+
+async function getRateLimitStatus(db, key, windowSec) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  try {
+    const row = await db.prepare('SELECT attempts, window_start, locked_until FROM auth_rate_limits WHERE k = ?').bind(key).first();
+    if (!row) return { blocked: false, attempts: 0, retryAfter: 0 };
+    if (Number(row.locked_until || 0) > nowSec) {
+      return { blocked: true, attempts: Number(row.attempts || 0), retryAfter: Number(row.locked_until) - nowSec };
+    }
+    if (nowSec - Number(row.window_start || 0) > windowSec) {
+      await db.prepare('DELETE FROM auth_rate_limits WHERE k = ?').bind(key).run();
+      return { blocked: false, attempts: 0, retryAfter: 0 };
+    }
+    return { blocked: false, attempts: Number(row.attempts || 0), retryAfter: 0 };
+  } catch (_) {
+    return { blocked: false, attempts: 0, retryAfter: 0 };
+  }
+}
+
+async function registerRateLimitHit(db, key, maxAttempts, windowSec, lockSec) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  try {
+    const row = await db.prepare('SELECT attempts, window_start FROM auth_rate_limits WHERE k = ?').bind(key).first();
+    let attempts = 1;
+    let windowStart = nowSec;
+    if (row && nowSec - Number(row.window_start || 0) <= windowSec) {
+      attempts = Number(row.attempts || 0) + 1;
+      windowStart = Number(row.window_start);
+    }
+    const lockedUntil = attempts >= maxAttempts ? nowSec + lockSec : 0;
+    await db
+      .prepare(
+        `INSERT INTO auth_rate_limits (k, attempts, window_start, locked_until)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(k) DO UPDATE SET
+           attempts = excluded.attempts,
+           window_start = excluded.window_start,
+           locked_until = excluded.locked_until`
+      )
+      .bind(key, attempts, windowStart, lockedUntil)
+      .run();
+    return { attempts, locked: lockedUntil > nowSec, retryAfter: lockedUntil > nowSec ? lockedUntil - nowSec : 0 };
+  } catch (_) {
+    return { attempts: 0, locked: false, retryAfter: 0 };
+  }
+}
+
+async function clearRateLimit(db, key) {
+  try {
+    await db.prepare('DELETE FROM auth_rate_limits WHERE k = ?').bind(key).run();
+  } catch (_) {}
+}
+
+async function logSecurityEvent(db, event, request, userId = '', detail = '') {
+  try {
+    await db
+      .prepare(
+        `INSERT INTO security_events (id, event, user_id, ip, user_agent, detail, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(uid('sec'), String(event).slice(0, 48), String(userId || '').slice(0, 64), getClientIp(request), getUserAgent(request), String(detail || '').slice(0, 180), new Date().toISOString())
+      .run();
+  } catch (_) {}
+}
+
+async function verifyTurnstileIfConfigured(env, token, ip) {
+  const secret = env?.TURNSTILE_SECRET_KEY;
+  if (!secret) return true; // Opcional hasta configurar el secreto en Cloudflare Pages
+  if (!token) return false;
+  try {
+    const form = new FormData();
+    form.append('secret', secret);
+    form.append('response', String(token));
+    if (ip && ip !== 'unknown') form.append('remoteip', ip);
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: form
+    });
+    const out = await res.json();
+    return Boolean(out && out.success);
+  } catch (_) {
+    return false;
+  }
 }
 
 function toHex(bytes) {
@@ -335,39 +505,61 @@ async function getSession(request, db) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return null;
   const token = auth.slice(7).trim();
-  if (!token || token.length < 16) return null;
+  if (!token || token.length < 16 || token.length > 256) return null;
 
-  const row = await db
+  const hashed = await hashToken(token);
+  let row = await db
     .prepare(
       `SELECT s.token, s.user_id, s.role, s.expires_at
        FROM sessions s
        WHERE s.token = ?`
     )
-    .bind(token)
+    .bind(hashed)
     .first();
+
+  // Compatibilidad con sesiones legacy emitidas antes de token hashing
+  if (!row) {
+    row = await db
+      .prepare(
+        `SELECT s.token, s.user_id, s.role, s.expires_at
+         FROM sessions s
+         WHERE s.token = ?`
+      )
+      .bind(token)
+      .first();
+  }
 
   if (!row) return null;
   if (new Date(row.expires_at).getTime() < Date.now()) {
-    await db.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+    await db.prepare('DELETE FROM sessions WHERE token = ?').bind(row.token).run();
     return null;
   }
   return row;
 }
 
 async function createSession(db, userId, role) {
-  const token = randomToken(32);
+  const rawToken = randomToken(32);
+  const hashed = await hashToken(rawToken);
   const now = new Date();
   const exp = new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000);
   await db
     .prepare('INSERT INTO sessions (token, user_id, role, expires_at, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(token, userId, role, exp.toISOString(), now.toISOString())
+    .bind(hashed, userId, role, exp.toISOString(), now.toISOString())
     .run();
-  return token;
+  // Limpieza oportuna de sesiones vencidas del usuario
+  try {
+    await db.prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at < ?').bind(userId, now.toISOString()).run();
+  } catch (_) {}
+  return rawToken;
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = MAX_JSON_BYTES) {
   try {
-    return await request.json();
+    const cl = Number(request.headers.get('Content-Length') || 0);
+    if (cl > maxBytes) return null;
+    const text = await request.text();
+    if (!text || text.length > maxBytes) return null;
+    return JSON.parse(text);
   } catch (_) {
     return null;
   }
@@ -419,14 +611,43 @@ export async function onRequest(context) {
 
     await ensureSeeded(db);
     await ensureRoleColumns(db);
+    await ensureSecurityTables(db);
+
+    // Protección CSRF (Origin check) en mutaciones de navegadores
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !isAllowedOrigin(request)) {
+      await logSecurityEvent(db, 'csrf_blocked', request, '', path);
+      return json({ error: 'Origen no autorizado' }, 403);
+    }
 
     // 2. Registro público de cuenta (siempre rol 'student')
     if (path === '/api/auth/register' && method === 'POST') {
-      const body = await readJson(request);
+      const body = await readJson(request, 16384);
       if (!body) return json({ error: 'Solicitud inválida' }, 400);
 
-      const name = String(body.name || '').trim();
-      const email = String(body.email || '').trim().toLowerCase();
+      // Honeypot anti-bot
+      if (body.website && String(body.website).trim() !== '') {
+        await logSecurityEvent(db, 'bot_honeypot_register', request);
+        return json({ error: 'No se pudo procesar el registro' }, 400);
+      }
+
+      const clientIp = getClientIp(request);
+      const regIpKey = `reg:ip:${clientIp}`;
+      const regRl = await getRateLimitStatus(db, regIpKey, 3600);
+      if (regRl.blocked) {
+        return json(
+          { error: 'Demasiados registros recientes. Intenta más tarde.', retry_after: regRl.retryAfter },
+          429,
+          { 'Retry-After': String(regRl.retryAfter) }
+        );
+      }
+
+      const turnstileOk = await verifyTurnstileIfConfigured(env, body.turnstile_token, clientIp);
+      if (!turnstileOk) {
+        return json({ error: 'Verificación anti-bot fallida. Recarga e intenta de nuevo.' }, 403);
+      }
+
+      const name = String(body.name || '').trim().slice(0, 100);
+      const email = String(body.email || '').trim().toLowerCase().slice(0, 120);
       const phone = String(body.phone || '').trim().slice(0, 30);
       const phoneDigits = phone.replace(/\D+/g, '');
       const rawUser = await buildAutoUsername(db, name, email);
@@ -435,16 +656,18 @@ export async function onRequest(context) {
       const level = String(body.level || 'Principiante').trim().slice(0, 40);
 
       if (name.length < 2) return json({ error: 'Ingresa tu nombre completo' }, 400);
-      if (!email || !email.includes('@')) return json({ error: 'Ingresa un correo válido' }, 400);
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Ingresa un correo válido' }, 400);
       if (phoneDigits.length < 9) return json({ error: 'Ingresa un número de celular válido' }, 400);
       if (rawUser.length < 3) return json({ error: 'El usuario debe tener al menos 3 caracteres' }, 400);
-      if (password.length < 6) return json({ error: 'La contraseña debe tener al menos 6 caracteres' }, 400);
+      const pwErr = validateStrongPassword(password);
+      if (pwErr) return json({ error: pwErr }, 400);
 
       const existing = await db
         .prepare('SELECT id FROM users WHERE email = ? OR username = ?')
         .bind(email, rawUser)
         .first();
       if (existing) {
+        await registerRateLimitHit(db, regIpKey, 8, 3600, 1800);
         return json({ error: 'Ese correo o usuario ya está registrado' }, 409);
       }
 
@@ -460,20 +683,54 @@ export async function onRequest(context) {
         .bind(id, rawUser, email, name, hash, salt, phone, goal, level, now, now)
         .run();
 
+      await registerRateLimitHit(db, regIpKey, 5, 3600, 3600);
+      await logSecurityEvent(db, 'register_ok', request, id, email);
       const token = await createSession(db, id, 'student');
       const created = await db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
       return json({ token, user: publicUser(created) }, 201);
     }
 
-    // 3. Login con verificación PBKDF2-SHA256
+    // 3. Login con verificación PBKDF2-SHA256 + Rate Limiting progresivo + Auditoría
     if (path === '/api/auth/login' && method === 'POST') {
-      const body = await readJson(request);
+      const body = await readJson(request, 16384);
       if (!body) return json({ error: 'Solicitud inválida' }, 400);
 
-      const identifier = String(body.email || body.username || '').trim().toLowerCase();
+      // Honeypot anti-bot
+      if (body.website && String(body.website).trim() !== '') {
+        await logSecurityEvent(db, 'bot_honeypot_login', request);
+        return json({ error: 'Usuario o contraseña incorrectos' }, 401);
+      }
+
+      const identifier = String(body.email || body.username || '').trim().toLowerCase().slice(0, 120);
       const password = String(body.password || '');
       if (!identifier || !password) {
         return json({ error: 'Ingresa tu usuario y contraseña' }, 400);
+      }
+      if (password.length > 128) {
+        return json({ error: 'Usuario o contraseña incorrectos' }, 401);
+      }
+
+      const clientIp = getClientIp(request);
+      const ipKey = `login:ip:${clientIp}`;
+      const acctKey = `login:acct:${await sha256Hex(identifier)}`;
+      const [ipRl, acctRl] = await Promise.all([
+        getRateLimitStatus(db, ipKey, 900),
+        getRateLimitStatus(db, acctKey, 900)
+      ]);
+      if (ipRl.blocked || acctRl.blocked) {
+        const retryAfter = Math.max(ipRl.retryAfter, acctRl.retryAfter, 60);
+        const mins = Math.ceil(retryAfter / 60);
+        await logSecurityEvent(db, 'login_locked', request, '', identifier);
+        return json(
+          { error: `Demasiados intentos fallidos. Espera ${mins} min e inténtalo de nuevo.`, retry_after: retryAfter },
+          429,
+          { 'Retry-After': String(retryAfter) }
+        );
+      }
+
+      const turnstileOk = await verifyTurnstileIfConfigured(env, body.turnstile_token, clientIp);
+      if (!turnstileOk) {
+        return json({ error: 'Verificación anti-bot fallida. Recarga e intenta de nuevo.' }, 403);
       }
 
       const userRow = await db
@@ -484,14 +741,34 @@ export async function onRequest(context) {
       if (!userRow) {
         // Coste equivalente para evitar enumeración por tiempo
         await hashPassword(password);
+        await Promise.all([
+          registerRateLimitHit(db, ipKey, 15, 900, 900),
+          registerRateLimitHit(db, acctKey, 5, 900, 900)
+        ]);
+        await logSecurityEvent(db, 'login_fail', request, '', identifier);
         return json({ error: 'Usuario o contraseña incorrectos' }, 401);
       }
 
       const ok = await verifyPassword(password, userRow.password_hash, userRow.password_salt);
       if (!ok) {
+        const [, acctHit] = await Promise.all([
+          registerRateLimitHit(db, ipKey, 15, 900, 900),
+          registerRateLimitHit(db, acctKey, 5, 900, 900)
+        ]);
+        await logSecurityEvent(db, acctHit.locked ? 'login_locked' : 'login_fail', request, userRow.id, identifier);
+        if (acctHit.locked) {
+          const mins = Math.ceil(acctHit.retryAfter / 60);
+          return json(
+            { error: `Cuenta bloqueada temporalmente por seguridad. Espera ${mins} min.`, retry_after: acctHit.retryAfter },
+            429,
+            { 'Retry-After': String(acctHit.retryAfter) }
+          );
+        }
         return json({ error: 'Usuario o contraseña incorrectos' }, 401);
       }
 
+      await clearRateLimit(db, acctKey);
+      await logSecurityEvent(db, 'login_ok', request, userRow.id, userRow.username);
       const token = await createSession(db, userRow.id, userRow.role);
       return json({ token, user: publicUser(userRow) });
     }
@@ -501,6 +778,7 @@ export async function onRequest(context) {
       const session = await getSession(request, db);
       if (session) {
         await db.prepare('DELETE FROM sessions WHERE token = ?').bind(session.token).run();
+        await logSecurityEvent(db, 'logout', request, session.user_id);
       }
       return json({ ok: true });
     }
@@ -513,20 +791,31 @@ export async function onRequest(context) {
 
     // 5. Cambio de contraseña propio (alumno o coach)
     if (path === '/api/auth/change-password' && method === 'POST') {
-      const body = await readJson(request);
+      const body = await readJson(request, 16384);
       if (!body) return json({ error: 'Solicitud inválida' }, 400);
+
+      const cpKey = `cp:u:${session.user_id}`;
+      const cpRl = await getRateLimitStatus(db, cpKey, 900);
+      if (cpRl.blocked) {
+        return json(
+          { error: 'Demasiados intentos. Espera unos minutos antes de reintentar.', retry_after: cpRl.retryAfter },
+          429,
+          { 'Retry-After': String(cpRl.retryAfter) }
+        );
+      }
 
       const currentPassword = String(body.current_password || '');
       const newPassword = String(body.new_password || '');
-      if (newPassword.length < 6) {
-        return json({ error: 'La nueva contraseña debe tener al menos 6 caracteres' }, 400);
-      }
+      const pwErr = validateStrongPassword(newPassword);
+      if (pwErr) return json({ error: pwErr }, 400);
 
       const userRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(session.user_id).first();
       if (!userRow) return json({ error: 'Usuario no encontrado' }, 404);
 
       const ok = await verifyPassword(currentPassword, userRow.password_hash, userRow.password_salt);
       if (!ok) {
+        await registerRateLimitHit(db, cpKey, 5, 900, 900);
+        await logSecurityEvent(db, 'password_change_fail', request, session.user_id);
         return json({ error: 'La contraseña actual no es correcta' }, 403);
       }
 
@@ -543,7 +832,21 @@ export async function onRequest(context) {
         .bind(session.user_id, session.token)
         .run();
 
+      await clearRateLimit(db, cpKey);
+      await logSecurityEvent(db, 'password_changed', request, session.user_id);
       return json({ ok: true, message: 'Contraseña actualizada correctamente' });
+    }
+
+    // 5b. Registro de eventos de seguridad (solo Admin general)
+    if (path === '/api/security/events' && method === 'GET') {
+      if (!isAdminRole(session.role)) {
+        return json({ error: 'Solo el administrador puede ver los registros de seguridad' }, 403);
+      }
+      const evRes = await db
+        .prepare('SELECT id, event, user_id, ip, detail, created_at FROM security_events ORDER BY created_at DESC LIMIT 50')
+        .all()
+        .catch(() => ({ results: [] }));
+      return json({ events: evRes.results || [] });
     }
 
     // 6. Bootstrap (RBAC estricto)
@@ -1237,6 +1540,7 @@ export async function onRequest(context) {
 
     return json({ error: 'Ruta API no encontrada' }, 404);
   } catch (err) {
+    console.error(JSON.stringify({ level: 'error', path, method, msg: String(err && err.message || err) }));
     return json({ error: 'Error interno del servidor' }, 500);
   }
 }

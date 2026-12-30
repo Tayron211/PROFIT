@@ -105,7 +105,13 @@ window.ProfitAPI = (function () {
   }
 
   function uid(prefix) {
-    return `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      const arr = new Uint8Array(6);
+      window.crypto.getRandomValues(arr);
+      const hex = Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+      return `${prefix}-${hex}`;
+    }
+    return `${prefix}-${Date.now().toString(36)}`;
   }
 
   async function init() {
@@ -127,16 +133,26 @@ window.ProfitAPI = (function () {
     listeners.push(fn);
   }
 
-  async function login(email, password) {
+  async function login(email, password, extra = {}) {
     const normalized = String(email || '').trim().toLowerCase();
     if (useRustBackend) {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: normalized, password })
+        body: JSON.stringify({
+          email: normalized,
+          password,
+          website: extra.website || '',
+          turnstile_token: extra.turnstile_token || ''
+        })
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Credenciales inválidas');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || 'Credenciales inválidas');
+        err.status = res.status;
+        err.retryAfter = Number(res.headers.get('Retry-After') || data.retry_after || 0);
+        throw err;
+      }
       setToken(data.token);
       return data.user;
     }
@@ -449,7 +465,7 @@ window.ProfitAPI = (function () {
     return u;
   }
 
-  async function register({ name, email, phone, username, password, goal, level }) {
+  async function register({ name, email, phone, username, password, goal, level, website, turnstile_token }) {
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPhone = String(phone || '').trim();
     const cleanUser = String(username || cleanEmail.split('@')[0] || '').trim().toLowerCase();
@@ -460,10 +476,25 @@ window.ProfitAPI = (function () {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email: cleanEmail, phone: cleanPhone, username: cleanUser, password, goal, level })
+        body: JSON.stringify({
+          name,
+          email: cleanEmail,
+          phone: cleanPhone,
+          username: cleanUser,
+          password,
+          goal,
+          level,
+          website: website || '',
+          turnstile_token: turnstile_token || ''
+        })
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'No se pudo crear la cuenta');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || 'No se pudo crear la cuenta');
+        err.status = res.status;
+        err.retryAfter = Number(res.headers.get('Retry-After') || data.retry_after || 0);
+        throw err;
+      }
       setToken(data.token);
       return data.user;
     }
