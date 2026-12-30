@@ -1340,6 +1340,7 @@ window.ProfitMusic = (function () {
 
   function setSource(src) {
     state.source = src;
+    state._skipViewAnim = true;
     localStorage.setItem(SOURCE_KEY, src);
     notify();
   }
@@ -1865,9 +1866,11 @@ window.ProfitMusic = (function () {
     const curTrack = state.tracks[state.index] || null;
     const spEmbed = toSpotifyEmbed(state.spotifyUrl);
     const ytEmbed = toYouTubeEmbed(state.ytUrl);
+    const skipAnim = Boolean(state._skipViewAnim);
+    state._skipViewAnim = false;
 
     return `
-      <div class="view-enter music-view-enter">
+      <div class="${skipAnim ? '' : 'view-enter music-view-enter'}">
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
           <div>
             <h1 class="page-title">Música</h1>
@@ -2143,13 +2146,10 @@ window.ProfitMusic = (function () {
         const seg = document.getElementById('musicSourceSeg');
         if (seg) {
           seg.dataset.pos = nextSrc === 'spotify' ? '1' : nextSrc === 'youtube' ? '2' : '0';
-          seg.classList.remove('is-bouncing');
-          void seg.offsetWidth;
-          seg.classList.add('is-bouncing');
           seg.querySelectorAll('.ios-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
         }
         clearTimeout(srcSwitchTimer);
-        srcSwitchTimer = setTimeout(() => setSource(nextSrc), 240);
+        srcSwitchTimer = setTimeout(() => setSource(nextSrc), 180);
       });
     });
 
