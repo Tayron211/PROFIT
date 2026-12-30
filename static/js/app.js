@@ -1100,8 +1100,13 @@
   }
 
   // ---- COACH: Panel ----
+  function localTodayIso() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   function getFilteredPanelAssignments() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localTodayIso();
     const q = String(state.panelSearch || '').trim().toLowerCase();
     return state.db.assignments
       .filter((a) => {
@@ -1184,7 +1189,7 @@
 
   function renderCoachPanel() {
     const st = students();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localTodayIso();
     const todayLabel = new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
     const allAsg = state.db.assignments;
     const todayAsg = allAsg.filter((a) => a.assigned_date === today);
@@ -2448,7 +2453,7 @@
       const g = byId.get(sid);
       g.items.push(n);
       if (!n.read) g.unread++;
-      const ts = String(n.created_at || '').slice(0, 16).replace('T', ' ');
+      const ts = String(n.created_at || '');
       if (ts > g.latestTime) g.latestTime = ts;
     });
 
@@ -2486,7 +2491,7 @@
                         </span>
                         <div class="min-w-0">
                           <div class="fw-medium text-truncate" style="font-size:15px;">${escapeHtml(g.name)}</div>
-                          <div class="text-muted-c font-mono-num" style="font-size:11.5px;">${g.items.length} ${g.items.length === 1 ? 'reporte' : 'reportes'}${g.latestTime ? ` · ${escapeHtml(g.latestTime)}` : ''}</div>
+                          <div class="text-muted-c font-mono-num" style="font-size:11.5px;">${g.items.length} ${g.items.length === 1 ? 'reporte' : 'reportes'}${g.latestTime ? ` · ${escapeHtml(formatShortDateTime(g.latestTime))}` : ''}</div>
                         </div>
                       </div>
                       ${g.unread ? `<span class="count-pill flex-shrink-0">${g.unread}</span>` : ''}
@@ -2523,7 +2528,7 @@
                 ${activeGroup.items
                   .map((n) => {
                     const dispTitle = n.routine_title || n.title || 'Sesión finalizada';
-                    const dispTime = String(n.created_at || '').slice(0, 16).replace('T', ' ');
+                    const dispTime = formatShortDateTime(n.created_at);
                     const hasStats = Number.isFinite(Number(n.duration_min)) && Number.isFinite(Number(n.perceived_effort));
                     return `
                     <div class="col-12 col-md-6">
@@ -3331,61 +3336,54 @@
       btn.addEventListener('click', () => navigateTo(btn.dataset.inlineTab));
     });
 
-    // Interactividad del Panel del entrenador
+    // Interactividad del Panel del entrenador (delegación única sin listeners duplicados)
+    const panelTbody = document.getElementById('panelAssignmentsTbody');
     const refreshPanelTable = () => {
-      const tbody = document.getElementById('panelAssignmentsTbody');
-      if (!tbody) return;
-      tbody.innerHTML = renderPanelAssignmentRows(getFilteredPanelAssignments());
+      if (!panelTbody) return;
+      panelTbody.innerHTML = renderPanelAssignmentRows(getFilteredPanelAssignments());
       if (window.lucide) window.lucide.createIcons();
-      bindPanelRowActions();
     };
 
-    const bindPanelRowActions = () => {
-      document.getElementById('panelEmptyAssignBtn')?.addEventListener('click', () => openAssignModal());
-      document.querySelectorAll('[data-panel-chat]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.chatPeerId = btn.dataset.panelChat;
-          navigateTo('messages');
-        });
+    panelTbody?.addEventListener('click', (e) => {
+      const emptyBtn = e.target.closest('#panelEmptyAssignBtn');
+      if (emptyBtn) {
+        openAssignModal();
+        return;
+      }
+      const chatBtn = e.target.closest('[data-panel-chat]');
+      if (chatBtn) {
+        state.chatPeerId = chatBtn.dataset.panelChat;
+        navigateTo('messages');
+        return;
+      }
+      const assignBtn = e.target.closest('[data-quick-assign]');
+      if (assignBtn) {
+        openAssignModal(assignBtn.dataset.quickAssign);
+      }
+    });
+
+    const setPanelFilter = (filterKey, scrollToTable = false) => {
+      state.panelFilter = filterKey;
+      document.querySelectorAll('[data-panel-filter]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.panelFilter === state.panelFilter);
       });
-      document.querySelectorAll('#panelAssignmentsTbody [data-quick-assign]').forEach((btn) => {
-        btn.addEventListener('click', () => openAssignModal(btn.dataset.quickAssign));
-      });
+      refreshPanelTable();
+      if (scrollToTable) {
+        document.getElementById('panelAssignmentsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     };
 
     document.querySelectorAll('[data-panel-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.panelFilter = btn.dataset.panelFilter;
-        document.querySelectorAll('[data-panel-filter]').forEach((b) => {
-          b.classList.toggle('is-active', b.dataset.panelFilter === state.panelFilter);
-        });
-        refreshPanelTable();
-      });
+      btn.addEventListener('click', () => setPanelFilter(btn.dataset.panelFilter));
     });
 
     document.querySelectorAll('[data-panel-kpi-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.panelFilter = btn.dataset.panelKpiFilter;
-        document.querySelectorAll('[data-panel-filter]').forEach((b) => {
-          b.classList.toggle('is-active', b.dataset.panelFilter === state.panelFilter);
-        });
-        refreshPanelTable();
-        document.getElementById('panelAssignmentsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      btn.addEventListener('click', () => setPanelFilter(btn.dataset.panelKpiFilter, true));
     });
 
     document.getElementById('panelSearchInput')?.addEventListener('input', (e) => {
       state.panelSearch = e.target.value || '';
       refreshPanelTable();
-    });
-
-    document.getElementById('panelEmptyAssignBtn')?.addEventListener('click', () => openAssignModal());
-
-    document.querySelectorAll('[data-panel-chat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.chatPeerId = btn.dataset.panelChat;
-        navigateTo('messages');
-      });
     });
 
     document.getElementById('panelMarkAllReadBtn')?.addEventListener('click', async () => {
@@ -3414,6 +3412,7 @@
     });
 
     document.querySelectorAll('[data-quick-assign]').forEach((btn) => {
+      if (panelTbody && panelTbody.contains(btn)) return;
       btn.addEventListener('click', () => openAssignModal(btn.dataset.quickAssign));
     });
 
