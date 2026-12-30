@@ -2469,6 +2469,105 @@
     return Math.max(0, Number(localStorage.getItem(key) || 0));
   }
 
+  function getTodayRecoveryLog(userId) {
+    try {
+      const key = `profit_recovery_log_v1_${userId}_${getTodayKey()}`;
+      const raw = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function recordRecoverySession(userId, title, durationSec) {
+    const countKey = `profit_recovery_v1_${userId}_${getTodayKey()}`;
+    const logKey = `profit_recovery_log_v1_${userId}_${getTodayKey()}`;
+    const nextCount = getTodayRecoveryCount(userId) + 1;
+    localStorage.setItem(countKey, String(nextCount));
+    const log = getTodayRecoveryLog(userId);
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    log.unshift({ title, duration_sec: Number(durationSec) || 60, at: hhmm });
+    localStorage.setItem(logKey, JSON.stringify(log.slice(0, 20)));
+    return nextCount;
+  }
+
+  const activeRecovery = {
+    interval: null,
+    title: '',
+    totalSec: 0,
+    leftSec: 0,
+    paused: false
+  };
+
+  function recoveryCue(title, elapsedSec) {
+    if (/respir|breathing|medit|box|descanso|sueñ/i.test(title)) {
+      const phase = elapsedSec % 12;
+      if (phase < 4) return 'Inhala profundo por la nariz…';
+      if (phase < 8) return 'Mantén el aire con calma…';
+      return 'Exhala lento por la boca…';
+    }
+    const cycle = Math.floor(elapsedSec / 30) % 2;
+    return cycle === 0 ? 'Mantén la postura y relaja los hombros' : 'Cambia de lado o ajusta la tensión suavemente';
+  }
+
+  function stopRecoveryTimer() {
+    if (activeRecovery.interval) {
+      clearInterval(activeRecovery.interval);
+      activeRecovery.interval = null;
+    }
+    activeRecovery.title = '';
+    activeRecovery.totalSec = 0;
+    activeRecovery.leftSec = 0;
+    activeRecovery.paused = false;
+  }
+
+  function completeActiveRecovery() {
+    const title = activeRecovery.title || 'Recuperación activa';
+    const dur = activeRecovery.totalSec || 60;
+    stopRecoveryTimer();
+    recordRecoverySession(state.user.id, title, dur);
+    if (window.MyWorkouts?.burst) window.MyWorkouts.burst();
+    showToast('Recuperación completada', `${title} registrada en tu progreso de hoy`);
+    if (state.tab === 'recovery') renderView();
+  }
+
+  function updateActiveRecoveryDom() {
+    const clock = document.getElementById('recActiveClock');
+    const bar = document.getElementById('recActiveBar');
+    const cue = document.getElementById('recActiveCue');
+    const pauseBtn = document.getElementById('recPauseBtn');
+    if (clock) clock.textContent = formatClock(activeRecovery.leftSec);
+    const pct = activeRecovery.totalSec
+      ? Math.min(100, Math.round(((activeRecovery.totalSec - activeRecovery.leftSec) / activeRecovery.totalSec) * 100))
+      : 0;
+    if (bar) bar.style.width = `${pct}%`;
+    if (cue) {
+      const elapsed = Math.max(0, activeRecovery.totalSec - activeRecovery.leftSec);
+      cue.textContent = activeRecovery.paused ? 'Sesión en pausa' : recoveryCue(activeRecovery.title, elapsed);
+    }
+    if (pauseBtn) pauseBtn.textContent = activeRecovery.paused ? 'Reanudar' : 'Pausar';
+  }
+
+  function startRecoverySession(title, sec) {
+    stopRecoveryTimer();
+    activeRecovery.title = title;
+    activeRecovery.totalSec = Math.max(10, Number(sec) || 60);
+    activeRecovery.leftSec = activeRecovery.totalSec;
+    activeRecovery.paused = false;
+    activeRecovery.interval = setInterval(() => {
+      if (activeRecovery.paused) return;
+      activeRecovery.leftSec = Math.max(0, activeRecovery.leftSec - 1);
+      if (activeRecovery.leftSec <= 0) {
+        completeActiveRecovery();
+        return;
+      }
+      updateActiveRecoveryDom();
+    }, 1000);
+    showToast('Sesión iniciada', `${title} · ${Math.round(activeRecovery.totalSec / 60)} min`);
+    if (state.tab === 'recovery') renderView();
+  }
+
   function getTodayBurnedKcal(userId) {
     const today = getTodayKey();
     let kcal = 0;
@@ -2658,13 +2757,23 @@
     `;
   }
 
-  // ---- GymMane: Recuperación (6 protocolos con ilustraciones reales + sonido rest_over.wav) ----
+  // ---- GymMane: Recuperación activa (sesiones guiadas reales + registro diario persistente) ----
   function renderRecoveryView() {
     const recToday = getTodayRecoveryCount(state.user.id);
+    const recLog = getTodayRecoveryLog(state.user.id);
+    const totalMinToday = Math.round(recLog.reduce((s, r) => s + (Number(r.duration_sec) || 0), 0) / 60);
+    const goalSessions = 2;
+    const goalPct = Math.min(100, Math.round((recToday / goalSessions) * 100));
+    const doneTitles = new Set(recLog.map((r) => r.title));
     const readiness = window.ProfitGymWP
       ? window.ProfitGymWP.computeMuscleReadiness(state.user.id, state.db.assignments, state.db.routines)
       : [];
     const fatigued = readiness.filter((r) => r.pct < 85);
+    const isRunning = !!activeRecovery.title && activeRecovery.totalSec > 0;
+    const activePct = isRunning
+      ? Math.min(100, Math.round(((activeRecovery.totalSec - activeRecovery.leftSec) / activeRecovery.totalSec) * 100))
+      : 0;
+    const activeElapsed = isRunning ? Math.max(0, activeRecovery.totalSec - activeRecovery.leftSec) : 0;
 
     return `
       <div class="view-enter">
@@ -2674,10 +2783,41 @@
             <p class="page-subtitle">Protocolos guiados conectados a la carga de tus rutinas</p>
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="quiet-chip quiet-chip-positive font-mono-num">${recToday} ${recToday === 1 ? 'sesión' : 'sesiones'} hoy</span>
+            <span class="quiet-chip quiet-chip-positive font-mono-num">${recToday} ${recToday === 1 ? 'sesión' : 'sesiones'} · ${totalMinToday} min hoy</span>
             <button type="button" class="quiet-chip border-0" style="cursor:pointer;" data-jump-tab="anatomy">Ver mapa corporal</button>
           </div>
         </div>
+
+        ${isRunning ? `
+        <div class="glass-card p-3 p-md-4 mb-3" id="activeRecoveryCard" style="border-color:var(--accent-border)!important;">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="min-w-0">
+              <div class="section-label m-0" style="color:var(--accent-text);">Sesión guiada en curso</div>
+              <div class="fw-medium fs-5 text-truncate">${escapeHtml(activeRecovery.title)}</div>
+              <div class="text-secondary-c" id="recActiveCue" style="font-size:13px;">${activeRecovery.paused ? 'Sesión en pausa' : escapeHtml(recoveryCue(activeRecovery.title, activeElapsed))}</div>
+            </div>
+            <div class="font-mono-num fw-semibold" id="recActiveClock" style="font-size:32px;color:var(--accent-text);">${formatClock(activeRecovery.leftSec)}</div>
+          </div>
+          <div class="glass-progress mb-3" style="height:8px;">
+            <div class="glass-progress-bar" id="recActiveBar" style="width:${activePct}%;"></div>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn-glass-secondary px-3" id="recPauseBtn">${activeRecovery.paused ? 'Reanudar' : 'Pausar'}</button>
+            <button type="button" class="btn-glass-accent px-3" id="recCompleteNowBtn">Completar ahora</button>
+            <button type="button" class="btn-glass-secondary px-3 ms-auto" id="recCancelBtn">Cancelar</button>
+          </div>
+        </div>
+        ` : `
+        <div class="glass-card p-3 p-md-4 mb-3">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <span class="section-label m-0">Meta diaria de recuperación</span>
+            <span class="font-mono-num text-muted-c" style="font-size:12px;">${recToday}/${goalSessions} sesiones · ${totalMinToday} min</span>
+          </div>
+          <div class="glass-progress" style="height:7px;">
+            <div class="glass-progress-bar ${goalPct >= 100 ? 'done' : ''}" style="width:${goalPct}%;"></div>
+          </div>
+        </div>
+        `}
 
         ${readiness.length ? `
         <div class="glass-card p-3 p-md-4 mb-3">
@@ -2686,7 +2826,7 @@
               <div class="section-label mb-0">Estado muscular según tus rutinas</div>
               <div class="text-secondary-c" style="font-size:12.5px;">${fatigued.length ? `Prioriza movilidad en: ${fatigued.map((f) => f.label).join(', ')}` : 'Todos tus grupos musculares están listos para entrenar'}</div>
             </div>
-            <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" data-jump-tab="${state.user.role === 'coach' ? 'routines' : 'today'}">${state.user.role === 'coach' ? 'Ir a rutinas' : 'Ir a mi rutina'}</button>
+            <button type="button" class="quiet-chip quiet-chip-accent border-0" style="cursor:pointer;" data-jump-tab="${isCoachLike() ? 'routines' : 'today'}">${isCoachLike() ? 'Ir a rutinas' : 'Ir a mi rutina'}</button>
           </div>
           <div class="row g-2">
             ${readiness.map((m) => `
@@ -2707,26 +2847,41 @@
         ` : ''}
 
         <div class="row g-3">
-          ${window.GymMane.RECOVERY_PROTOCOLS.map(
-            (p) => `
+          ${window.GymMane.RECOVERY_PROTOCOLS.map((p) => {
+            const doneToday = doneTitles.has(p.title);
+            const isThisActive = isRunning && activeRecovery.title === p.title;
+            return `
             <div class="col-md-6 col-xl-4">
-              <div class="glass-card glass-card-interactive p-3 h-100 d-flex flex-column">
+              <div class="glass-card glass-card-interactive p-3 h-100 d-flex flex-column" style="${isThisActive ? 'border-color:var(--accent-border)!important;' : ''}">
                 <div class="exercise-seq-frame mb-3" style="background:rgba(255,255,255,0.03);">
                   <img src="${p.img}" alt="${escapeHtml(p.title)}" class="seq-img active" style="object-fit:contain;padding:12px;filter:none;" />
                 </div>
-                <div class="d-flex align-items-center justify-content-between mb-1">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
                   <h2 class="fs-6 fw-medium m-0">${escapeHtml(p.title)}</h2>
-                  <span class="quiet-chip font-mono-num">${Math.round(p.duration_sec / 60)} min</span>
+                  <span class="quiet-chip ${doneToday ? 'quiet-chip-positive' : ''} font-mono-num">${doneToday ? 'Lista ✓' : `${Math.round(p.duration_sec / 60)} min`}</span>
                 </div>
                 <p class="text-secondary-c flex-grow-1 mb-3" style="font-size:13px;">${escapeHtml(p.benefit)}</p>
-                <button type="button" class="btn-glass-accent w-100" data-rec-timer="${p.duration_sec}" data-rec-title="${escapeHtml(p.title)}">
-                  Iniciar sesión
+                <button type="button" class="${isThisActive ? 'btn-glass-secondary' : 'btn-glass-accent'} w-100" data-rec-timer="${p.duration_sec}" data-rec-title="${escapeHtml(p.title)}">
+                  ${isThisActive ? 'En curso…' : doneToday ? 'Repetir sesión' : 'Iniciar sesión'}
                 </button>
               </div>
-            </div>
-          `
-          ).join('')}
+            </div>`;
+          }).join('')}
         </div>
+
+        ${recLog.length ? `
+        <div class="glass-card p-3 p-md-4 mt-3">
+          <div class="section-label mb-2">Completadas hoy</div>
+          <div class="d-flex flex-column gap-2">
+            ${recLog.slice(0, 6).map((r) => `
+              <div class="glass-subcard p-2 px-3 d-flex align-items-center justify-content-between gap-2" style="font-size:12.5px;">
+                <span class="fw-medium text-truncate">${escapeHtml(r.title)}</span>
+                <span class="font-mono-num text-muted-c text-nowrap">${Math.max(1, Math.round((Number(r.duration_sec) || 60) / 60))} min · ${escapeHtml(r.at || '')}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        ` : ''}
       </div>
     `;
   }
@@ -4719,12 +4874,23 @@
       btn.addEventListener('click', () => {
         const sec = parseInt(btn.dataset.recTimer, 10);
         const title = btn.dataset.recTitle;
-        window.MyWorkouts.startRestPill(sec, () => {
-          window.MyWorkouts.burst();
-          showToast('Recuperación completa', title);
-        });
-        showToast('Sesión iniciada', `${title} · ${Math.round(sec / 60)} min`);
+        startRecoverySession(title, sec);
       });
+    });
+
+    document.getElementById('recPauseBtn')?.addEventListener('click', () => {
+      activeRecovery.paused = !activeRecovery.paused;
+      updateActiveRecoveryDom();
+    });
+
+    document.getElementById('recCompleteNowBtn')?.addEventListener('click', () => {
+      completeActiveRecovery();
+    });
+
+    document.getElementById('recCancelBtn')?.addEventListener('click', () => {
+      stopRecoveryTimer();
+      showToast('Sesión cancelada', 'Puedes iniciar otro protocolo cuando gustes');
+      renderView();
     });
 
     // openGym Tools events
