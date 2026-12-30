@@ -4883,15 +4883,21 @@ html.is-splash-active #welcomeMount {
 /* Buscador inteligente de comidas peruanas */
 .cf-suggest-wrap {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 .cf-suggest-list {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
   right: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   z-index: 90;
   max-height: 270px;
   overflow-y: auto;
+  overflow-x: hidden;
   background: rgba(20, 22, 27, 0.98);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -4906,6 +4912,9 @@ html.is-splash-active #welcomeMount {
 }
 .cf-suggest-item {
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   border: 0;
   background: transparent;
   color: var(--text-primary);
@@ -4915,9 +4924,17 @@ html.is-splash-active #welcomeMount {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
   transition: background-color 140ms ease;
+}
+.cf-suggest-item > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.cf-suggest-item > div:last-child {
+  flex-shrink: 0;
+  text-align: right;
 }
 .cf-suggest-item:hover,
 .cf-suggest-item.is-active {
@@ -4927,6 +4944,7 @@ html.is-splash-active #welcomeMount {
   font-size: 13px;
   font-weight: 500;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .cf-suggest-portion {
   font-size: 11px;
@@ -4942,6 +4960,20 @@ html.is-splash-active #welcomeMount {
   font-size: 10.5px;
   color: var(--text-muted);
   white-space: nowrap;
+}
+@media (max-width: 575.98px) {
+  .cf-suggest-item {
+    padding: 8px;
+    gap: 6px;
+  }
+  .cf-suggest-name {
+    font-size: 12.5px;
+  }
+  .cf-suggest-macros {
+    font-size: 9.8px;
+    white-space: normal;
+    line-height: 1.2;
+  }
 }
 .cf-field-autofilled {
   animation: cfFlash 650ms ease;
