@@ -346,7 +346,28 @@ async function ensureNutritionTable(db) {
       )`
     )
     .run();
+  try {
+    await db.prepare("ALTER TABLE nutrition_daily ADD COLUMN meals_json TEXT DEFAULT '[]'").run();
+  } catch (_) {}
   nutritionTableReady = true;
+}
+
+let recoveryTableReady = false;
+async function ensureRecoveryTable(db) {
+  if (recoveryTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS recovery_logs (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        date TEXT NOT NULL,
+        title TEXT NOT NULL,
+        duration_sec INTEGER NOT NULL DEFAULT 60,
+        completed_at TEXT NOT NULL
+      )`
+    )
+    .run();
+  recoveryTableReady = true;
 }
 
 let subscriptionsTableReady = false;
@@ -1474,10 +1495,22 @@ export async function onRequest(context) {
       const goalKcal = Number(prevGoal?.goal_kcal) || 2200;
       const goalProt = Number(prevGoal?.goal_protein_g) || 140;
 
+      const cleanMeals = Array.isArray(body.meals)
+        ? body.meals.slice(0, 40).map((m) => ({
+            name: String(m?.name || 'Comida').trim().slice(0, 80),
+            k: Math.max(0, Math.round(Number(m?.k) || 0)),
+            p: Math.max(0, Math.round(Number(m?.p) || 0)),
+            c: Math.max(0, Math.round(Number(m?.c) || 0)),
+            f: Math.max(0, Math.round(Number(m?.f) || 0)),
+            time: String(m?.time || '').slice(0, 12)
+          }))
+        : [];
+      const mealsJson = JSON.stringify(cleanMeals);
+
       await db
         .prepare(
-          `INSERT INTO nutrition_daily (user_id, date, kcal, protein_g, carbs_g, fat_g, water_ml, foods_count, goal_kcal, goal_protein_g, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO nutrition_daily (user_id, date, kcal, protein_g, carbs_g, fat_g, water_ml, foods_count, goal_kcal, goal_protein_g, meals_json, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(user_id, date) DO UPDATE SET
              kcal = excluded.kcal,
              protein_g = excluded.protein_g,
@@ -1485,6 +1518,7 @@ export async function onRequest(context) {
              fat_g = excluded.fat_g,
              water_ml = excluded.water_ml,
              foods_count = excluded.foods_count,
+             meals_json = excluded.meals_json,
              updated_at = excluded.updated_at`
         )
         .bind(
@@ -1498,6 +1532,7 @@ export async function onRequest(context) {
           Math.max(0, Math.round(Number(body.foods_count) || 0)),
           goalKcal,
           goalProt,
+          mealsJson,
           nowIso
         )
         .run();
@@ -1536,6 +1571,104 @@ export async function onRequest(context) {
 
       const saved = await db.prepare('SELECT * FROM nutrition_daily WHERE user_id = ? AND date = ?').bind(studentId, todayLima).first();
       return json(saved, 200);
+    }
+
+    // Sincronizar sesión de recuperación activa completada
+    if (path === '/api/recovery/sync' && method === 'POST') {
+      await ensureRecoveryTable(db);
+      const body = (await readJson(request, 16384)) || {};
+      const title = String(body.title || 'Recuperación activa').trim().slice(0, 100);
+      const durationSec = Math.max(10, Math.min(7200, Math.round(Number(body.duration_sec) || 60)));
+      const todayLima = localTodayLima();
+      const nowIso = new Date().toISOString();
+      const id = uid('rec');
+      await db
+        .prepare(
+          `INSERT INTO recovery_logs (id, user_id, date, title, duration_sec, completed_at)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+        .bind(id, session.user_id, todayLima, title, durationSec, nowIso)
+        .run();
+      return json({ id, user_id: session.user_id, date: todayLima, title, duration_sec: durationSec, completed_at: nowIso }, 201);
+    }
+
+    // Ficha unificada de Seguimiento 360° por alumno
+    const trackMatch = path.match(/^\/api\/students\/([^/]+)\/tracking$/);
+    if (trackMatch && method === 'GET') {
+      await ensureNutritionTable(db);
+      await ensureRecoveryTable(db);
+      const studentId = decodeURIComponent(trackMatch[1]);
+      if (session.role === 'student' && session.user_id !== studentId) {
+        return json({ error: 'No autorizado' }, 403);
+      }
+      const studentRow = await db.prepare('SELECT * FROM users WHERE id = ?').bind(studentId).first();
+      if (!studentRow) return json({ error: 'Alumno no encontrado' }, 404);
+      if (session.role === 'assistant' && studentRow.coach_id !== session.user_id) {
+        return json({ error: 'Solo puedes ver el seguimiento de tus alumnos asignados' }, 403);
+      }
+
+      const todayLima = localTodayLima();
+      const since7d = addDaysIso(todayLima, -6);
+
+      const [asgRes, nutRes, recRes] = await Promise.all([
+        db.prepare('SELECT * FROM assignments WHERE student_id = ? ORDER BY created_at DESC LIMIT 40').bind(studentId).all().catch(() => ({ results: [] })),
+        db.prepare('SELECT * FROM nutrition_daily WHERE user_id = ? AND date >= ? ORDER BY date DESC LIMIT 7').bind(studentId, since7d).all().catch(() => ({ results: [] })),
+        db.prepare('SELECT * FROM recovery_logs WHERE user_id = ? ORDER BY completed_at DESC LIMIT 20').bind(studentId).all().catch(() => ({ results: [] }))
+      ]);
+
+      const assignments = (asgRes.results || []).map(parseAssignment);
+      const completedCount = assignments.filter((a) => a.status === 'completed').length;
+      const pendingCount = assignments.filter((a) => a.status !== 'completed').length;
+      const totalAssigned = assignments.length;
+      const completionPct = totalAssigned ? Math.round((completedCount / totalAssigned) * 100) : 0;
+
+      const nutrition7d = (nutRes.results || []).map((r) => {
+        let meals = [];
+        try { meals = JSON.parse(r.meals_json || '[]'); } catch (_) {}
+        return {
+          date: r.date,
+          kcal: Number(r.kcal || 0),
+          protein_g: Number(r.protein_g || 0),
+          carbs_g: Number(r.carbs_g || 0),
+          fat_g: Number(r.fat_g || 0),
+          water_ml: Number(r.water_ml || 0),
+          foods_count: Number(r.foods_count || 0),
+          goal_kcal: Number(r.goal_kcal || 2200),
+          goal_protein_g: Number(r.goal_protein_g || 140),
+          meals: Array.isArray(meals) ? meals : [],
+          updated_at: r.updated_at
+        };
+      });
+
+      const recoveryLogs = recRes.results || [];
+      const recoveryToday = recoveryLogs.filter((r) => r.date === todayLima).length;
+      const recovery7d = recoveryLogs.filter((r) => r.date >= since7d).length;
+      const avgKcal7d = nutrition7d.length ? Math.round(nutrition7d.reduce((s, r) => s + r.kcal, 0) / nutrition7d.length) : 0;
+      const avgProt7d = nutrition7d.length ? Math.round(nutrition7d.reduce((s, r) => s + r.protein_g, 0) / nutrition7d.length) : 0;
+      const nutToday = nutrition7d.find((r) => r.date === todayLima) || null;
+
+      return json({
+        student: publicUser(studentRow),
+        summary: {
+          today: todayLima,
+          total_assigned: totalAssigned,
+          completed_count: completedCount,
+          pending_count: pendingCount,
+          completion_pct: completionPct,
+          recovery_today: recoveryToday,
+          recovery_7d: recovery7d,
+          avg_kcal_7d: avgKcal7d,
+          avg_protein_7d: avgProt7d,
+          water_today: nutToday ? nutToday.water_ml : 0,
+          kcal_today: nutToday ? nutToday.kcal : 0,
+          protein_today: nutToday ? nutToday.protein_g : 0,
+          goal_kcal: nutToday ? nutToday.goal_kcal : (nutrition7d[0]?.goal_kcal || 2200),
+          goal_protein_g: nutToday ? nutToday.goal_protein_g : (nutrition7d[0]?.goal_protein_g || 140)
+        },
+        assignments,
+        nutrition_7d: nutrition7d,
+        recovery_logs: recoveryLogs
+      });
     }
 
     return json({ error: 'Ruta API no encontrada' }, 404);

@@ -689,6 +689,27 @@ window.ProfitAPI = (function () {
     return data;
   }
 
+  async function syncRecoverySession(payload) {
+    if (!useRustBackend) return null;
+    const res = await fetch('/api/recovery/sync', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return null;
+    return res.json();
+  }
+
+  async function getStudentTracking(studentId) {
+    if (!useRustBackend) return null;
+    const res = await fetch(`/api/students/${encodeURIComponent(studentId)}/tracking`, {
+      headers: authHeaders()
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'No se pudo cargar el seguimiento');
+    return data;
+  }
+
   return {
     init,
     isRustConnected,
@@ -710,6 +731,8 @@ window.ProfitAPI = (function () {
     renewSubscription,
     deleteSubscription,
     syncNutritionToday,
-    setStudentNutritionGoals
+    setStudentNutritionGoals,
+    syncRecoverySession,
+    getStudentTracking
   };
 })();

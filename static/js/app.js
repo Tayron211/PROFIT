@@ -1738,14 +1738,307 @@
     const log = window.GymMane.getLog(state.user.id);
     const t = window.GymMane.totals(log);
     const waterMl = getTodayWaterMl(state.user.id);
+    const meals = (log || []).slice(0, 40).map((it) => ({
+      name: String(it.name || 'Comida').slice(0, 80),
+      k: Math.round(Number(it.k || 0)),
+      p: Math.round(Number(it.p || 0)),
+      c: Math.round(Number(it.c || 0)),
+      f: Math.round(Number(it.f || 0)),
+      time: it.ts ? new Date(it.ts).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : ''
+    }));
     window.ProfitAPI.syncNutritionToday({
       kcal: t.k || 0,
       protein_g: t.p || 0,
       carbs_g: t.c || 0,
       fat_g: t.f || 0,
       water_ml: waterMl || 0,
-      foods_count: log.length || 0
+      foods_count: log.length || 0,
+      meals
     }).catch(() => {});
+  }
+
+  let s360ModalEl = null;
+  let s360ModalInst = null;
+  let s360State = { data: null, tab: 'resumen' };
+
+  function ensureS360Modal() {
+    if (s360ModalEl) return s360ModalEl;
+    const el = document.createElement('div');
+    el.className = 'modal fade';
+    el.id = 'student360Modal';
+    el.tabIndex = -1;
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content modal-glass">
+          <div class="modal-header border-bottom" style="border-color:var(--glass-border)!important;">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <img id="s360Avatar" src="" alt="" style="width:38px;height:38px;border-radius:11px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
+              <div class="min-w-0">
+                <h5 class="modal-title fw-semibold text-truncate m-0" id="s360Title" style="font-size:15.5px;">Seguimiento 360°</h5>
+                <div class="text-muted-c text-truncate" id="s360Subtitle" style="font-size:11.5px;"></div>
+              </div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body p-3 p-md-4" id="s360Body">
+            <div class="text-center py-4 text-muted-c">Cargando seguimiento...</div>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(el);
+    s360ModalEl = el;
+    if (window.bootstrap?.Modal) s360ModalInst = new window.bootstrap.Modal(el);
+    return el;
+  }
+
+  function renderS360TabContent() {
+    const body = document.getElementById('s360Body');
+    const data = s360State.data;
+    if (!body || !data) return;
+    const { student, summary, assignments, nutrition_7d, recovery_logs } = data;
+    const tab = s360State.tab || 'resumen';
+    const routineMap = new Map((state.db.routines || []).map((r) => [r.id, r]));
+    const exMap = new Map((state.db.exercises || []).map((e) => [e.id, e]));
+    const todayNut = (nutrition_7d || []).find((n) => n.date === summary.today) || null;
+    const kPct = Math.min(100, Math.round((summary.kcal_today / Math.max(1, summary.goal_kcal)) * 100));
+    const pPct = Math.min(100, Math.round((summary.protein_today / Math.max(1, summary.goal_protein_g)) * 100));
+    const wL = (Number(summary.water_today || 0) / 1000).toFixed(1);
+
+    const tabsHtml = `
+      <div class="s360-tabs mb-3">
+        ${[
+          { id: 'resumen', lbl: 'Resumen' },
+          { id: 'rutinas', lbl: `Rutinas (${assignments.length})` },
+          { id: 'ejercicios', lbl: 'Ejercicios' },
+          { id: 'nutricion', lbl: 'Nutrición' },
+          { id: 'recuperacion', lbl: `Recuperación (${recovery_logs.length})` }
+        ].map((t) => `<button type="button" class="s360-tab-btn ${tab === t.id ? 'active' : ''}" data-s360-tab="${t.id}">${t.lbl}</button>`).join('')}
+      </div>`;
+
+    let panelHtml = '';
+    if (tab === 'resumen') {
+      panelHtml = `
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <div class="glass-subcard p-3 h-100">
+              <div class="text-muted-c" style="font-size:11px;">Cumplimiento</div>
+              <div class="font-mono-num fw-semibold mt-1" style="font-size:20px;color:var(--accent);">${summary.completion_pct}%</div>
+              <div class="text-muted-c font-mono-num" style="font-size:10.5px;">${summary.completed_count}/${summary.total_assigned} listas</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="glass-subcard p-3 h-100">
+              <div class="text-muted-c" style="font-size:11px;">Kcal hoy</div>
+              <div class="font-mono-num fw-semibold mt-1" style="font-size:20px;">${summary.kcal_today}</div>
+              <div class="text-muted-c font-mono-num" style="font-size:10.5px;">Meta ${summary.goal_kcal}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="glass-subcard p-3 h-100">
+              <div class="text-muted-c" style="font-size:11px;">Proteína hoy</div>
+              <div class="font-mono-num fw-semibold mt-1" style="font-size:20px;color:var(--positive);">${summary.protein_today}g</div>
+              <div class="text-muted-c font-mono-num" style="font-size:10.5px;">Meta ${summary.goal_protein_g}g</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="glass-subcard p-3 h-100">
+              <div class="text-muted-c" style="font-size:11px;">Recuperación 7d</div>
+              <div class="font-mono-num fw-semibold mt-1" style="font-size:20px;">${summary.recovery_7d}</div>
+              <div class="text-muted-c font-mono-num" style="font-size:10.5px;">Hoy: ${summary.recovery_today} · Agua ${wL}L</div>
+            </div>
+          </div>
+        </div>
+        <div class="glass-subcard p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-medium" style="font-size:13px;">Estado nutricional de hoy</span>
+            <span class="text-muted-c font-mono-num" style="font-size:11px;">Prom. 7d: ${summary.avg_kcal_7d} kcal · ${summary.avg_protein_7d}g P</span>
+          </div>
+          <div class="d-flex justify-content-between font-mono-num" style="font-size:11px;"><span>Calorías</span><span>${summary.kcal_today} / ${summary.goal_kcal} kcal</span></div>
+          <div class="glass-progress mt-1 mb-2" style="height:6px;"><div class="glass-progress-bar ${kPct >= 100 ? 'done' : ''}" style="width:${kPct}%;"></div></div>
+          <div class="d-flex justify-content-between font-mono-num" style="font-size:11px;"><span>Proteína</span><span>${summary.protein_today} / ${summary.goal_protein_g} g</span></div>
+          <div class="glass-progress mt-1" style="height:6px;"><div class="glass-progress-bar ${pPct >= 100 ? 'done' : ''}" style="width:${pPct}%;background:var(--positive);"></div></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn-glass-accent px-3" style="height:36px;font-size:12.5px;" data-s360-action="assign">Asignar rutina</button>
+          <button type="button" class="btn-glass-secondary px-3" style="height:36px;font-size:12.5px;" data-s360-action="chat">Abrir chat</button>
+          <button type="button" class="btn-glass-secondary px-3" style="height:36px;font-size:12.5px;" data-s360-action="goals">Editar metas</button>
+          ${student.phone ? `<a href="${waUrl(student.phone)}" target="_blank" rel="noopener" class="btn-glass-secondary px-3 d-inline-flex align-items-center text-decoration-none" style="height:36px;font-size:12.5px;">WhatsApp</a>` : ''}
+        </div>`;
+    } else if (tab === 'rutinas') {
+      panelHtml = assignments.length
+        ? `<div class="d-flex flex-column gap-2">${assignments.map((a) => {
+            const rt = routineMap.get(a.routine_id);
+            const rName = rt?.name || a.routine_id || 'Rutina';
+            const done = a.status === 'completed';
+            const pct = done ? 100 : Math.min(99, Math.round(Number(a.progress?.percent || 0)));
+            return `
+              <div class="glass-subcard p-3">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                  <span class="fw-medium" style="font-size:13.5px;">${escapeHtml(rName)}</span>
+                  <span class="quiet-chip ${done ? 'quiet-chip-positive' : ''}" style="font-size:10.5px;">${done ? 'Lista' : 'Pendiente'}</span>
+                </div>
+                <div class="text-muted-c font-mono-num mb-2" style="font-size:11px;">
+                  Asignada: ${escapeHtml(String(a.date || '').slice(0, 10))}${a.completed_at ? ` · Cerrada: ${escapeHtml(formatShortDateTime(a.completed_at))}` : ''}
+                </div>
+                <div class="glass-progress" style="height:5px;"><div class="glass-progress-bar ${done ? 'done' : ''}" style="width:${pct}%;"></div></div>
+                ${a.coach_note ? `<div class="text-muted-c mt-2" style="font-size:11.5px;">Nota: ${escapeHtml(a.coach_note)}</div>` : ''}
+              </div>`;
+          }).join('')}</div>`
+        : `<div class="text-center py-4 text-muted-c" style="font-size:13px;">Aún no tiene rutinas asignadas.</div>`;
+    } else if (tab === 'ejercicios') {
+      const blocks = [];
+      assignments.slice(0, 12).forEach((a) => {
+        const rt = routineMap.get(a.routine_id);
+        const prog = a.progress || {};
+        const doneMap = prog.completedSets || prog.sets || prog.done || {};
+        const exList = (rt?.items || []).map((it) => {
+          const ex = exMap.get(it.exercise_id);
+          const doneInfo = doneMap[it.exercise_id];
+          const doneCount = Array.isArray(doneInfo) ? doneInfo.filter(Boolean).length : (typeof doneInfo === 'number' ? doneInfo : (a.status === 'completed' ? (it.sets || 3) : 0));
+          const weightTxt = prog.weights?.[it.exercise_id] ? `${prog.weights[it.exercise_id]} kg` : '';
+          return { name: ex?.name || it.exercise_id || 'Ejercicio', sets: it.sets || 3, reps: it.reps || '10-12', doneCount, weightTxt };
+        });
+        if (exList.length) {
+          blocks.push({ title: rt?.name || 'Rutina', date: String(a.date || '').slice(0, 10), status: a.status, exList });
+        }
+      });
+      panelHtml = blocks.length
+        ? `<div class="d-flex flex-column gap-2">${blocks.map((b) => `
+            <div class="glass-subcard p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-medium" style="font-size:13px;">${escapeHtml(b.title)}</span>
+                <span class="text-muted-c font-mono-num" style="font-size:11px;">${escapeHtml(b.date)}</span>
+              </div>
+              <div class="d-flex flex-column gap-1">
+                ${b.exList.map((ex) => `
+                  <div class="d-flex justify-content-between align-items-center py-1 border-top" style="border-color:var(--glass-border)!important;font-size:12px;">
+                    <span class="text-truncate pe-2">${escapeHtml(ex.name)}</span>
+                    <span class="font-mono-num flex-shrink-0 ${ex.doneCount >= ex.sets ? 'text-positive' : 'text-muted-c'}">
+                      ${ex.doneCount}/${ex.sets} × ${escapeHtml(String(ex.reps))}${ex.weightTxt ? ` · ${escapeHtml(ex.weightTxt)}` : ''}
+                    </span>
+                  </div>`).join('')}
+              </div>
+            </div>`).join('')}</div>`
+        : `<div class="text-center py-4 text-muted-c" style="font-size:13px;">Aún no hay detalle de ejercicios registrado.</div>`;
+    } else if (tab === 'nutricion') {
+      const meals = todayNut?.meals || [];
+      const maxK = Math.max(summary.goal_kcal || 2200, ...nutrition_7d.map((n) => n.kcal || 0), 1);
+      const histOrdered = [...nutrition_7d].sort((a, b) => a.date.localeCompare(b.date));
+      panelHtml = `
+        <div class="glass-subcard p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-medium" style="font-size:13px;">Hoy (${escapeHtml(summary.today)})</span>
+            <button type="button" class="sub-row-btn" data-s360-action="goals">Editar metas</button>
+          </div>
+          <div class="d-flex flex-wrap gap-3 font-mono-num mb-2" style="font-size:12px;">
+            <span><strong>${summary.kcal_today}</strong> / ${summary.goal_kcal} kcal</span>
+            <span style="color:var(--positive);">P ${summary.protein_today} / ${summary.goal_protein_g}g</span>
+            <span>Agua ${wL} L</span>
+          </div>
+          ${meals.length
+            ? `<div class="d-flex flex-column gap-1 mt-2 pt-2 border-top" style="border-color:var(--glass-border)!important;">
+                ${meals.map((m) => `
+                  <div class="d-flex justify-content-between align-items-center gap-2" style="font-size:12px;">
+                    <span class="text-truncate">${escapeHtml(m.name)}${m.time ? ` <span class="text-muted-c font-mono-num" style="font-size:10.5px;">· ${escapeHtml(m.time)}</span>` : ''}</span>
+                    <span class="font-mono-num text-muted-c flex-shrink-0">${m.k} kcal · P ${m.p}g</span>
+                  </div>`).join('')}
+              </div>`
+            : `<div class="text-muted-c mt-2" style="font-size:12px;">Sin comidas detalladas registradas hoy.</div>`}
+        </div>
+        <div class="glass-subcard p-3">
+          <div class="fw-medium mb-2" style="font-size:13px;">Adherencia últimos 7 días</div>
+          ${histOrdered.length
+            ? `<div class="s360-bars">
+                ${histOrdered.map((n) => {
+                  const h = Math.max(6, Math.round((n.kcal / maxK) * 100));
+                  const lbl = String(n.date || '').slice(5);
+                  return `<div class="s360-bar-col">
+                    <div class="s360-bar-val font-mono-num">${n.kcal}</div>
+                    <div class="s360-bar-track"><div class="s360-bar-fill" style="height:${h}%;"></div></div>
+                    <div class="s360-bar-lbl font-mono-num">${escapeHtml(lbl)}</div>
+                  </div>`;
+                }).join('')}
+              </div>`
+            : `<div class="text-muted-c" style="font-size:12px;">Aún no hay historial de nutrición sincronizado.</div>`}
+        </div>`;
+    } else if (tab === 'recuperacion') {
+      panelHtml = recovery_logs.length
+        ? `<div class="d-flex flex-column gap-2">${recovery_logs.map((r) => `
+            <div class="glass-subcard p-3 d-flex justify-content-between align-items-center gap-2">
+              <div class="min-w-0">
+                <div class="fw-medium text-truncate" style="font-size:13px;">${escapeHtml(r.title)}</div>
+                <div class="text-muted-c font-mono-num" style="font-size:11px;">${escapeHtml(formatShortDateTime(r.completed_at))}</div>
+              </div>
+              <span class="quiet-chip quiet-chip-positive font-mono-num flex-shrink-0">${Math.max(1, Math.round((Number(r.duration_sec) || 60) / 60))} min</span>
+            </div>`).join('')}</div>`
+        : `<div class="text-center py-4 text-muted-c" style="font-size:13px;">Sin sesiones de recuperación activa registradas aún.</div>`;
+    }
+
+    body.innerHTML = tabsHtml + panelHtml;
+    body.querySelectorAll('[data-s360-tab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        s360State.tab = b.dataset.s360Tab;
+        renderS360TabContent();
+      });
+    });
+    body.querySelectorAll('[data-s360-action]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const act = b.dataset.s360Action;
+        if (act === 'assign') {
+          s360ModalInst?.hide();
+          openAssignModal(student.id);
+        } else if (act === 'chat') {
+          s360ModalInst?.hide();
+          state.chatPeerId = student.id;
+          state.tab = 'chat';
+          window.location.hash = '#/chat';
+          renderAppShell();
+        } else if (act === 'goals') {
+          const kStr = prompt(`Meta diaria de calorías (kcal) para ${student.name}:`, String(summary.goal_kcal || 2200));
+          if (kStr === null) return;
+          const pStr = prompt(`Meta diaria de proteína (g) para ${student.name}:`, String(summary.goal_protein_g || 140));
+          if (pStr === null) return;
+          try {
+            const saved = await window.ProfitAPI.setStudentNutritionGoals(student.id, {
+              goal_kcal: Number(kStr),
+              goal_protein_g: Number(pStr)
+            });
+            const idx = (state.db.nutrition_today || []).findIndex((x) => x.user_id === student.id);
+            if (idx >= 0) state.db.nutrition_today[idx] = { ...state.db.nutrition_today[idx], ...saved };
+            else state.db.nutrition_today.push(saved);
+            showToast('Metas actualizadas', `${student.name}: ${saved.goal_kcal} kcal · ${saved.goal_protein_g}g proteína`, 'positive');
+            openStudent360Modal(student.id, 'nutricion');
+            if (state.tab === 'panel') renderView();
+          } catch (err) {
+            showToast('Error', err.message || 'No se pudo actualizar', 'warning');
+          }
+        }
+      });
+    });
+  }
+
+  async function openStudent360Modal(studentId, initialTab = 'resumen') {
+    if (!studentId || !window.ProfitAPI?.getStudentTracking) return;
+    ensureS360Modal();
+    const u = (state.db.users || []).find((x) => x.id === studentId);
+    const av = document.getElementById('s360Avatar');
+    const ti = document.getElementById('s360Title');
+    const sub = document.getElementById('s360Subtitle');
+    const body = document.getElementById('s360Body');
+    if (u && av) av.src = userAvatarSrc(u);
+    if (ti) ti.textContent = u ? `Seguimiento 360° · ${u.name}` : 'Seguimiento 360°';
+    if (sub) sub.textContent = u ? `${u.goal || 'Fitness'} · ${u.level || 'Intermedio'} · Racha ${u.streak_days || 0} días` : '';
+    if (body) body.innerHTML = '<div class="text-center py-4 text-muted-c">Cargando actividad completa...</div>';
+    s360State.tab = initialTab;
+    s360ModalInst?.show();
+    try {
+      const data = await window.ProfitAPI.getStudentTracking(studentId);
+      s360State.data = data;
+      renderS360TabContent();
+    } catch (err) {
+      if (body) body.innerHTML = `<div class="text-center py-4 text-danger">${escapeHtml(err.message || 'No se pudo cargar el seguimiento')}</div>`;
+    }
   }
 
   function renderCoachNutritionCard() {
@@ -1771,10 +2064,10 @@
             <div class="col-md-6 col-xl-4">
               <div class="glass-subcard p-3 h-100 d-flex flex-column gap-2">
                 <div class="d-flex align-items-center justify-content-between gap-2">
-                  <div class="d-flex align-items-center gap-2 min-w-0">
+                  <button type="button" class="btn p-0 border-0 bg-transparent text-start d-flex align-items-center gap-2 min-w-0" style="color:var(--text-primary);cursor:pointer;" data-open-360="${escapeHtml(u.id)}" data-360-tab="nutricion">
                     <img src="${userAvatarSrc(u)}" alt="" class="panel-row-avatar" />
                     <span class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(u.name)}</span>
-                  </div>
+                  </button>
                   <button type="button" class="sub-row-btn flex-shrink-0" data-edit-nut-goal="${escapeHtml(u.id)}" data-nut-k="${Number(n.goal_kcal || 2200)}" data-nut-p="${Number(n.goal_protein_g || 140)}" data-nut-name="${escapeHtml(u.name)}">Meta</button>
                 </div>
                 <div>
@@ -2184,6 +2477,7 @@
                        </button>`
             : ''
           }
+                <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-360="${s.id}">360°</button>
                 <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-quick-assign="${s.id}">Asignar</button>
               </div>
             </div>
@@ -2712,6 +3006,9 @@
     const dur = activeRecovery.totalSec || 60;
     stopRecoveryTimer();
     recordRecoverySession(state.user.id, title, dur);
+    if (window.ProfitAPI?.syncRecoverySession) {
+      window.ProfitAPI.syncRecoverySession({ title, duration_sec: dur }).catch(() => {});
+    }
     if (window.MyWorkouts?.burst) window.MyWorkouts.burst();
     showToast('Recuperación completada', `${title} registrada en tu progreso de hoy`);
     checkAndCelebrateNewBadges(true);
@@ -5527,6 +5824,14 @@
         } else {
           renderView();
         }
+      });
+    });
+
+    document.querySelectorAll('[data-open-360]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.open360;
+        const tab = btn.dataset.s360Tab || btn.dataset['360Tab'] || 'resumen';
+        if (sid) openStudent360Modal(sid, tab);
       });
     });
 

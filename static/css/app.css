@@ -4872,3 +4872,72 @@ html.is-splash-active #welcomeMount {
 .pw-strength-label.is-fair { color: #f59e0b; }
 .pw-strength-label.is-good { color: #3b82f6; }
 .pw-strength-label.is-strong { color: #10b981; }
+
+/* Ficha Seguimiento 360° del alumno */
+.s360-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.s360-tab-btn {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-subtle);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.s360-tab-btn.active {
+  background: rgba(232, 106, 58, 0.16);
+  border-color: rgba(232, 106, 58, 0.45);
+  color: var(--accent);
+}
+.s360-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(34px, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 118px;
+  padding-top: 8px;
+}
+.s360-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+.s360-bar-val {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+.s360-bar-track {
+  width: 100%;
+  max-width: 28px;
+  flex: 1;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+[data-theme="light"] .s360-bar-track {
+  background: rgba(15, 23, 42, 0.08);
+}
+.s360-bar-fill {
+  width: 100%;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ff8a5b, #e86a3a);
+  transition: height 280ms ease;
+}
+.s360-bar-lbl {
+  font-size: 10px;
+  color: var(--text-muted);
+}
