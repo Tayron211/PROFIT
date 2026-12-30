@@ -1288,7 +1288,7 @@
                 </div>
                 <div class="position-relative panel-search-wrap">
                   <i data-lucide="search" class="panel-search-icon"></i>
-                  <input type="search" id="panelSearchInput" class="glass-input panel-search-input" placeholder="Buscar alumno o rutina…" value="${escapeHtml(state.panelSearch)}" autocomplete="off" />
+                  <input type="search" id="panelSearchInput" class="form-control-glass panel-search-input w-100" placeholder="Buscar alumno o rutina…" value="${escapeHtml(state.panelSearch)}" autocomplete="off" />
                 </div>
               </div>
               <div class="table-responsive">
