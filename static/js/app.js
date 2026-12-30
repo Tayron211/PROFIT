@@ -3785,6 +3785,66 @@
             </div>
           </div>
         </div>
+
+        ${(() => {
+          const obW = window.ProfitOnboarding?.load?.(state.user.id)?.weightKg;
+          const bwList = window.OpenGymTools?.loadBodyWeight?.(state.user.id) || [];
+          const weightKg = Number(obW) || Number(bwList[bwList.length - 1]?.kg) || 72;
+          const burnedToday = typeof getTodayBurnedKcal === 'function' ? Number(getTodayBurnedKcal(state.user.id) || 0) : 0;
+          const netKcal = Math.max(0, Math.round(t.k - burnedToday));
+          const surplus = Math.round(t.k - burnedToday - g.k);
+          const isOver = surplus > 0;
+          const targetKcal = isOver ? surplus : netKcal;
+          const activities = [
+            { name: 'Saltar soga / HIIT', met: 10.5, icon: 'zap', tab: 'cardio', hint: 'Alta intensidad' },
+            { name: 'Trote continuo', met: 8.8, icon: 'footprints', tab: 'cardio', hint: 'Ritmo constante' },
+            { name: 'Ciclismo / Bici', met: 7.5, icon: 'bike', tab: 'cardio', hint: 'Bajo impacto' },
+            { name: 'Pesas / Fuerza', met: 5.5, icon: 'dumbbell', tab: state.user.role === 'coach' ? 'routines' : 'today', hint: 'Masa muscular' },
+            { name: 'Caminata rápida', met: 4.3, icon: 'compass', tab: 'cardio', hint: 'Quema sostenible' }
+          ];
+          return `
+            <div class="glass-card p-3 p-md-4 mt-3">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <h2 class="fs-6 fw-medium m-0 d-flex align-items-center gap-2">
+                    <i data-lucide="flame" style="width:16px;height:16px;color:var(--accent);"></i>
+                    Sugerencia inteligente para quemar calorías
+                  </h2>
+                  <div class="text-muted-c" style="font-size:12px;">
+                    ${t.k <= 0
+                      ? 'Registra tus comidas de hoy para calcular el ejercicio exacto según tu peso.'
+                      : isOver
+                        ? `Tienes un excedente de ${surplus} kcal sobre tu meta. Cualquiera de estas opciones lo equilibra (base ${Math.round(weightKg)} kg):`
+                        : `Llevas ${netKcal} kcal netas hoy${burnedToday > 0 ? ` (${Math.round(burnedToday)} kcal quemadas)` : ''}. Equivalente estimado según tu peso (${Math.round(weightKg)} kg):`}
+                  </div>
+                </div>
+                <span class="quiet-chip font-mono-num ${isOver ? 'quiet-chip-accent' : t.k > 0 ? 'quiet-chip-positive' : ''}">
+                  ${t.k <= 0 ? 'Sin registros' : isOver ? `+${surplus} kcal extra` : `${netKcal} kcal netas`}
+                </span>
+              </div>
+              ${targetKcal > 0
+                ? `<div class="row g-2">
+                    ${activities.map((a) => {
+                      const kcalPerMin = (a.met * 3.5 * weightKg) / 200;
+                      const mins = Math.max(5, Math.round(targetKcal / Math.max(1, kcalPerMin)));
+                      return `
+                        <div class="col-6 col-md-4 col-lg">
+                          <button type="button" class="glass-subcard p-3 w-100 h-100 text-start border-0 d-flex flex-column gap-1" style="cursor:pointer;color:var(--text-primary);" data-jump-tab="${a.tab}">
+                            <div class="d-flex align-items-center justify-content-between gap-1">
+                              <i data-lucide="${a.icon}" style="width:15px;height:15px;color:var(--accent-text);"></i>
+                              <span class="font-mono-num fw-semibold" style="font-size:15px;color:var(--accent-text);">${mins} min</span>
+                            </div>
+                            <div class="fw-medium" style="font-size:13px;line-height:1.25;">${a.name}</div>
+                            <div class="text-muted-c" style="font-size:11px;">${a.hint} · ~${Math.round(kcalPerMin)} kcal/min</div>
+                          </button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>`
+                : `<div class="glass-subcard p-3 text-center text-muted-c" style="font-size:13px;">Añade tu desayuno, almuerzo o cena arriba y aquí aparecerán los minutos exactos de ejercicio recomendados.</div>`}
+            </div>
+          `;
+        })()}
       </div>
     `;
   }
