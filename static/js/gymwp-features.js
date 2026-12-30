@@ -95,7 +95,7 @@ window.ProfitGymWP = (function () {
                     : isActive
                       ? 'var(--text-primary)'
                       : 'var(--text-muted)';
-                  return `<span class="font-mono-num d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;border-radius:8px;font-size:11px;font-weight:${isToday ? '700' : '500'};border:1px solid ${border};background:${bg};color:${col};">${dn}</span>`;
+                  return `<span class="d-inline-flex align-items-center justify-content-center" style="width:28px;height:28px;border-radius:8px;font-size:12px;font-weight:${isToday ? '600' : '500'};line-height:1;border:1px solid ${border};background:${bg};color:${col};">${dn}</span>`;
                 })
                 .join('')}
             </div>
