@@ -2817,18 +2817,18 @@
         <div class="hero-glass-banner hb-library mb-4">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
-              <h1 class="page-title">Rutinas y biblioteca visual</h1>
-              <p class="page-subtitle mb-0">Separadas por categoría con prioridad en demostraciones reales</p>
+              <h1 class="page-title">Rutinas y ejercicios</h1>
+              <p class="page-subtitle mb-0">Planes listos, ejercicios guiados y catálogo completo</p>
             </div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-              <div class="ios-segmented ios-seg-3" id="routinesSeg" data-pos="${state.routinesMode === 'biblioteca' ? '2' : state.routinesMode === 'ejercicios' ? '1' : '0'}" style="min-width:300px;height:38px;">
+            <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 ms-auto">
+              <div class="ios-segmented ios-seg-3" id="routinesSeg" data-pos="${state.routinesMode === 'biblioteca' ? '2' : state.routinesMode === 'ejercicios' ? '1' : '0'}" style="min-width:290px;height:38px;">
                 <span class="ios-seg-thumb"></span>
                 <button type="button" class="ios-seg-btn ${state.routinesMode === 'rutinas' ? 'active' : ''}" data-rt-mode="rutinas">Rutinas (${state.db.routines.length})</button>
                 <button type="button" class="ios-seg-btn ${state.routinesMode === 'ejercicios' ? 'active' : ''}" data-rt-mode="ejercicios">Guiados (${state.db.exercises.length})</button>
                 <button type="button" class="ios-seg-btn ${state.routinesMode === 'biblioteca' ? 'active' : ''}" data-rt-mode="biblioteca">Catálogo</button>
               </div>
-              <button type="button" class="btn-glass-accent" id="openAssignModalBtn">
-                <i data-lucide="send" style="width:15px;height:15px;"></i>Enviar a alumno
+              <button type="button" class="btn-glass-accent ms-auto" id="openAssignModalBtn">
+                <i data-lucide="send" style="width:15px;height:15px;"></i>Asignar rutina
               </button>
             </div>
           </div>
