@@ -3305,7 +3305,7 @@
           </div>
         </div>
 
-        <div class="glass-card p-3 p-md-4 mb-3">
+        <div class="glass-card p-3 p-md-4 mb-3" style="overflow:visible;position:relative;z-index:20;">
           <div class="section-label mb-2">Comidas rápidas</div>
           <div class="row g-2">
             ${[
@@ -3468,7 +3468,7 @@
                 <label class="section-label mb-0" style="font-size:10.5px;">Comida personalizada</label>
                 <span id="cfAutoHint" class="text-accent" style="font-size:10px;display:none;">Auto-completado</span>
               </div>
-              <input type="text" id="cfName" class="form-control form-control-glass w-100" placeholder="Busca un plato peruano (ej. Lomo saltado)" required autocomplete="off" />
+              <input type="text" id="cfName" class="form-control form-control-glass w-100" placeholder="Busca un plato" required autocomplete="off" />
               <div id="cfSuggest" class="cf-suggest-list d-none" role="listbox" aria-label="Sugerencias de comidas peruanas"></div>
             </div>
             <div class="col-4 col-sm-2">

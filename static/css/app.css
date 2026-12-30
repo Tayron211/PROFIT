@@ -4763,10 +4763,10 @@ html.is-splash-active #welcomeMount {
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  z-index: 60;
+  z-index: 90;
   max-height: 270px;
   overflow-y: auto;
-  background: var(--glass-bg-strong, rgba(22, 24, 29, 0.96));
+  background: rgba(20, 22, 27, 0.98);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--glass-border);
