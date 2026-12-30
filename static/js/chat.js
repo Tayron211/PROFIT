@@ -2,6 +2,7 @@
 
 window.ProfitChat = (function () {
   const MSG_KEY = 'profit_chat_messages_v1';
+  const OWNER_KEY = 'profit_chat_owner_v1';
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('profit_chat_live') : null;
   let listeners = [];
   let memoryList = null;
@@ -38,12 +39,42 @@ window.ProfitChat = (function () {
     };
   }
 
+  function clearAll() {
+    memoryList = [];
+    try {
+      localStorage.removeItem(MSG_KEY);
+      localStorage.removeItem(OWNER_KEY);
+    } catch (_) {}
+  }
+
+  function isStaleMsg(m, maxAgeMs) {
+    const iso = m && m.created_iso ? String(m.created_iso) : '';
+    if (!iso) return false;
+    const ts = Date.parse(iso);
+    if (!Number.isFinite(ts)) return false;
+    return Date.now() - ts > maxAgeMs;
+  }
+
   function syncFromServer(serverMsgs, currentUserId) {
     if (!Array.isArray(serverMsgs)) return [];
+    const curOwner = currentUserId ? String(currentUserId) : '';
+    let prevOwner = '';
+    try { prevOwner = localStorage.getItem(OWNER_KEY) || ''; } catch (_) {}
+    if (!prevOwner || prevOwner !== curOwner) {
+      // Primera sincronización o cambio de cuenta: guardar base sin disparar alertas viejas
+      saveAll(serverMsgs);
+      try { if (curOwner) localStorage.setItem(OWNER_KEY, curOwner); } catch (_) {}
+      return [];
+    }
     const prev = loadAll();
     const prevIds = new Set(prev.map((m) => m.id));
     const newlyReceived = serverMsgs.filter(
-      (m) => !prevIds.has(m.id) && m.to_id === currentUserId && !m.read
+      (m) =>
+        !prevIds.has(m.id) &&
+        m.to_id === curOwner &&
+        !m.read &&
+        !/^Nueva rutina asignada:/i.test(String(m.text || '')) &&
+        !isStaleMsg(m, 10 * 60 * 1000)
     );
     saveAll(serverMsgs);
     return newlyReceived;
@@ -55,12 +86,20 @@ window.ProfitChat = (function () {
     );
   }
 
-  function unreadForUser(userId) {
-    return loadAll().filter((m) => m.to_id === userId && !m.read).length;
+  function unreadForUser(userId, allowedPeerIds = null) {
+    const allowed = Array.isArray(allowedPeerIds) ? new Set(allowedPeerIds.filter(Boolean)) : null;
+    return loadAll().filter((m) => {
+      if (m.to_id !== userId || m.read) return false;
+      if (/^Nueva rutina asignada:/i.test(String(m.text || ''))) return false;
+      if (allowed && !allowed.has(m.from_id)) return false;
+      return true;
+    }).length;
   }
 
   function unreadFrom(userId, peerId) {
-    return loadAll().filter((m) => m.to_id === userId && m.from_id === peerId && !m.read).length;
+    return loadAll().filter(
+      (m) => m.to_id === userId && m.from_id === peerId && !m.read && !/^Nueva rutina asignada:/i.test(String(m.text || ''))
+    ).length;
   }
 
   function markThreadRead(userId, peerId) {
@@ -138,5 +177,5 @@ window.ProfitChat = (function () {
     return msg;
   }
 
-  return { onMessage, syncFromServer, getThread, unreadForUser, unreadFrom, markThreadRead, sendMessage };
+  return { onMessage, syncFromServer, clearAll, getThread, unreadForUser, unreadFrom, markThreadRead, sendMessage };
 })();

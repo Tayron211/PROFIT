@@ -766,7 +766,14 @@
 
   function unreadChatCount() {
     if (!state.user || !window.ProfitChat) return 0;
-    return window.ProfitChat.unreadForUser(state.user.id);
+    if (isCoachLike()) {
+      const peerIds = students().map((s) => s.id);
+      return window.ProfitChat.unreadForUser(state.user.id, peerIds);
+    }
+    const coachUser =
+      (state.db.users || []).find((u) => u.id === state.user.coach_id) ||
+      (state.db.users || []).find((u) => u.role === 'coach');
+    return window.ProfitChat.unreadForUser(state.user.id, coachUser ? [coachUser.id] : []);
   }
 
   function totalTopDot() {
@@ -1072,6 +1079,9 @@
         await window.ProfitMusic.clearLocalLibrary();
       }
       localStorage.removeItem('profit_music_owner_v1');
+      if (window.ProfitChat && typeof window.ProfitChat.clearAll === 'function') {
+        window.ProfitChat.clearAll();
+      }
     } catch (_) { }
     await window.ProfitAPI.logout();
     state.user = null;
