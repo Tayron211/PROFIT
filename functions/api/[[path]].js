@@ -104,9 +104,32 @@ async function ensureRoleColumns(db) {
     await db.prepare("ALTER TABLE users ADD COLUMN coach_id TEXT DEFAULT ''").run();
   } catch (_) {}
   try {
-    // Establecer entrenador principal / administrador general: Humberto Salinas
-    await db.prepare("UPDATE users SET name = 'Humberto Salinas' WHERE id = 'u-coach' AND name = 'Tayron Salinas'").run();
-    // Alumnos sin entrenador asignado quedan por defecto con el administrador principal
+    const existingTyron = await db.prepare("SELECT id FROM users WHERE id = 'u-tsalinas'").first();
+    if (!existingTyron) {
+      const now = new Date().toISOString();
+      // 1) Humberto Salinas es el ÚNICO Administrador y Entrenador General (u-coach)
+      await db
+        .prepare("UPDATE users SET name = 'Humberto Salinas', username = 'hsalinas', email = 'hsalinas@profit.app', role = 'coach', updated_at = ? WHERE id = 'u-coach'")
+        .bind(now)
+        .run();
+
+      // 2) Tyron Salinas es Entrenador Asistente (NO puede ver matrículas ni cobros)
+      const tyronCred = await hashPassword('210391');
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO users (id, username, email, name, role, coach_id, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'assistant', '', ?, ?, ?, ?, ?, ?, 0, '', ?, ?)`
+        )
+        .bind('u-tsalinas', 'tsalinas', 'tsalinas@profit.app', 'Tyron Salinas', tyronCred.hash, tyronCred.salt, '+593 99 000 0002', 'PROFIT Studio', 'Entrenador asistente', 'Avanzado', now, now)
+        .run();
+
+      // 3) Invalidar sesiones antiguas de u-coach para separar claramente Humberto (admin) y Tyron (asistente)
+      await db.prepare("DELETE FROM sessions WHERE user_id = 'u-coach'").run();
+    }
+    // Garantizar integridad estricta: Tyron siempre asistente, Humberto siempre admin
+    await db.prepare("UPDATE users SET name = 'Humberto Salinas', role = 'coach' WHERE id = 'u-coach'").run();
+    await db.prepare("UPDATE users SET role = 'assistant', coach_id = '' WHERE id = 'u-tsalinas'").run();
+    await db.prepare("UPDATE sessions SET role = 'assistant' WHERE user_id = 'u-tsalinas' AND role != 'assistant'").run();
     await db.prepare("UPDATE users SET coach_id = 'u-coach' WHERE role = 'student' AND (coach_id IS NULL OR coach_id = '')").run();
   } catch (_) {}
   userColumnsReady = true;
@@ -251,8 +274,8 @@ async function ensureSeeded(db) {
       )
       .bind(
         'u-coach',
-        'tsalinas',
-        'tsalinas@profit.app',
+        'hsalinas',
+        'hsalinas@profit.app',
         'Humberto Salinas',
         'coach',
         coachCred.hash,
