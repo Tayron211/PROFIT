@@ -1464,11 +1464,11 @@ window.ProfitMusic = (function () {
         if (!dragging) return;
         dragging = false;
         const elapsed = Date.now() - t0;
-        const shouldDismiss = dx < -44 || (dx < -26 && elapsed < 280);
+        const shouldDismiss = dx < -38 || (dx < -22 && elapsed < 280);
         if (shouldDismiss) {
           swiped = true;
-          inlineEl.style.transition = 'transform 180ms cubic-bezier(0.4, 0, 1, 1), opacity 160ms ease';
-          inlineEl.style.transform = 'translate3d(-110%, 0, 0)';
+          inlineEl.style.transition = 'transform 170ms cubic-bezier(0.4, 0, 1, 1), opacity 150ms ease';
+          inlineEl.style.transform = 'translate3d(-115%, 0, 0) scale(0.96)';
           inlineEl.style.opacity = '0';
           setTimeout(() => {
             try {
@@ -1584,11 +1584,11 @@ window.ProfitMusic = (function () {
         if (!dragging) return;
         dragging = false;
         const elapsed = Date.now() - t0;
-        const shouldDismiss = dx < -44 || (dx < -26 && elapsed < 280);
+        const shouldDismiss = dx < -38 || (dx < -22 && elapsed < 280);
         if (shouldDismiss) {
           swiped = true;
-          inlineEl.style.transition = 'transform 180ms cubic-bezier(0.4, 0, 1, 1), opacity 160ms ease';
-          inlineEl.style.transform = 'translate3d(-110%, 0, 0)';
+          inlineEl.style.transition = 'transform 170ms cubic-bezier(0.4, 0, 1, 1), opacity 150ms ease';
+          inlineEl.style.transform = 'translate3d(-115%, 0, 0) scale(0.96)';
           inlineEl.style.opacity = '0';
           setTimeout(() => {
             try {

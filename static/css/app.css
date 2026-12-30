@@ -2485,8 +2485,9 @@ button.quiet-chip-accent:hover {
   -webkit-backdrop-filter: blur(42px) saturate(195%) brightness(1.06);
   border: none;
   box-shadow: 0 22px 52px rgba(0, 0, 0, 0.56);
+  transform-origin: top right;
   opacity: 0;
-  transform: translateY(-6px) scale(0.97);
+  transform: translateY(-10px) scale(0.95);
   pointer-events: none;
   transition: opacity 180ms var(--ease), transform 220ms var(--ease);
 }
@@ -5326,13 +5327,13 @@ img {
 /* ── Edge-to-edge nativo real en Android APK (la app y su blur llegan hasta la status bar) ── */
 html.is-apk-edge .mobile-topbar,
 html.is-android-apk .mobile-topbar {
-  top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 7px) !important;
+  top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 1px) !important;
 }
 html.is-apk-edge .app-main,
 html.is-apk-edge main#appView,
 html.is-android-apk .app-main,
 html.is-android-apk main#appView {
-  padding-top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 79px) !important;
+  padding-top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 73px) !important;
 }
 html.is-apk-edge .mobile-bottom-nav,
 html.is-apk-edge .mobile-nav {
@@ -5340,7 +5341,15 @@ html.is-apk-edge .mobile-nav {
 }
 html.is-apk-edge .toast-container-glass,
 html.is-android-apk .toast-container-glass {
-  top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 73px) !important;
+  top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 67px) !important;
+}
+html.is-apk-edge .profile-popover,
+html.is-android-apk .profile-popover {
+  top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 60px) !important;
+}
+.topbar-brand-player,
+#topbarInlinePlayer {
+  touch-action: pan-y;
 }
 
 /* Cronómetros flotantes y activos más grandes y fáciles de pulsar en el APK */
