@@ -372,11 +372,30 @@
         const newAsgs = (fresh.assignments || []).filter((a) => !prevAsgIds.has(a.id));
         const newNotifs = (fresh.notifications || []).filter((n) => !prevNotifIds.has(n.id) && !n.read);
 
+        const prevSub = fresh.user.role === 'student'
+          ? (state.db.subscriptions || []).find((s) => s.student_id === fresh.user.id)
+          : null;
+        const wasSuspended = !!(prevSub && getSubInfo(prevSub).status === 'expired');
+
         state.db.users = fresh.users || state.db.users;
         state.db.routines = fresh.routines || state.db.routines;
         state.db.assignments = fresh.assignments || state.db.assignments;
         state.db.subscriptions = fresh.subscriptions || state.db.subscriptions;
         state.db.notifications = fresh.notifications || state.db.notifications;
+
+        const nowSub = fresh.user.role === 'student'
+          ? (state.db.subscriptions || []).find((s) => s.student_id === fresh.user.id)
+          : null;
+        const nowSuspended = !!(nowSub && getSubInfo(nowSub).status === 'expired');
+        if (fresh.user.role === 'student' && wasSuspended !== nowSuspended) {
+          shouldRerender = true;
+          if (!nowSuspended) {
+            showToast('Cuenta reactivada', 'Tu pago fue confirmado. ¡Ya puedes entrenar!');
+            firePushNotice('PROFIT · Cuenta reactivada', 'Tu suscripción fue renovada. Ya tienes acceso completo.');
+          } else {
+            showToast('Cuenta suspendida', 'Tu matrícula venció. Renueva por Yape para continuar.', true);
+          }
+        }
 
         const cleanNotifText = (t) => String(t || '')
           .replace(/\[\[routine:[^|\]]+\|([^\]]+)\]\]/g, '')
@@ -1058,7 +1077,11 @@
       else if (state.tab === 'music' && window.ProfitMusic) container.innerHTML = window.ProfitMusic.renderView();
       else if (state.tab === 'alerts') container.innerHTML = renderAlerts();
     } else {
-      if (state.tab === 'today') container.innerHTML = renderStudentToday();
+      const mySub = (state.db.subscriptions || []).find((s) => s.student_id === state.user.id) || null;
+      const isSuspended = !!(mySub && getSubInfo(mySub).status === 'expired');
+      if (isSuspended && state.tab !== 'messages') {
+        container.innerHTML = renderSuspendedScreen(mySub);
+      } else if (state.tab === 'today') container.innerHTML = renderStudentToday();
       else if (state.tab === 'library') {
         const libMode = state.studentLibMode === 'gifs' ? 'gifs' : '3d';
         container.innerHTML = `
@@ -1232,7 +1255,7 @@
       const abs = Math.abs(days);
       return {
         status: 'expired',
-        label: 'Vencida',
+        label: 'Suspendida',
         chipClass: 'quiet-chip-danger',
         dotClass: 'dot-danger',
         daysLeft: days,
@@ -1344,6 +1367,73 @@
       .join('');
   }
 
+  function renderSuspendedScreen(sub) {
+    const info = getSubInfo(sub);
+    const coach = state.db.users.find((u) => u.role === 'coach') || null;
+    const rawPhone = String(coach?.phone || '').trim();
+    const yapeDisplay = rawPhone || 'Solicita el número a tu coach';
+    const waLink = waUrl(rawPhone);
+    const amtText = sub && Number(sub.amount) > 0 ? `S/ ${Number(sub.amount).toFixed(2)}` : 'Según tu plan';
+    const planText = sub?.plan_name || 'Mensual';
+
+    return `
+      <div class="view-enter d-flex align-items-center justify-content-center py-4">
+        <div class="glass-card suspended-card p-4 p-md-5 text-center w-100" style="max-width:480px;">
+          <div class="suspended-icon-wrap mx-auto mb-3">
+            <i data-lucide="lock" style="width:24px;height:24px;"></i>
+          </div>
+          <span class="quiet-chip quiet-chip-danger mb-2">
+            <span class="status-dot dot-danger"></span>Cuenta suspendida
+          </span>
+          <h1 class="fs-4 fw-semibold mt-2 mb-1">Tu suscripción venció</h1>
+          <p class="text-secondary-c mb-4" style="font-size:13.5px;">
+            Tu matrícula <strong>${escapeHtml(planText)}</strong> venció el <strong>${escapeHtml(formatShortDateOnly(sub.end_date))}</strong> (${escapeHtml(info.text)}).
+            Renueva tu pago por <strong>Yape</strong> para reactivar tu acceso al instante.
+          </p>
+
+          <div class="glass-subcard p-3 text-start mb-4">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <span class="yape-badge">YAPE</span>
+              <span class="font-mono-num fw-semibold" style="font-size:15px;">${escapeHtml(amtText)}</span>
+            </div>
+            <div class="text-muted-c" style="font-size:11.5px;">Titular: ${escapeHtml(coach?.name || 'Tu entrenador')}</div>
+            <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
+              <span class="font-mono-num fw-semibold" style="font-size:17px;" id="yapeNumberDisplay">${escapeHtml(yapeDisplay)}</span>
+              ${
+                rawPhone
+                  ? `<button type="button" class="sub-row-btn" id="copyYapeBtn" data-yape-num="${escapeHtml(rawPhone)}">
+                       <i data-lucide="copy" style="width:13px;height:13px;"></i>Copiar
+                     </button>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="button" class="btn-glass-accent justify-content-center py-2" id="notifyYapePaidBtn" data-yape-plan="${escapeHtml(planText)}" data-yape-amount="${escapeHtml(amtText)}">
+              <i data-lucide="check-circle-2" style="width:16px;height:16px;"></i>Ya pagué por Yape
+            </button>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn-glass-secondary flex-grow-1 justify-content-center" data-inline-tab="messages">
+                <i data-lucide="message-square" style="width:15px;height:15px;"></i>Enviar comprobante
+              </button>
+              ${
+                waLink
+                  ? `<a href="${waLink}" target="_blank" rel="noopener" class="btn-glass-secondary flex-grow-1 justify-content-center text-decoration-none">
+                       <i data-lucide="external-link" style="width:15px;height:15px;"></i>WhatsApp
+                     </a>`
+                  : ''
+              }
+            </div>
+          </div>
+          <div class="text-muted-c mt-3" style="font-size:11.5px;">
+            Cuando tu coach confirme el pago, tu cuenta se desbloqueará automáticamente.
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderSubscriptionsCard() {
     const st = students();
     const subMap = new Map((state.db.subscriptions || []).map((s) => [s.student_id, s]));
@@ -1356,7 +1446,7 @@
       { key: 'all', label: 'Todos', count: counts.all },
       { key: 'active', label: 'Activas', count: counts.active },
       { key: 'expiring', label: 'Por vencer', count: counts.expiring },
-      { key: 'expired', label: 'Vencidas', count: counts.expired },
+      { key: 'expired', label: 'Suspendidas', count: counts.expired },
       { key: 'none', label: 'Sin matrícula', count: counts.none }
     ];
     return `
@@ -3716,6 +3806,45 @@
         }
         navigateTo('alerts');
       });
+    });
+
+    // Botones de pantalla de cuenta suspendida (Yape)
+    document.getElementById('copyYapeBtn')?.addEventListener('click', async (e) => {
+      const num = e.currentTarget.dataset.yapeNum || '';
+      try {
+        await navigator.clipboard.writeText(num.replace(/\s+/g, ''));
+        showToast('Número copiado', `Yape: ${num}`);
+      } catch (_) {
+        showToast('Yape', num);
+      }
+    });
+
+    document.getElementById('notifyYapePaidBtn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const coach = state.db.users.find((u) => u.role === 'coach');
+      if (!coach) {
+        navigateTo('messages');
+        return;
+      }
+      btn.disabled = true;
+      const plan = btn.dataset.yapePlan || 'Mensual';
+      const amt = btn.dataset.yapeAmount || '';
+      const msgText = `Hola coach, ya realicé el pago por Yape para renovar mi suscripción (${plan}${amt && amt !== 'Según tu plan' ? ` · ${amt}` : ''}). Por favor confírmame para reactivar mi cuenta.`;
+      try {
+        if (window.ProfitChat) {
+          await window.ProfitChat.sendMessage({
+            from_id: state.user.id,
+            to_id: coach.id,
+            text: msgText
+          });
+        }
+        state.chatPeerId = coach.id;
+        showToast('Aviso enviado', 'Tu coach recibió la notificación de tu pago por Yape');
+        navigateTo('messages');
+      } catch (err) {
+        showToast('Error', err.message || 'No se pudo enviar el aviso', true);
+        btn.disabled = false;
+      }
     });
 
     // Interactividad de Suscripciones / Matrículas (delegación única)

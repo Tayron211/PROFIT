@@ -4456,3 +4456,28 @@ html.is-splash-active #welcomeMount {
 .dot-danger {
   background: #ef4444;
 }
+.suspended-card {
+  border-color: rgba(239, 68, 68, 0.28) !important;
+}
+.suspended-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+.yape-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: #742284;
+}
