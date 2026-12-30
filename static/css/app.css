@@ -5089,28 +5089,46 @@ body.profit-scroll-lock {
 
 /* Transición coherente al navegar entre apartados */
 #appView.is-navigating .view-enter {
-  animation: glassEnter 260ms var(--ease-enter) both;
+  animation: glassEnter 240ms var(--ease-enter) backwards;
 }
 
-/* Entrada suave GPU para paneles internos al cambiar pestaña/switch */
+/* Entrada suave GPU para paneles internos (fill-mode: backwards libera la capa GPU al terminar para texto 100% nítido) */
 @keyframes paneGlideIn {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 .s360-panel,
 .music-pane-in {
-  animation: paneGlideIn var(--dur-mid) var(--ease-enter) both;
-  will-change: transform, opacity;
+  animation: paneGlideIn var(--dur-mid) var(--ease-enter) backwards;
+  will-change: auto;
 }
 
 /* Desplegable de autocompletado de comidas suaves */
 @keyframes cfDropIn {
-  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.99); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; transform: translateY(-6px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 .cf-suggest-list:not(.d-none) {
-  animation: cfDropIn 190ms var(--ease-enter) both;
+  animation: cfDropIn 190ms var(--ease-enter) backwards;
   transform-origin: top center;
+}
+
+/* Nitidez máxima de texto y medios en Web / APK (120fps sin blur de capa GPU persistente) */
+html, body {
+  text-rendering: optimizeLegibility;
+}
+[data-theme="light"] body {
+  -webkit-font-smoothing: subpixel-antialiased;
+}
+.glass-card,
+.glass-subcard,
+.panel-row,
+.playlist-item {
+  transform: none;
+  backface-visibility: visible;
+}
+img {
+  image-rendering: -webkit-optimize-contrast;
 }
 
 /* Entrada suave para modales Liquid Glass */

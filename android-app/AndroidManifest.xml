@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="pe.profit.app"
-    android:versionCode="60"
-    android:versionName="4.2.7">
+    android:versionCode="61"
+    android:versionName="4.2.8">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
 
