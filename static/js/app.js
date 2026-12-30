@@ -48,6 +48,8 @@
     exerciseFilter: 'Todos',
     envFilter: 'Todos', // 'Todos' | 'Sin máquinas' | 'Gimnasio'
     routinesMode: 'rutinas', // 'rutinas' | 'ejercicios'
+    panelFilter: 'all', // 'all' | 'today' | 'pending' | 'completed'
+    panelSearch: '',
     selectedExerciseId: null,
     workoutDraft: {},
     restTimer: { seconds: 0, interval: null },
@@ -1098,12 +1100,107 @@
   }
 
   // ---- COACH: Panel ----
+  function getFilteredPanelAssignments() {
+    const today = new Date().toISOString().slice(0, 10);
+    const q = String(state.panelSearch || '').trim().toLowerCase();
+    return state.db.assignments
+      .filter((a) => {
+        if (state.panelFilter === 'today') return a.assigned_date === today;
+        if (state.panelFilter === 'pending') return a.status !== 'completed';
+        if (state.panelFilter === 'completed') return a.status === 'completed';
+        return true;
+      })
+      .filter((a) => {
+        if (!q) return true;
+        const stName = String(a.student_name || state.db.users.find((u) => u.id === a.student_id)?.name || '').toLowerCase();
+        const rtTitle = String(a.routine_title || state.db.routines.find((r) => r.id === a.routine_id)?.title || '').toLowerCase();
+        return stName.includes(q) || rtTitle.includes(q);
+      });
+  }
+
+  function renderPanelAssignmentRows(list) {
+    if (!list.length) {
+      return `
+        <tr>
+          <td colspan="5" class="text-center py-4">
+            <div class="text-muted-c mb-2" style="font-size:13px;">No hay rutinas que coincidan con este filtro.</div>
+            <button type="button" class="btn-glass-secondary btn-sm" id="panelEmptyAssignBtn">
+              <i data-lucide="send" style="width:14px;height:14px;"></i>Asignar rutina
+            </button>
+          </td>
+        </tr>
+      `;
+    }
+    return list
+      .slice(0, 12)
+      .map((a) => {
+        const studentObj = state.db.users.find((u) => u.id === a.student_id);
+        const studentName = a.student_name || studentObj?.name || 'Alumno';
+        const routineTitle = a.routine_title || state.db.routines.find((r) => r.id === a.routine_id)?.title || 'Rutina';
+        const pct = Number(a.progress_pct) || (a.status === 'completed' ? 100 : 0);
+        return `
+          <tr class="panel-row">
+            <td>
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <img src="${userAvatarSrc(studentObj)}" alt="" class="panel-row-avatar" />
+                <span class="fw-medium text-truncate">${escapeHtml(studentName)}</span>
+              </div>
+            </td>
+            <td class="text-secondary-c text-truncate" style="max-width:200px;">${escapeHtml(routineTitle)}</td>
+            <td>
+              <div class="d-flex align-items-center justify-content-end gap-2">
+                <div class="glass-progress flex-grow-1" style="max-width: 84px;">
+                  <div class="glass-progress-bar ${a.status === 'completed' ? 'done' : ''}" style="width:${pct}%;"></div>
+                </div>
+                <span class="font-mono-num text-muted-c" style="font-size:12px;width:32px;text-align:right;">${pct}%</span>
+              </div>
+            </td>
+            <td class="text-end text-nowrap">
+              ${
+                a.status === 'completed'
+                  ? `<span class="quiet-chip quiet-chip-positive"><span class="status-dot dot-positive"></span>Lista${a.completed_at ? ` · ${escapeHtml(formatShortDateTime(a.completed_at))}` : ''}</span>`
+                  : `<span class="quiet-chip quiet-chip-warning"><span class="status-dot dot-warning"></span>Pendiente</span>`
+              }
+            </td>
+            <td class="text-end text-nowrap">
+              <div class="d-inline-flex align-items-center gap-1">
+                ${
+                  a.student_id
+                    ? `<button type="button" class="panel-row-action" data-panel-chat="${escapeHtml(a.student_id)}" aria-label="Abrir chat con ${escapeHtml(studentName)}">
+                        <i data-lucide="message-square" style="width:14px;height:14px;"></i>
+                      </button>
+                      <button type="button" class="panel-row-action" data-quick-assign="${escapeHtml(a.student_id)}" aria-label="Asignar nueva rutina a ${escapeHtml(studentName)}">
+                        <i data-lucide="send" style="width:14px;height:14px;"></i>
+                      </button>`
+                    : ''
+                }
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
   function renderCoachPanel() {
     const st = students();
     const today = new Date().toISOString().slice(0, 10);
-    const todayAsg = state.db.assignments.filter((a) => a.assigned_date === today);
-    const completed = todayAsg.filter((a) => a.status === 'completed').length;
-    const adherence = todayAsg.length ? Math.round((completed / todayAsg.length) * 100) : 0;
+    const todayLabel = new Date().toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
+    const allAsg = state.db.assignments;
+    const todayAsg = allAsg.filter((a) => a.assigned_date === today);
+    const pendingCount = allAsg.filter((a) => a.status !== 'completed').length;
+    const doneCount = allAsg.filter((a) => a.status === 'completed').length;
+    const completedToday = todayAsg.filter((a) => a.status === 'completed').length;
+    const adherence = todayAsg.length ? Math.round((completedToday / todayAsg.length) * 100) : 0;
+    const filtered = getFilteredPanelAssignments();
+    const unread = unreadCount();
+
+    const filterBtns = [
+      { key: 'all', label: 'Todas', count: allAsg.length },
+      { key: 'today', label: 'Hoy', count: todayAsg.length },
+      { key: 'pending', label: 'Pendientes', count: pendingCount },
+      { key: 'completed', label: 'Listas', count: doneCount }
+    ];
 
     return `
       <div class="view-enter">
@@ -1125,51 +1222,88 @@
         </div>
 
         <div class="row g-3 mb-4">
-          <div class="col-6 col-md-3"><div class="glass-card p-3 p-md-4 h-100"><div class="section-label">Alumnos</div><div class="stat-value">${st.length}</div><div class="text-muted-c mt-2" style="font-size:12px;">Cuentas activas</div></div></div>
-          <div class="col-6 col-md-3"><div class="glass-card p-3 p-md-4 h-100"><div class="section-label">Rutinas hoy</div><div class="stat-value">${todayAsg.length}</div><div class="text-muted-c mt-2" style="font-size:12px;">${completed} listas</div></div></div>
-          <div class="col-6 col-md-3"><div class="glass-card p-3 p-md-4 h-100"><div class="section-label">Cumplimiento</div><div class="stat-value">${adherence}%</div><div class="text-muted-c mt-2" style="font-size:12px;">Sesiones de hoy</div></div></div>
-          <div class="col-6 col-md-3"><div class="glass-card p-3 p-md-4 h-100"><div class="section-label">Alertas nuevas</div><div class="stat-value" style="color:${unreadCount() ? 'var(--accent-text)' : 'var(--text-primary)'};">${unreadCount()}</div><div class="text-muted-c mt-2" style="font-size:12px;">Sin revisar</div></div></div>
+          <div class="col-6 col-md-3">
+            <button type="button" class="glass-card glass-card-interactive panel-kpi-btn p-3 p-md-4 h-100 w-100 text-start" data-inline-tab="clients">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="section-label m-0">Alumnos</span>
+                <i data-lucide="users" style="width:14px;height:14px;color:var(--text-muted);"></i>
+              </div>
+              <div class="stat-value">${st.length}</div>
+              <div class="text-muted-c mt-2" style="font-size:12px;">Ver cuentas activas</div>
+            </button>
+          </div>
+          <div class="col-6 col-md-3">
+            <button type="button" class="glass-card glass-card-interactive panel-kpi-btn p-3 p-md-4 h-100 w-100 text-start" data-panel-kpi-filter="today">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="section-label m-0">Rutinas hoy</span>
+                <i data-lucide="calendar-check" style="width:14px;height:14px;color:var(--text-muted);"></i>
+              </div>
+              <div class="stat-value">${todayAsg.length}</div>
+              <div class="text-muted-c mt-2" style="font-size:12px;">${completedToday} listas hoy</div>
+            </button>
+          </div>
+          <div class="col-6 col-md-3">
+            <button type="button" class="glass-card glass-card-interactive panel-kpi-btn p-3 p-md-4 h-100 w-100 text-start" data-panel-kpi-filter="completed">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="section-label m-0">Cumplimiento</span>
+                <i data-lucide="trending-up" style="width:14px;height:14px;color:var(--text-muted);"></i>
+              </div>
+              <div class="stat-value">${adherence}%</div>
+              <div class="glass-progress mt-2" style="height:5px;">
+                <div class="glass-progress-bar ${adherence >= 100 ? 'done' : ''}" style="width:${adherence}%;"></div>
+              </div>
+            </button>
+          </div>
+          <div class="col-6 col-md-3">
+            <button type="button" class="glass-card glass-card-interactive panel-kpi-btn p-3 p-md-4 h-100 w-100 text-start" data-inline-tab="alerts">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="section-label m-0">Alertas nuevas</span>
+                <i data-lucide="bell" style="width:14px;height:14px;color:${unread ? 'var(--accent-text)' : 'var(--text-muted)'};"></i>
+              </div>
+              <div class="stat-value" style="color:${unread ? 'var(--accent-text)' : 'var(--text-primary)'};">${unread}</div>
+              <div class="text-muted-c mt-2" style="font-size:12px;">${unread ? 'Ir a revisar' : 'Todo al día'}</div>
+            </button>
+          </div>
         </div>
 
-        <div class="row g-3">
+        <div class="row g-3" id="panelAssignmentsSection">
           <div class="col-lg-8">
             <div class="glass-card p-3 p-md-4 h-100">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <h2 class="fs-6 fw-medium m-0">Rutinas asignadas hoy</h2>
-                <span class="quiet-chip font-mono-num">${today}</span>
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h2 class="fs-6 fw-medium m-0">Rutinas asignadas</h2>
+                <span class="quiet-chip">${escapeHtml(todayLabel)}</span>
+              </div>
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex flex-wrap gap-1" role="tablist" aria-label="Filtrar rutinas">
+                  ${filterBtns
+                    .map(
+                      (f) => `
+                    <button type="button" class="panel-filter-pill ${state.panelFilter === f.key ? 'is-active' : ''}" data-panel-filter="${f.key}">
+                      <span>${f.label}</span>
+                      <span class="panel-filter-count font-mono-num">${f.count}</span>
+                    </button>
+                  `
+                    )
+                    .join('')}
+                </div>
+                <div class="position-relative panel-search-wrap">
+                  <i data-lucide="search" class="panel-search-icon"></i>
+                  <input type="search" id="panelSearchInput" class="glass-input panel-search-input" placeholder="Buscar alumno o rutina…" value="${escapeHtml(state.panelSearch)}" autocomplete="off" />
+                </div>
               </div>
               <div class="table-responsive">
-                <table class="glass-table">
+                <table class="glass-table align-middle">
                   <thead>
-                    <tr><th>Alumno</th><th>Rutina</th><th class="text-end">Progreso</th><th class="text-end">Estado</th></tr>
+                    <tr>
+                      <th>Alumno</th>
+                      <th>Rutina</th>
+                      <th class="text-end">Progreso</th>
+                      <th class="text-end">Estado</th>
+                      <th class="text-end" style="width:72px;">Acción</th>
+                    </tr>
                   </thead>
-                  <tbody>
-                    ${state.db.assignments
-                      .slice(0, 8)
-                      .map(
-                        (a) => `
-                      <tr>
-                        <td class="fw-medium">${escapeHtml(a.student_name || (state.db.users.find((u) => u.id === a.student_id)?.name) || 'Alumno')}</td>
-                        <td class="text-secondary-c">${escapeHtml(a.routine_title || (state.db.routines.find((r) => r.id === a.routine_id)?.title) || 'Rutina')}</td>
-                        <td>
-                          <div class="d-flex align-items-center justify-content-end gap-2">
-                            <div class="glass-progress flex-grow-1" style="max-width: 84px;">
-                              <div class="glass-progress-bar ${a.status === 'completed' ? 'done' : ''}" style="width:${Number(a.progress_pct) || (a.status === 'completed' ? 100 : 0)}%;"></div>
-                            </div>
-                            <span class="font-mono-num text-muted-c" style="font-size:12px;width:32px;text-align:right;">${Number(a.progress_pct) || (a.status === 'completed' ? 100 : 0)}%</span>
-                          </div>
-                        </td>
-                        <td class="text-end">
-                          ${
-                            a.status === 'completed'
-                              ? `<span class="quiet-chip quiet-chip-positive"><span class="status-dot dot-positive"></span>Lista${a.completed_at ? ` · ${escapeHtml(formatShortDateTime(a.completed_at))}` : ''}</span>`
-                              : `<span class="quiet-chip quiet-chip-warning"><span class="status-dot dot-warning"></span>Pendiente</span>`
-                          }
-                        </td>
-                      </tr>
-                    `
-                      )
-                      .join('')}
+                  <tbody id="panelAssignmentsTbody">
+                    ${renderPanelAssignmentRows(filtered)}
                   </tbody>
                 </table>
               </div>
@@ -1178,29 +1312,36 @@
 
           <div class="col-lg-4">
             <div class="glass-card p-3 p-md-4 h-100 d-flex flex-column">
-              <div class="d-flex align-items-center justify-content-between mb-3">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
                 <h2 class="fs-6 fw-medium m-0">Alertas recientes</h2>
-                <button type="button" class="btn btn-link p-0 text-decoration-none" style="font-size:12px;color:var(--accent-text);" data-inline-tab="alerts">Ver todas</button>
+                <div class="d-flex align-items-center gap-2">
+                  ${
+                    unread
+                      ? `<button type="button" class="btn btn-link p-0 text-decoration-none text-muted-c" style="font-size:12px;" id="panelMarkAllReadBtn">Marcar todas</button>`
+                      : ''
+                  }
+                  <button type="button" class="btn btn-link p-0 text-decoration-none" style="font-size:12px;color:var(--accent-text);" data-inline-tab="alerts">Ver todas</button>
+                </div>
               </div>
               <div class="d-flex flex-column gap-2">
                 ${
                   state.db.notifications
-                    .slice(0, 4)
+                    .slice(0, 5)
                     .map(
                       (n) => `
-                    <div class="glass-subcard p-3">
+                    <button type="button" class="glass-subcard panel-alert-btn p-3 w-100 text-start ${!n.read ? 'is-unread' : ''}" data-panel-alert-id="${escapeHtml(n.id)}">
                       <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                        <span class="fw-medium d-inline-flex align-items-center gap-2" style="font-size:13px;">
+                        <span class="fw-medium d-inline-flex align-items-center gap-2 text-truncate" style="font-size:13px;">
                           ${!n.read ? '<span class="status-dot dot-accent"></span>' : ''}${escapeHtml(n.student_name || n.title || 'Alumno')}
                         </span>
-                        <span class="text-muted-c font-mono-num" style="font-size:11px;">${escapeHtml(String(n.created_at || '').slice(0, 16).replace('T', ' '))}</span>
+                        <span class="text-muted-c font-mono-num text-nowrap" style="font-size:11px;">${escapeHtml(formatShortDateTime(n.created_at))}</span>
                       </div>
                       <div class="text-secondary-c" style="font-size:12px;">${escapeHtml(n.routine_title || n.body || 'Rutina completada')}</div>
-                      <div class="text-muted-c font-mono-num mt-1" style="font-size:11px;">${escapeHtml(n.summary || '')}</div>
-                    </div>
+                      ${n.summary ? `<div class="text-muted-c font-mono-num mt-1" style="font-size:11px;">${escapeHtml(n.summary)}</div>` : ''}
+                    </button>
                   `
                     )
-                    .join('') || '<div class="text-muted-c text-center py-4">Sin alertas</div>'
+                    .join('') || '<div class="text-muted-c text-center py-4">Sin alertas recientes</div>'
                 }
               </div>
             </div>
@@ -3188,6 +3329,88 @@
 
     document.querySelectorAll('[data-inline-tab]').forEach((btn) => {
       btn.addEventListener('click', () => navigateTo(btn.dataset.inlineTab));
+    });
+
+    // Interactividad del Panel del entrenador
+    const refreshPanelTable = () => {
+      const tbody = document.getElementById('panelAssignmentsTbody');
+      if (!tbody) return;
+      tbody.innerHTML = renderPanelAssignmentRows(getFilteredPanelAssignments());
+      if (window.lucide) window.lucide.createIcons();
+      bindPanelRowActions();
+    };
+
+    const bindPanelRowActions = () => {
+      document.getElementById('panelEmptyAssignBtn')?.addEventListener('click', () => openAssignModal());
+      document.querySelectorAll('[data-panel-chat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.chatPeerId = btn.dataset.panelChat;
+          navigateTo('messages');
+        });
+      });
+      document.querySelectorAll('#panelAssignmentsTbody [data-quick-assign]').forEach((btn) => {
+        btn.addEventListener('click', () => openAssignModal(btn.dataset.quickAssign));
+      });
+    };
+
+    document.querySelectorAll('[data-panel-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.panelFilter = btn.dataset.panelFilter;
+        document.querySelectorAll('[data-panel-filter]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.panelFilter === state.panelFilter);
+        });
+        refreshPanelTable();
+      });
+    });
+
+    document.querySelectorAll('[data-panel-kpi-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.panelFilter = btn.dataset.panelKpiFilter;
+        document.querySelectorAll('[data-panel-filter]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.panelFilter === state.panelFilter);
+        });
+        refreshPanelTable();
+        document.getElementById('panelAssignmentsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    document.getElementById('panelSearchInput')?.addEventListener('input', (e) => {
+      state.panelSearch = e.target.value || '';
+      refreshPanelTable();
+    });
+
+    document.getElementById('panelEmptyAssignBtn')?.addEventListener('click', () => openAssignModal());
+
+    document.querySelectorAll('[data-panel-chat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.chatPeerId = btn.dataset.panelChat;
+        navigateTo('messages');
+      });
+    });
+
+    document.getElementById('panelMarkAllReadBtn')?.addEventListener('click', async () => {
+      try {
+        await window.ProfitAPI.markAllRead();
+        state.db.notifications.forEach((n) => { n.read = true; });
+        showToast('Alertas actualizadas', 'Todas las alertas fueron marcadas como leídas');
+        renderAppShell();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
+
+    document.querySelectorAll('[data-panel-alert-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.panelAlertId;
+        const notif = state.db.notifications.find((n) => String(n.id) === String(id));
+        if (notif && !notif.read) {
+          try {
+            await window.ProfitAPI.markRead(id);
+            notif.read = true;
+          } catch (_) {}
+        }
+        navigateTo('alerts');
+      });
     });
 
     document.querySelectorAll('[data-quick-assign]').forEach((btn) => {
