@@ -189,7 +189,7 @@ public class ProfitSyncJobService extends JobService {
                     if (id.isEmpty()) continue;
                     if (!seenNotif.contains(id)) {
                         seenNotif.add(id);
-                        if (initialized && "coach".equals(myRole) && !n.optBoolean("read", false)) {
+                        if (initialized && ("coach".equals(myRole) || "assistant".equals(myRole)) && !n.optBoolean("read", false)) {
                             String title = n.optString("title", "Progreso actualizado");
                             String body = cleanText(n.optString("body", "Un alumno completó su sesión."));
                             postAlert(ctx, title, body, Math.abs(id.hashCode()) % 90000 + 4000);
@@ -213,7 +213,7 @@ public class ProfitSyncJobService extends JobService {
                             // Never fire a second duplicate push for auto-generated routine assignment chat messages
                             if (rawText.toLowerCase().startsWith("nueva rutina asignada:")) continue;
                             String sender = userNames.containsKey(fromId) ? userNames.get(fromId) : "Mensaje nuevo";
-                            postChat(ctx, fromId, sender, cleanText(rawText));
+                            postChat(ctx, fromId, "PROFIT · " + sender, cleanText(rawText));
                         }
                     }
                 }

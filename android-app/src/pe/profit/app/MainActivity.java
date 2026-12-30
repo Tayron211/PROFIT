@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
     static final String NOTIF_CHANNEL_ID = "profit_alerts";
     static final String MEDIA_CHANNEL_ID = "profit_media";
     private static final int MEDIA_NOTIF_ID = 9001;
-    private static final String APP_VERSION_NAME = "4.3.5";
+    private static final String APP_VERSION_NAME = "4.3.6";
     private int lastTopInsetDp = 0;
     private int lastBottomInsetDp = 0;
 
@@ -697,6 +697,27 @@ public class MainActivity extends Activity {
                     .edit()
                     .putString(PREF_AUTH_TOKEN, token != null ? token : "")
                     .apply();
+        }
+
+        @JavascriptInterface
+        public void markSeenId(String kind, String id) {
+            if (id == null || id.isEmpty()) return;
+            String key;
+            if ("msg".equals(kind)) key = "seen_msg_csv";
+            else if ("notif".equals(kind)) key = "seen_notif_csv";
+            else if ("asg".equals(kind)) key = "seen_asg_csv";
+            else return;
+            try {
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                String cur = prefs.getString(key, "");
+                if (cur != null && ("," + cur + ",").contains("," + id + ",")) return;
+                String next = (cur == null || cur.isEmpty()) ? id : (cur + "," + id);
+                if (next.length() > 16000) {
+                    int cut = next.indexOf(',', next.length() - 12000);
+                    if (cut > 0) next = next.substring(cut + 1);
+                }
+                prefs.edit().putString(key, next).commit();
+            } catch (Exception ignored) {}
         }
 
         @JavascriptInterface

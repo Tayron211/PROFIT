@@ -1,11 +1,11 @@
 {
-  "version": "4.3.5",
-  "apkVersion": "4.3.5",
+  "version": "4.3.6",
+  "apkVersion": "4.3.6",
   "apkUrl": "https://profit-pe.pages.dev/downloads/PROFIT.apk",
   "date": "2026-12-30",
-  "title": "PROFIT APK v4.3.5 · Edge-to-edge real con blur en status bar",
+  "title": "PROFIT APK v4.3.6 · Sin notificaciones push duplicadas",
   "highlights": [
-    "La app ahora se extiende físicamente hasta la status bar (transparente, sin banda sólida ni corte).",
-    "Blur translúcido nativo bajo el reloj, Wi-Fi y batería en modo claro y oscuro."
+    "Sincronizados los IDs vistos entre la app y el servicio en segundo plano de Android: cada mensaje, rutina o asistencia notifica una sola vez.",
+    "Entrenadores asistentes ahora también reciben notificaciones push en segundo plano."
   ]
 }

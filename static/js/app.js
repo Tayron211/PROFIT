@@ -581,6 +581,7 @@
         if (fresh.user.role === 'student' && newAsgs.length > 0) {
           shouldRerender = true;
           notifiedRoutineAssign = true;
+          newAsgs.forEach((a) => window.ProfitAndroid?.markSeenId?.('asg', String(a.id)));
           const newRt = (state.db.routines || []).find((r) => r.id === newAsgs[0].routine_id);
           const rawTitle = (newRt && newRt.title) || newAsgs[0].routine_title || '';
           const rtName = rawTitle && !/^rt-/i.test(rawTitle) ? rawTitle : 'Nuevo plan de entrenamiento';
@@ -590,6 +591,7 @@
         }
         if (isCoachLike(fresh.user) && newNotifs.length > 0) {
           shouldRerender = true;
+          newNotifs.forEach((nn) => window.ProfitAndroid?.markSeenId?.('notif', String(nn.id)));
           const n = newNotifs[0];
           const nBody = cleanNotifText(n.body || '');
           showToast(n.title || 'Progreso actualizado', nBody, 'positive');
@@ -598,12 +600,14 @@
         const subNotifs = newNotifs.filter((n) => n.type === 'subscription_expiring');
         if (fresh.user.role === 'student' && subNotifs.length > 0) {
           shouldRerender = true;
+          subNotifs.forEach((nn) => window.ProfitAndroid?.markSeenId?.('notif', String(nn.id)));
           const sn = subNotifs[0];
           showToast(sn.title || 'Recordatorio de suscripción', sn.body || '');
           firePushNotice(`PROFIT · ${sn.title || 'Suscripción'}`, sn.body || '');
         }
         if (newMsgs.length > 0) {
           shouldRerender = true;
+          newMsgs.forEach((mm) => window.ProfitAndroid?.markSeenId?.('msg', String(mm.id)));
           // Strictly skip auto-generated routine assignment chat messages so assignments only fire 1 non-interactive alert
           const realMsgs = newMsgs.filter((mm) => !/^Nueva rutina asignada:/i.test(mm.text || ''));
           if (realMsgs.length > 0) {
