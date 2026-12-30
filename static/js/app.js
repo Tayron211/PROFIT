@@ -510,6 +510,7 @@
     }
     requestPushOnce();
     startLiveSync();
+    checkAndCelebrateNewBadges(false);
   }
 
   // Sidebar escritorio & Navbar inferior: SOLO entrenamiento y ejercicios (cero mezcla con administración)
@@ -2576,6 +2577,7 @@
     recordRecoverySession(state.user.id, title, dur);
     if (window.MyWorkouts?.burst) window.MyWorkouts.burst();
     showToast('Recuperación completada', `${title} registrada en tu progreso de hoy`);
+    checkAndCelebrateNewBadges(true);
     if (state.tab === 'recovery' || (state.tab === 'anatomy' && state.anatomyTab === 'recovery')) renderView();
   }
 
@@ -2944,15 +2946,61 @@
     return renderToolsView('badges');
   }
 
-  // ---- Progreso (Resumen + Logros y medallas integrados) ----
+  function computeCurrentBadges() {
+    if (!state.user || !window.GymMane) return [];
+    const uid = state.user.id;
+    const runs = window.MyWorkouts ? window.MyWorkouts.getRuns(uid) : [];
+    const foodLog = window.GymMane.getLog ? window.GymMane.getLog(uid) : [];
+    const bwEntries = window.OpenGymTools ? window.OpenGymTools.loadBodyWeight(uid) : [];
+    const totalKm = runs.reduce((acc, r) => acc + Number(r.distance_km || 0), 0);
+    const workoutsCount = (state.db.assignments || []).filter(
+      (a) => a.status === 'completed' && (state.user.role === 'student' ? a.student_id === uid : true)
+    ).length;
+    return window.GymMane.getBadgesWithStatus(state.user.streak_days || 0, runs.length, foodLog.length, {
+      workoutsCount,
+      totalKm,
+      waterMl: getTodayWaterMl(uid),
+      recoveryCount: getTodayRecoveryCount(uid),
+      bwCount: bwEntries.length
+    });
+  }
+
+  function checkAndCelebrateNewBadges(allowCelebrate = true) {
+    if (!state.user || !window.GymMane?.celebrateBadge) return;
+    const badges = computeCurrentBadges();
+    const seenKey = `profit_badges_seen_v2_${state.user.id}`;
+    let seenRaw = null;
+    try { seenRaw = localStorage.getItem(seenKey); } catch (_) {}
+    if (!seenRaw) {
+      const initial = badges.filter((b) => b.unlocked).map((b) => b.id);
+      try { localStorage.setItem(seenKey, JSON.stringify(initial)); } catch (_) {}
+      return;
+    }
+    let seen = new Set();
+    try { seen = new Set(JSON.parse(seenRaw)); } catch (_) {}
+    const newlyUnlocked = badges.filter((b) => b.unlocked && !seen.has(b.id));
+    if (newlyUnlocked.length) {
+      newlyUnlocked.forEach((b) => seen.add(b.id));
+      try { localStorage.setItem(seenKey, JSON.stringify([...seen])); } catch (_) {}
+      if (allowCelebrate) {
+        window.GymMane.celebrateBadge(newlyUnlocked[0]);
+      }
+    }
+  }
+
+  // ---- Progreso (Resumen + 28 Logros y medallas renovados) ----
   function renderToolsView(forceSubTab) {
     const subTab = forceSubTab || state.progressSubTab || 'summary';
     const bwEntries = window.OpenGymTools.loadBodyWeight(state.user.id);
     const lastKg = bwEntries[bwEntries.length - 1]?.kg ?? 72.5;
     const runsCount = window.MyWorkouts.getRuns(state.user.id).length;
     const foodCount = window.GymMane.getLog(state.user.id).length;
-    const badges = window.GymMane.getBadgesWithStatus(state.user.streak_days || 0, runsCount, foodCount);
+    const badges = computeCurrentBadges();
     const unlockedCount = badges.filter((b) => b.unlocked).length;
+    const badgesFilter = state.badgesFilter || 'all';
+    const shownBadges = badges.filter((b) =>
+      badgesFilter === 'unlocked' ? b.unlocked : badgesFilter === 'locked' ? !b.unlocked : true
+    );
 
     const headerHtml = `
       <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
@@ -2998,24 +3046,40 @@
             </button>
           </div>
         </div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div class="d-inline-flex gap-1">
+            <button type="button" class="panel-filter-pill ${badgesFilter === 'all' ? 'is-active' : ''}" data-badges-filter="all">Todos <span class="panel-filter-count font-mono-num">${badges.length}</span></button>
+            <button type="button" class="panel-filter-pill ${badgesFilter === 'unlocked' ? 'is-active' : ''}" data-badges-filter="unlocked">Obtenidos <span class="panel-filter-count font-mono-num">${unlockedCount}</span></button>
+            <button type="button" class="panel-filter-pill ${badgesFilter === 'locked' ? 'is-active' : ''}" data-badges-filter="locked">Por lograr <span class="panel-filter-count font-mono-num">${badges.length - unlockedCount}</span></button>
+          </div>
+          <div class="glass-progress flex-grow-1" style="max-width:220px;height:6px;">
+            <div class="glass-progress-bar ${unlockedCount >= badges.length ? 'done' : ''}" style="width:${Math.round((unlockedCount / Math.max(1, badges.length)) * 100)}%;"></div>
+          </div>
+        </div>
         <div class="row g-3">
-          ${badges
+          ${shownBadges
             .map(
               (b) => `
             <div class="col-6 col-md-4 col-lg-3">
-              <div class="glass-card glass-card-interactive p-3 text-center h-100 badge-card-tip" data-tip="${escapeHtml(b.unlocked ? 'Obtenida · ' + b.req : 'Requisito: ' + b.req)}" style="cursor:default;${b.unlocked ? '' : 'opacity:0.52;filter:grayscale(0.75);'}">
-                <img src="${b.file}" alt="${escapeHtml(b.label)}" style="width:76px;height:76px;object-fit:contain;margin:0 auto 10px;display:block;" />
-                <div class="fw-medium" style="font-size:13px;">${escapeHtml(b.label)}</div>
-                <div class="mt-1">
-                  <span class="quiet-chip ${b.unlocked ? 'quiet-chip-positive' : ''}" style="padding:1px 7px;font-size:11px;">
-                    ${b.unlocked ? 'Desbloqueada' : 'Bloqueada'}
+              <div class="glass-card glass-card-interactive badge-item-card p-3 text-center h-100 d-flex flex-column" style="${b.unlocked ? 'border-color:var(--accent-border)!important;' : ''}">
+                ${b.svg}
+                <div class="fw-medium" style="font-size:13.5px;">${escapeHtml(b.label)}</div>
+                <div class="text-muted-c mt-1" style="font-size:11px;">${escapeHtml(b.cat)}</div>
+                <div class="text-secondary-c mt-1 mb-2 flex-grow-1" style="font-size:11.5px;line-height:1.3;">${escapeHtml(b.req)}</div>
+                <div class="glass-progress mb-2" style="height:5px;">
+                  <div class="glass-progress-bar ${b.unlocked ? 'done' : ''}" style="width:${b.pct}%;"></div>
+                </div>
+                <div class="d-flex align-items-center justify-content-between gap-1">
+                  <span class="font-mono-num text-muted-c" style="font-size:10.5px;">${b.metric === 'km' ? b.value.toFixed(1) : Math.round(b.value)}/${b.target}</span>
+                  <span class="quiet-chip ${b.unlocked ? 'quiet-chip-positive' : ''}" style="padding:1px 7px;font-size:10.5px;">
+                    ${b.unlocked ? 'Obtenido' : 'Bloqueado'}
                   </span>
                 </div>
               </div>
             </div>
           `
             )
-            .join('')}
+            .join('') || '<div class="col-12"><div class="glass-card p-4 text-center text-muted-c">Sin logros en este filtro.</div></div>'}
         </div>
       </div>
       `;
@@ -4970,6 +5034,7 @@
               const updated = window.GymMane.addFood(state.user.id, food);
               state.lastAddedFoodUid = updated[0]?.uid || null;
               showToast('Alimento registrado', `${food.name} añadido a tu diario`);
+              checkAndCelebrateNewBadges(true);
               renderView();
               state.lastAddedFoodUid = null;
             });
@@ -5007,6 +5072,13 @@
           if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
           renderView();
         }, state.db.exercises);
+      });
+    });
+
+    document.querySelectorAll('[data-badges-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.badgesFilter = btn.dataset.badgesFilter;
+        renderView();
       });
     });
 
@@ -5239,6 +5311,7 @@
       syncMiniCardioPill();
       window.MyWorkouts.burst();
       showToast('Sesión guardada', `${dist.toFixed(1)} km registrados`);
+      checkAndCelebrateNewBadges(true);
       renderView();
     });
 
@@ -5306,6 +5379,7 @@
         window.MyWorkouts?.burst?.();
         showToast('Rutina finalizada', 'El Coach ha recibido la notificación');
         renderAppShell();
+        checkAndCelebrateNewBadges(true);
       } catch (err) {
         btn.disabled = false;
         btn.innerHTML = prevHtml;
