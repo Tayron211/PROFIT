@@ -900,8 +900,9 @@ export async function onRequest(context) {
       const body = await readJson(request, 16384);
       if (!body) return json({ error: 'Solicitud inválida' }, 400);
       const newPassword = String(body.new_password || '');
-      const pwErr = validateStrongPassword(newPassword);
-      if (pwErr) return json({ error: pwErr }, 400);
+      if (newPassword.length < 4 || newPassword.length > 128) {
+        return json({ error: 'La contraseña debe tener entre 4 y 128 caracteres' }, 400);
+      }
 
       const { hash, salt } = await hashPassword(newPassword);
       const now = new Date().toISOString();

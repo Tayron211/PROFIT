@@ -6835,7 +6835,13 @@
         const newPw = String(newEl.value || '');
         const adminTargetId = pwBtn.dataset.adminTargetId || '';
         msgEl.classList.remove('d-none');
-        if (newPw.length < 8 || !/[a-zA-Z]/.test(newPw) || !/[0-9]/.test(newPw)) {
+        if (adminTargetId) {
+          if (newPw.length < 4 || newPw.length > 128) {
+            msgEl.style.color = 'var(--danger)';
+            msgEl.textContent = 'La contraseña debe tener entre 4 y 128 caracteres.';
+            return;
+          }
+        } else if (newPw.length < 8 || !/[a-zA-Z]/.test(newPw) || !/[0-9]/.test(newPw)) {
           msgEl.style.color = 'var(--danger)';
           msgEl.textContent = 'Usa mínimo 8 caracteres con al menos una letra y un número.';
           return;
