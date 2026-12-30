@@ -142,6 +142,8 @@ window.ProfitOnboarding = (function () {
     if (!user || document.querySelector('.ob-overlay')) return;
     const existing = load(user.id) || {};
     const immediate = !!(options && options.immediate);
+    const mode = options && options.mode === 'planner' ? 'planner' : 'onboarding';
+    const isPlanner = mode === 'planner';
     let step = 0;
     let builtPlan = null;
     const draft = {
@@ -169,12 +171,12 @@ window.ProfitOnboarding = (function () {
       }, 240);
     };
 
-    const totalSteps = 5;
+    const totalSteps = isPlanner ? 4 : 5;
 
     const render = () => {
       const pct = Math.min(100, Math.round(((step + 1) / totalSteps) * 100));
       let body = '';
-      const isSummary = step === 5 && builtPlan;
+      const isSummary = isPlanner && step === totalSteps && builtPlan;
 
       if (isSummary) {
         const macros = computeMacros(draft.weightKg, draft.goal, draft.days, draft.heightCm);
@@ -194,7 +196,7 @@ window.ProfitOnboarding = (function () {
           <div class="glass-subcard p-2 px-3 text-center mb-3">
             <span class="font-mono-num" style="font-size:12px;">${macros.k} kcal · P ${macros.p}g · C ${macros.c}g · G ${macros.f}g · ~${builtPlan.duration_min} min</span>
           </div>
-          <div class="section-label mb-2">Ejercicios seleccionados (${builtPlan.exerciseObjs.length})</div>
+          <div class="section-label mb-2">Ejercicios sugeridos (${builtPlan.exerciseObjs.length})</div>
           <div class="d-flex flex-column gap-2 ob-exercise-list">
             ${builtPlan.exerciseObjs
               .map(
@@ -213,8 +215,8 @@ window.ProfitOnboarding = (function () {
         `;
       } else if (step === 0) {
         body = `
-          <h2 class="ob-title">¿Cuál es tu objetivo principal?</h2>
-          <p class="ob-sub">Adaptamos tus metas de entrenamiento y alimentación a partir de aquí.</p>
+          <h2 class="ob-title">${isPlanner ? '¿Qué quieres lograr con este plan?' : '¿Cuál es tu objetivo principal?'}</h2>
+          <p class="ob-sub">${isPlanner ? 'Elegimos los ejercicios, series y repeticiones ideales para tu nueva rutina.' : 'Personalizamos tus calorías, recomendaciones y seguimiento desde el primer día.'}</p>
           <div class="ob-list">
             ${GOALS.map(
               (g) => `
@@ -263,8 +265,8 @@ window.ProfitOnboarding = (function () {
         `;
       } else if (step === 3) {
         body = `
-          <h2 class="ob-title">¿Cuál es tu nivel actual?</h2>
-          <p class="ob-sub">Calibramos el volumen y la intensidad de partida.</p>
+          <h2 class="ob-title">${isPlanner ? 'Nivel y días de entrenamiento' : '¿Cuál es tu nivel actual?'}</h2>
+          <p class="ob-sub">${isPlanner ? 'Ajustamos volumen y frecuencia para armar tu nueva rutina.' : 'Calibramos el volumen y la intensidad de partida.'}</p>
           <div class="ob-list">
             ${LEVELS.map(
               (l) => `
@@ -278,13 +280,23 @@ window.ProfitOnboarding = (function () {
             `
             ).join('')}
           </div>
+          ${isPlanner ? `
+          <div class="mt-3">
+            <div class="section-label text-center mb-2">Días por semana</div>
+            <div class="d-flex justify-content-center gap-2">
+              ${[2, 3, 4, 5, 6]
+                .map((d) => `<button type="button" class="ob-day-btn ${draft.days === d ? 'active' : ''}" data-ob-day="${d}">${d}</button>`)
+                .join('')}
+            </div>
+            <div class="text-center text-muted-c font-mono-num mt-2" style="font-size:11px;">Perfil actual: ${draft.weightKg} kg · ${draft.heightCm} cm</div>
+          </div>` : ''}
         `;
       } else if (step === 4) {
         const preview = computeMacros(draft.weightKg, draft.goal, draft.days, draft.heightCm);
         const bmi = computeBmi(draft.weightKg, draft.heightCm);
         body = `
-          <h2 class="ob-title">Frecuencia, peso y estatura</h2>
-          <p class="ob-sub">Calculamos tus calorías y proteínas diarias con mayor precisión.</p>
+          <h2 class="ob-title">Tu punto de partida</h2>
+          <p class="ob-sub">Con tu peso, estatura y frecuencia calculamos tus metas diarias.</p>
           <div class="mb-3">
             <div class="section-label text-center mb-2">Días por semana</div>
             <div class="d-flex justify-content-center gap-2">
@@ -320,20 +332,22 @@ window.ProfitOnboarding = (function () {
       overlay.innerHTML = `
         <div class="ob-card">
           <div class="d-flex align-items-center justify-content-between mb-3">
-            <span class="font-mono-num text-muted-c" style="font-size:11px;">${isSummary ? 'Tu plan listo' : `Paso ${step + 1} de ${totalSteps}`}</span>
-            ${isSummary ? '' : '<button type="button" class="ob-skip-btn" id="obSkipBtn">Omitir</button>'}
+            <span class="font-mono-num text-muted-c" style="font-size:11px;">${isSummary ? 'Plan listo para aplicar' : isPlanner ? `Creador de plan · Paso ${step + 1} de ${totalSteps}` : `Bienvenido a PROFIT · Paso ${step + 1} de ${totalSteps}`}</span>
+            ${isSummary ? '' : `<button type="button" class="ob-skip-btn" id="obSkipBtn">${isPlanner ? 'Cerrar' : 'Omitir'}</button>`}
           </div>
           <div class="ob-progress mb-4"><span style="width:${pct}%;"></span></div>
           <div class="ob-step-body">${body}</div>
           <div class="d-flex align-items-center justify-content-between gap-2 mt-4">
             <button type="button" class="btn-glass-secondary" id="obBackBtn" ${step === 0 ? 'disabled style="opacity:0.4;"' : ''}>Atrás</button>
-            <button type="button" class="btn-glass-accent" id="obNextBtn">${isSummary ? 'Empezar mi plan' : step === totalSteps - 1 ? 'Generar mi rutina' : 'Continuar'}</button>
+            <button type="button" class="btn-glass-accent" id="obNextBtn">${isSummary ? 'Aplicar este plan' : step === totalSteps - 1 ? (isPlanner ? 'Generar mi rutina' : 'Guardar y empezar') : 'Continuar'}</button>
           </div>
         </div>
       `;
 
       overlay.querySelector('#obSkipBtn')?.addEventListener('click', () => {
-        save(user.id, { skipped: true });
+        if (!isPlanner) {
+          save(user.id, { skipped: true });
+        }
         close(null);
       });
 
@@ -350,15 +364,17 @@ window.ProfitOnboarding = (function () {
           render();
           return;
         }
-        if (step === totalSteps - 1) {
+        if (isPlanner && step === totalSteps - 1) {
           builtPlan = buildPlan(draft, allExercises);
-          step = 5;
+          step = totalSteps;
           render();
           return;
         }
         const macros = computeMacros(draft.weightKg, draft.goal, draft.days, draft.heightCm);
         const eqObj = EQUIPMENTS.find((e) => e.id === draft.equipment) || EQUIPMENTS[0];
-        const finalData = { ...draft, macros, envFilter: eqObj.filter, plan: builtPlan };
+        const finalData = isPlanner
+          ? { ...draft, macros, envFilter: eqObj.filter, plan: builtPlan }
+          : { ...draft, macros, envFilter: eqObj.filter, plan: existing.plan || null };
         save(user.id, finalData);
 
         // Conectar directamente con Progreso (peso corporal)

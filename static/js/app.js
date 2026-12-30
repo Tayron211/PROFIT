@@ -428,7 +428,7 @@
           window.ProfitOnboarding.open(state.user, (res) => {
             if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
             renderView();
-          }, state.db.exercises, { immediate: true });
+          }, state.db.exercises, { mode: 'onboarding', immediate: true });
         }
       } catch (err) {
         regTurnstileToken = '';
@@ -1023,7 +1023,7 @@
         window.ProfitOnboarding.open(state.user, (res) => {
           if (res && res.plan) applyPersonalPlan(res);
           renderView();
-        }, state.db.exercises);
+        }, state.db.exercises, { mode: 'planner' });
       });
     });
 
@@ -1279,7 +1279,7 @@
       window.ProfitOnboarding.open(state.user, (res) => {
         if (res && res.plan) applyPersonalPlan(res);
         renderView();
-      }, state.db.exercises, { immediate: true });
+      }, state.db.exercises, { mode: 'onboarding', immediate: true });
     }
   }
 
@@ -6054,7 +6054,7 @@
         window.ProfitOnboarding.open(state.user, (res) => {
           if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
           renderView();
-        }, state.db.exercises);
+        }, state.db.exercises, { mode: 'planner' });
       });
     });
 
@@ -6095,7 +6095,7 @@
           window.ProfitOnboarding.open(state.user, (res) => {
             if (res && res.plan && window.__profitApplyPlan) window.__profitApplyPlan(res);
             renderView();
-          }, state.db.exercises);
+          }, state.db.exercises, { mode: 'planner' });
         }, 180);
       });
     });
