@@ -4402,3 +4402,57 @@ html.is-splash-active #welcomeMount {
 .panel-alert-btn.is-unread {
   border-color: var(--accent-border);
 }
+
+/* ── Gestor de suscripciones / matrículas ── */
+.sub-remind-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 500;
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted);
+  background: transparent;
+}
+.sub-remind-chip.is-sent {
+  color: var(--positive);
+  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.08);
+}
+.sub-row-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-subtle);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+}
+.sub-row-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+.sub-banner-student {
+  border: 1px solid rgba(245, 158, 11, 0.38) !important;
+  background: rgba(245, 158, 11, 0.09) !important;
+}
+.sub-banner-student.is-expired {
+  border-color: rgba(239, 68, 68, 0.42) !important;
+  background: rgba(239, 68, 68, 0.1) !important;
+}
+.quiet-chip-danger {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.32);
+  background: rgba(239, 68, 68, 0.1);
+}
+.dot-danger {
+  background: #ef4444;
+}

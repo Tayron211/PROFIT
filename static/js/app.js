@@ -50,13 +50,14 @@
     routinesMode: 'rutinas', // 'rutinas' | 'ejercicios'
     panelFilter: 'all', // 'all' | 'today' | 'pending' | 'completed'
     panelSearch: '',
+    subFilter: 'all', // 'all' | 'active' | 'expiring' | 'expired' | 'none'
     selectedExerciseId: null,
     workoutDraft: {},
     restTimer: { seconds: 0, interval: null },
-    db: { users: [], exercises: [], routines: [], assignments: [], notifications: [] }
+    db: { users: [], exercises: [], routines: [], assignments: [], subscriptions: [], notifications: [] }
   };
 
-  let assignModal, clientModal, exerciseModal, profileModal;
+  let assignModal, clientModal, exerciseModal, profileModal, subscriptionModal;
   let pendingPhotoDataUrl = null;
 
   function waUrl(phone) {
@@ -374,6 +375,7 @@
         state.db.users = fresh.users || state.db.users;
         state.db.routines = fresh.routines || state.db.routines;
         state.db.assignments = fresh.assignments || state.db.assignments;
+        state.db.subscriptions = fresh.subscriptions || state.db.subscriptions;
         state.db.notifications = fresh.notifications || state.db.notifications;
 
         const cleanNotifText = (t) => String(t || '')
@@ -400,6 +402,13 @@
           const nBody = cleanNotifText(n.body || '');
           showToast(n.title || 'Progreso actualizado', nBody, 'positive');
           firePushNotice(`PROFIT · ${n.title || 'Alerta'}`, nBody);
+        }
+        const subNotifs = newNotifs.filter((n) => n.type === 'subscription_expiring');
+        if (fresh.user.role === 'student' && subNotifs.length > 0) {
+          shouldRerender = true;
+          const sn = subNotifs[0];
+          showToast(sn.title || 'Recordatorio de suscripción', sn.body || '');
+          firePushNotice(`PROFIT · ${sn.title || 'Suscripción'}`, sn.body || '');
         }
         if (newMsgs.length > 0) {
           shouldRerender = true;
@@ -443,6 +452,7 @@
       exercises: data.exercises || [],
       routines: data.routines || [],
       assignments: data.assignments || [],
+      subscriptions: data.subscriptions || [],
       notifications: data.notifications || []
     };
     if (window.ProfitChat && Array.isArray(data.messages)) {
@@ -1187,6 +1197,258 @@
       .join('');
   }
 
+  // ---- Suscripciones / Matrículas helpers ----
+  function addDaysToIso(isoDate, days) {
+    const d = new Date(`${String(isoDate).slice(0, 10)}T12:00:00Z`);
+    if (Number.isNaN(d.getTime())) return localTodayIso();
+    d.setUTCDate(d.getUTCDate() + Number(days || 0));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function diffDaysFromToday(isoDate) {
+    if (!isoDate) return null;
+    const a = new Date(`${localTodayIso()}T00:00:00Z`).getTime();
+    const b = new Date(`${String(isoDate).slice(0, 10)}T00:00:00Z`).getTime();
+    if (Number.isNaN(a) || Number.isNaN(b)) return null;
+    return Math.round((b - a) / 86400000);
+  }
+
+  function formatShortDateOnly(isoDate) {
+    if (!isoDate) return '—';
+    const d = new Date(`${String(isoDate).slice(0, 10)}T12:00:00Z`);
+    if (Number.isNaN(d.getTime())) return String(isoDate);
+    return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '');
+  }
+
+  function getSubInfo(sub) {
+    if (!sub || !sub.end_date) {
+      return { status: 'none', label: 'Sin matrícula', chipClass: '', dotClass: '', daysLeft: null, text: 'Sin fecha' };
+    }
+    const days = diffDaysFromToday(sub.end_date);
+    if (days === null) {
+      return { status: 'none', label: 'Sin matrícula', chipClass: '', dotClass: '', daysLeft: null, text: '—' };
+    }
+    if (days < 0) {
+      const abs = Math.abs(days);
+      return {
+        status: 'expired',
+        label: 'Vencida',
+        chipClass: 'quiet-chip-danger',
+        dotClass: 'dot-danger',
+        daysLeft: days,
+        text: `Venció hace ${abs} ${abs === 1 ? 'día' : 'días'}`
+      };
+    }
+    if (days <= 10) {
+      return {
+        status: 'expiring',
+        label: days === 0 ? 'Vence hoy' : 'Por vencer',
+        chipClass: 'quiet-chip-warning',
+        dotClass: 'dot-warning',
+        daysLeft: days,
+        text: days === 0 ? 'Vence hoy' : `En ${days} ${days === 1 ? 'día' : 'días'}`
+      };
+    }
+    return {
+      status: 'active',
+      label: 'Activa',
+      chipClass: 'quiet-chip-positive',
+      dotClass: 'dot-positive',
+      daysLeft: days,
+      text: `En ${days} días`
+    };
+  }
+
+  function buildStudentSubRows(filterKey) {
+    const st = students();
+    const subMap = new Map((state.db.subscriptions || []).map((s) => [s.student_id, s]));
+    const rows = st
+      .map((u) => {
+        const sub = subMap.get(u.id) || null;
+        return { student: u, sub, info: getSubInfo(sub) };
+      })
+      .filter((item) => filterKey === 'all' || item.info.status === filterKey)
+      .sort((a, b) => {
+        const order = { expired: 0, expiring: 1, active: 2, none: 3 };
+        if (order[a.info.status] !== order[b.info.status]) return order[a.info.status] - order[b.info.status];
+        return String(a.sub?.end_date || '9999').localeCompare(String(b.sub?.end_date || '9999'));
+      });
+
+    if (!rows.length) {
+      return `
+        <tr>
+          <td colspan="6" class="text-center py-4 text-muted-c" style="font-size:13px;">
+            No hay alumnos en este estado de matrícula.
+          </td>
+        </tr>`;
+    }
+
+    return rows
+      .map(({ student, sub, info }) => {
+        const sent10 = sub && sub.end_date && sub.notified_10d_for === sub.end_date;
+        const sent3 = sub && sub.end_date && sub.notified_3d_for === sub.end_date;
+        const amtText = sub && Number(sub.amount) > 0 ? ` · S/ ${Number(sub.amount).toFixed(2)}` : '';
+        return `
+          <tr class="panel-row">
+            <td>
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <img src="${userAvatarSrc(student)}" alt="" class="panel-row-avatar" />
+                <span class="fw-medium text-truncate">${escapeHtml(student.name)}</span>
+              </div>
+            </td>
+            <td class="text-secondary-c text-nowrap" style="font-size:12.5px;">
+              ${sub ? `${escapeHtml(sub.plan_name || 'Mensual')}<span class="text-muted-c font-mono-num">${escapeHtml(amtText)}</span>` : '<span class="text-muted-c">—</span>'}
+            </td>
+            <td class="text-secondary-c text-nowrap font-mono-num" style="font-size:12px;">
+              ${sub ? `${escapeHtml(formatShortDateOnly(sub.paid_date || sub.start_date))}` : '<span class="text-muted-c">—</span>'}
+            </td>
+            <td class="text-nowrap">
+              ${
+                sub
+                  ? `<div class="font-mono-num" style="font-size:12.5px;">${escapeHtml(formatShortDateOnly(sub.end_date))}</div>
+                     <div class="text-muted-c" style="font-size:11px;">${escapeHtml(info.text)}</div>`
+                  : '<span class="text-muted-c">—</span>'
+              }
+            </td>
+            <td class="text-nowrap">
+              <div class="d-flex flex-column align-items-start gap-1">
+                <span class="quiet-chip ${info.chipClass}">
+                  ${info.dotClass ? `<span class="status-dot ${info.dotClass}"></span>` : ''}${escapeHtml(info.label)}
+                </span>
+                ${
+                  sub
+                    ? `<div class="d-inline-flex gap-1">
+                         <span class="sub-remind-chip ${sent10 ? 'is-sent' : ''}">10d ${sent10 ? '✓' : '·'}</span>
+                         <span class="sub-remind-chip ${sent3 ? 'is-sent' : ''}">3d ${sent3 ? '✓' : '·'}</span>
+                       </div>`
+                    : ''
+                }
+              </div>
+            </td>
+            <td class="text-end text-nowrap">
+              <div class="d-inline-flex align-items-center gap-1">
+                ${
+                  sub
+                    ? `<button type="button" class="sub-row-btn" data-sub-renew="${escapeHtml(student.id)}">
+                         <i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>Renovar
+                       </button>`
+                    : ''
+                }
+                <button type="button" class="panel-row-action" data-sub-edit="${escapeHtml(student.id)}" aria-label="${sub ? 'Editar' : 'Matricular'} a ${escapeHtml(student.name)}">
+                  <i data-lucide="${sub ? 'pencil' : 'calendar-plus'}" style="width:14px;height:14px;"></i>
+                </button>
+              </div>
+            </td>
+          </tr>`;
+      })
+      .join('');
+  }
+
+  function renderSubscriptionsCard() {
+    const st = students();
+    const subMap = new Map((state.db.subscriptions || []).map((s) => [s.student_id, s]));
+    const counts = { all: st.length, active: 0, expiring: 0, expired: 0, none: 0 };
+    st.forEach((u) => {
+      const info = getSubInfo(subMap.get(u.id) || null);
+      counts[info.status] = (counts[info.status] || 0) + 1;
+    });
+    const filters = [
+      { key: 'all', label: 'Todos', count: counts.all },
+      { key: 'active', label: 'Activas', count: counts.active },
+      { key: 'expiring', label: 'Por vencer', count: counts.expiring },
+      { key: 'expired', label: 'Vencidas', count: counts.expired },
+      { key: 'none', label: 'Sin matrícula', count: counts.none }
+    ];
+    return `
+      <div class="glass-card p-3 p-md-4 mt-3" id="panelSubscriptionsSection">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h2 class="fs-6 fw-medium m-0">Suscripciones y matrículas</h2>
+            <div class="text-muted-c" style="font-size:12px;">Avisos automáticos al alumno 10 días y 3 días antes del vencimiento</div>
+          </div>
+          <button type="button" class="btn-glass-accent btn-sm px-3" id="openSubModalBtn">
+            <i data-lucide="calendar-plus" style="width:14px;height:14px;"></i>Matricular alumno
+          </button>
+        </div>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          ${filters
+            .map(
+              (f) => `
+            <button type="button" class="panel-filter-pill ${state.subFilter === f.key ? 'is-active' : ''}" data-sub-filter="${f.key}">
+              <span>${f.label}</span>
+              <span class="panel-filter-count font-mono-num">${f.count}</span>
+            </button>`
+            )
+            .join('')}
+        </div>
+        <div class="table-responsive">
+          <table class="glass-table align-middle">
+            <thead>
+              <tr>
+                <th>Alumno</th>
+                <th>Plan</th>
+                <th>Pago</th>
+                <th>Vencimiento</th>
+                <th>Estado / Avisos</th>
+                <th class="text-end" style="width:128px;">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="panelSubsTbody">
+              ${buildStudentSubRows(state.subFilter)}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function openSubscriptionModal(studentId = null) {
+    const st = students();
+    const sel = document.getElementById('subStudentSelect');
+    if (!sel) return;
+    sel.innerHTML = st
+      .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`)
+      .join('');
+    const targetId = studentId || st[0]?.id || '';
+    if (targetId) sel.value = targetId;
+    populateSubModalFields(targetId);
+    subscriptionModal?.show();
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function populateSubModalFields(studentId) {
+    const sub = (state.db.subscriptions || []).find((s) => s.student_id === studentId) || null;
+    const today = localTodayIso();
+    const planSel = document.getElementById('subPlanSelect');
+    const amtEl = document.getElementById('subAmount');
+    const paidEl = document.getElementById('subPaidDate');
+    const startEl = document.getElementById('subStartDate');
+    const endEl = document.getElementById('subEndDate');
+    const notesEl = document.getElementById('subNotes');
+    const delBtn = document.getElementById('subDeleteBtn');
+    const titleEl = document.getElementById('subModalTitle');
+
+    if (sub) {
+      if (titleEl) titleEl.textContent = 'Editar matrícula';
+      const matchOpt = Array.from(planSel.options).find((o) => o.value.startsWith(`${sub.plan_name}|`));
+      planSel.value = matchOpt ? matchOpt.value : 'Personalizado|0';
+      amtEl.value = sub.amount ? String(sub.amount) : '';
+      paidEl.value = sub.paid_date || sub.start_date || today;
+      startEl.value = sub.start_date || today;
+      endEl.value = sub.end_date || addDaysToIso(startEl.value, 30);
+      notesEl.value = sub.notes || '';
+      if (delBtn) delBtn.style.display = '';
+    } else {
+      if (titleEl) titleEl.textContent = 'Nueva matrícula';
+      planSel.value = 'Mensual|30';
+      amtEl.value = '';
+      paidEl.value = today;
+      startEl.value = today;
+      endEl.value = addDaysToIso(today, 30);
+      notesEl.value = '';
+      if (delBtn) delBtn.style.display = 'none';
+    }
+  }
+
   function renderCoachPanel() {
     const st = students();
     const today = localTodayIso();
@@ -1352,6 +1614,8 @@
             </div>
           </div>
         </div>
+
+        ${renderSubscriptionsCard()}
       </div>
     `;
   }
@@ -2624,6 +2888,21 @@
   function renderStudentToday() {
     // Prioridad 1: rutina pendiente asignada por el Coach (las completadas ya no aparecen)
     const coachAssignment = state.db.assignments.find((a) => a.status !== 'completed') || null;
+    const mySub = (state.db.subscriptions || []).find((s) => s.student_id === state.user.id) || null;
+    const mySubInfo = getSubInfo(mySub);
+    const subBannerHtml =
+      mySub && (mySubInfo.status === 'expiring' || mySubInfo.status === 'expired')
+        ? `<div class="glass-card sub-banner-student ${mySubInfo.status === 'expired' ? 'is-expired' : ''} p-3 mb-3 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+             <div class="d-flex align-items-center gap-2">
+               <i data-lucide="calendar-clock" style="width:18px;height:18px;color:${mySubInfo.status === 'expired' ? '#ef4444' : '#f59e0b'};flex-shrink:0;"></i>
+               <div style="font-size:13px;">
+                 <strong>${mySubInfo.status === 'expired' ? 'Tu suscripción venció' : 'Tu suscripción está por vencer'}</strong>
+                 <span class="text-secondary-c"> · ${escapeHtml(mySub.plan_name || 'Mensual')} · ${escapeHtml(formatShortDateOnly(mySub.end_date))} (${escapeHtml(mySubInfo.text)})</span>
+               </div>
+             </div>
+             <button type="button" class="sub-row-btn" data-inline-tab="messages">Renovar con tu coach</button>
+           </div>`
+        : '';
 
     // Prioridad 2: si el Coach aún no asigna nada, sugerir rutina aleatoria o complementaria según el historial del Coach
     if (!coachAssignment) {
@@ -2636,6 +2915,7 @@
 
       return `
         <div class="view-enter">
+          ${subBannerHtml}
           <div class="hero-glass-banner hero-glass-banner-student mb-3">
             <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
               <div>
@@ -2709,6 +2989,7 @@
 
     return `
       <div class="view-enter">
+        ${subBannerHtml}
         <div class="hero-glass-banner hero-glass-banner-student mb-3">
           <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
             <div>
@@ -3409,6 +3690,51 @@
         }
         navigateTo('alerts');
       });
+    });
+
+    // Interactividad de Suscripciones / Matrículas (delegación única)
+    document.getElementById('openSubModalBtn')?.addEventListener('click', () => openSubscriptionModal());
+
+    const subsTbody = document.getElementById('panelSubsTbody');
+    const refreshSubsTable = () => {
+      if (!subsTbody) return;
+      subsTbody.innerHTML = buildStudentSubRows(state.subFilter);
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    document.querySelectorAll('[data-sub-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.subFilter = btn.dataset.subFilter;
+        document.querySelectorAll('[data-sub-filter]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.subFilter === state.subFilter);
+        });
+        refreshSubsTable();
+      });
+    });
+
+    subsTbody?.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-sub-edit]');
+      if (editBtn) {
+        openSubscriptionModal(editBtn.dataset.subEdit);
+        return;
+      }
+      const renewBtn = e.target.closest('[data-sub-renew]');
+      if (renewBtn) {
+        const sid = renewBtn.dataset.subRenew;
+        const stObj = state.db.users.find((u) => u.id === sid);
+        renewBtn.disabled = true;
+        try {
+          const updated = await window.ProfitAPI.renewSubscription(sid);
+          const idx = (state.db.subscriptions || []).findIndex((s) => s.student_id === sid);
+          if (idx >= 0) state.db.subscriptions[idx] = updated;
+          else state.db.subscriptions.push(updated);
+          showToast('Matrícula renovada', `${stObj?.name || 'Alumno'} · Vence el ${formatShortDateOnly(updated.end_date)}`);
+          renderView();
+        } catch (err) {
+          showToast('Error', err.message, true);
+          renewBtn.disabled = false;
+        }
+      }
     });
 
     document.querySelectorAll('[data-quick-assign]').forEach((btn) => {
@@ -4168,6 +4494,68 @@
       state.exModalMediaMode = null;
     });
     profileModal = new bootstrap.Modal('#profileModal', modalOpts);
+    subscriptionModal = new bootstrap.Modal('#subscriptionModal', modalOpts);
+
+    // Eventos del modal de suscripciones / matrículas (una sola vez en arranque)
+    const syncSubEndDate = () => {
+      const planVal = document.getElementById('subPlanSelect')?.value || 'Mensual|30';
+      const days = Number(planVal.split('|')[1]) || 0;
+      const startVal = document.getElementById('subStartDate')?.value;
+      const endEl = document.getElementById('subEndDate');
+      if (days > 0 && startVal && endEl) {
+        endEl.value = addDaysToIso(startVal, days);
+      }
+    };
+    document.getElementById('subStudentSelect')?.addEventListener('change', (e) => {
+      populateSubModalFields(e.target.value);
+    });
+    document.getElementById('subPlanSelect')?.addEventListener('change', syncSubEndDate);
+    document.getElementById('subStartDate')?.addEventListener('change', syncSubEndDate);
+    document.getElementById('subDeleteBtn')?.addEventListener('click', async () => {
+      const sid = document.getElementById('subStudentSelect')?.value;
+      if (!sid || !window.confirm('¿Quitar la matrícula registrada de este alumno?')) return;
+      try {
+        await window.ProfitAPI.deleteSubscription(sid);
+        state.db.subscriptions = (state.db.subscriptions || []).filter((s) => s.student_id !== sid);
+        subscriptionModal?.hide();
+        showToast('Matrícula eliminada', 'Se quitó el registro de suscripción');
+        renderView();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
+    document.getElementById('subscriptionForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const studentId = document.getElementById('subStudentSelect')?.value;
+      const planVal = document.getElementById('subPlanSelect')?.value || 'Mensual|30';
+      const [planName, daysStr] = planVal.split('|');
+      const startDate = document.getElementById('subStartDate')?.value;
+      const endDate = document.getElementById('subEndDate')?.value;
+      const paidDate = document.getElementById('subPaidDate')?.value;
+      const amount = Number(document.getElementById('subAmount')?.value || 0);
+      const notes = document.getElementById('subNotes')?.value || '';
+      const computedDays = Math.max(1, Math.round((new Date(`${endDate}T00:00:00Z`) - new Date(`${startDate}T00:00:00Z`)) / 86400000) || Number(daysStr) || 30);
+      try {
+        const saved = await window.ProfitAPI.saveSubscription({
+          student_id: studentId,
+          plan_name: planName,
+          duration_days: Number(daysStr) > 0 ? Number(daysStr) : computedDays,
+          amount,
+          paid_date: paidDate,
+          start_date: startDate,
+          end_date: endDate,
+          notes
+        });
+        const idx = (state.db.subscriptions || []).findIndex((s) => s.student_id === studentId);
+        if (idx >= 0) state.db.subscriptions[idx] = saved;
+        else state.db.subscriptions.push(saved);
+        subscriptionModal?.hide();
+        showToast('Matrícula guardada', `Vence el ${formatShortDateOnly(saved.end_date)} · Avisos automáticos 10d y 3d activos`);
+        renderView();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
 
     document.getElementById('editPhotoInput')?.addEventListener('change', (e) => {
       const file = e.target.files?.[0];

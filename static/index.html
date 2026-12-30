@@ -17,7 +17,7 @@
 
   <!-- Bootstrap 5.3.3 (No Tailwind CSS) -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="css/app.css?v=131" rel="stylesheet" />
+  <link href="css/app.css?v=132" rel="stylesheet" />
   <script>
     (function () {
       var saved = null;
@@ -185,6 +185,71 @@
     </div>
   </div>
 
+  <!-- Modal: Gestionar suscripción / matrícula de alumno -->
+  <div class="modal fade modal-glass" id="subscriptionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="subscriptionForm">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-medium" id="subModalTitle">Matrícula / Suscripción</h5>
+          <button type="button" class="modal-close-btn" data-bs-dismiss="modal" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body d-flex flex-column gap-3">
+          <div>
+            <label class="section-label" for="subStudentSelect">Alumno</label>
+            <select id="subStudentSelect" class="form-select-glass w-100" required></select>
+          </div>
+          <div class="row g-2">
+            <div class="col-7">
+              <label class="section-label" for="subPlanSelect">Plan</label>
+              <select id="subPlanSelect" class="form-select-glass w-100">
+                <option value="Mensual|30">Mensual (30 días)</option>
+                <option value="Trimestral|90">Trimestral (90 días)</option>
+                <option value="Semestral|180">Semestral (180 días)</option>
+                <option value="Anual|365">Anual (365 días)</option>
+                <option value="Personalizado|0">Personalizado</option>
+              </select>
+            </div>
+            <div class="col-5">
+              <label class="section-label" for="subAmount">Monto (S/)</label>
+              <input type="number" step="0.01" min="0" id="subAmount" class="form-control-glass w-100 font-mono-num" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="section-label" for="subPaidDate">Fecha de pago</label>
+              <input type="date" id="subPaidDate" class="form-control-glass w-100 font-mono-num" required />
+            </div>
+            <div class="col-6">
+              <label class="section-label" for="subStartDate">Inicio de matrícula</label>
+              <input type="date" id="subStartDate" class="form-control-glass w-100 font-mono-num" required />
+            </div>
+          </div>
+          <div>
+            <label class="section-label" for="subEndDate">Fecha de vencimiento</label>
+            <input type="date" id="subEndDate" class="form-control-glass w-100 font-mono-num" required />
+          </div>
+          <div>
+            <label class="section-label" for="subNotes">Nota interna (opcional)</label>
+            <input type="text" id="subNotes" class="form-control-glass w-100" maxlength="200" placeholder="Ej. Pagó por Yape, incluye seguimiento…" />
+          </div>
+          <div class="glass-subcard p-2.5 p-2 d-flex align-items-start gap-2" style="font-size:12px;">
+            <i data-lucide="bell-ring" style="width:15px;height:15px;color:var(--accent-text);flex-shrink:0;margin-top:2px;"></i>
+            <span class="text-secondary-c">El sistema notificará automáticamente al alumno <strong>10 días antes</strong> y <strong>3 días antes</strong> de la fecha de vencimiento para que renueve.</span>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn-glass-secondary text-danger border-0 px-2" id="subDeleteBtn" style="display:none;font-size:12.5px;">Quitar matrícula</button>
+          <div class="d-flex gap-2 ms-auto">
+            <button type="button" class="btn-glass-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn-glass-primary">Guardar matrícula</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Editar perfil (Coach edita alumnos / Alumno edita su propio perfil) -->
   <div class="modal fade modal-glass" id="profileModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -312,8 +377,8 @@
   <script src="js/onboarding.js?v=36"></script>
   <script src="js/gymwp-features.js?v=55"></script>
   <script type="module" src="js/viewer3d.js?v=60"></script>
-  <script src="js/api.js?v=52"></script>
+  <script src="js/api.js?v=53"></script>
   <script src="js/updater.js?v=6"></script>
-  <script src="js/app.js?v=129"></script>
+  <script src="js/app.js?v=130"></script>
 </body>
 </html>

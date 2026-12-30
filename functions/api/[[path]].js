@@ -106,6 +106,111 @@ function parseAssignment(row) {
   };
 }
 
+function localTodayLima() {
+  return new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function addDaysIso(isoDate, days) {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  d.setUTCDate(d.getUTCDate() + Number(days || 0));
+  return d.toISOString().slice(0, 10);
+}
+
+function diffDaysIso(fromIso, toIso) {
+  const a = new Date(`${String(fromIso).slice(0, 10)}T00:00:00Z`).getTime();
+  const b = new Date(`${String(toIso).slice(0, 10)}T00:00:00Z`).getTime();
+  if (Number.isNaN(a) || Number.isNaN(b)) return null;
+  return Math.round((b - a) / 86400000);
+}
+
+function formatDateSpanish(isoDate) {
+  const d = new Date(`${String(isoDate).slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return String(isoDate || '');
+  return d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
+let subscriptionsTableReady = false;
+async function ensureSubscriptionsTable(db) {
+  if (subscriptionsTableReady) return;
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS subscriptions (
+        id TEXT PRIMARY KEY,
+        student_id TEXT NOT NULL UNIQUE,
+        plan_name TEXT NOT NULL DEFAULT 'Mensual',
+        duration_days INTEGER NOT NULL DEFAULT 30,
+        amount REAL NOT NULL DEFAULT 0,
+        paid_date TEXT DEFAULT '',
+        start_date TEXT NOT NULL,
+        end_date TEXT NOT NULL,
+        notes TEXT DEFAULT '',
+        notified_10d_for TEXT DEFAULT '',
+        notified_3d_for TEXT DEFAULT '',
+        updated_at TEXT NOT NULL
+      )`
+    )
+    .run();
+  subscriptionsTableReady = true;
+}
+
+async function checkAndSendSubscriptionReminders(db) {
+  await ensureSubscriptionsTable(db);
+  const today = localTodayLima();
+  const nowIso = new Date().toISOString();
+  const rowsRes = await db.prepare('SELECT * FROM subscriptions').all().catch(() => ({ results: [] }));
+  const rows = rowsRes.results || [];
+  for (const sub of rows) {
+    if (!sub.end_date || !sub.student_id) continue;
+    const daysLeft = diffDaysIso(today, sub.end_date);
+    if (daysLeft === null) continue;
+    const niceEnd = formatDateSpanish(sub.end_date);
+    const planLabel = sub.plan_name || 'Mensual';
+
+    // Recordatorio automático 10 días antes (ventana 4..10 días para no perderlo si no abrió ese exacto día)
+    if (daysLeft <= 10 && daysLeft > 3 && sub.notified_10d_for !== sub.end_date) {
+      await db
+        .prepare('INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)')
+        .bind(
+          uid('ntf'),
+          sub.student_id,
+          'subscription_expiring',
+          'Tu suscripción vence pronto',
+          `Tu matrícula (${planLabel}) vence el ${niceEnd} (en ${daysLeft} días). Renueva a tiempo para seguir entrenando sin interrupciones.`,
+          nowIso
+        )
+        .run();
+      await db
+        .prepare('UPDATE subscriptions SET notified_10d_for = ?, updated_at = ? WHERE id = ?')
+        .bind(sub.end_date, nowIso, sub.id)
+        .run();
+    }
+
+    // Recordatorio automático 3 días antes (ventana 0..3 días)
+    if (daysLeft <= 3 && daysLeft >= 0 && sub.notified_3d_for !== sub.end_date) {
+      const title =
+        daysLeft === 0
+          ? 'Tu suscripción vence hoy'
+          : `Tu suscripción vence en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`;
+      await db
+        .prepare('INSERT INTO notifications (id, user_id, type, title, body, read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)')
+        .bind(
+          uid('ntf'),
+          sub.student_id,
+          'subscription_expiring',
+          title,
+          `Tu matrícula (${planLabel}) vence el ${niceEnd}. Coordina tu renovación con tu entrenador.`,
+          nowIso
+        )
+        .run();
+      await db
+        .prepare('UPDATE subscriptions SET notified_3d_for = ?, updated_at = ? WHERE id = ?')
+        .bind(sub.end_date, nowIso, sub.id)
+        .run();
+    }
+  }
+}
+
 async function ensureSeeded(db) {
   const row = await db.prepare('SELECT COUNT(*) as c FROM users').first();
   if (row && Number(row.c) > 0) return;
@@ -439,15 +544,20 @@ export async function onRequest(context) {
         };
       });
 
+      await ensureSubscriptionsTable(db);
+      await checkAndSendSubscriptionReminders(db);
+
       if (session.role === 'coach') {
         const usersRes = await db.prepare('SELECT * FROM users ORDER BY created_at DESC').all();
         const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
         const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' ORDER BY created_at DESC LIMIT 50").all();
+        const subsRes = await db.prepare('SELECT * FROM subscriptions ORDER BY end_date ASC').all().catch(() => ({ results: [] }));
         return json({
           user: publicUser(currentRow),
           users: (usersRes.results || []).map(publicUser),
           assignments: (asgRes.results || []).map(parseAssignment),
           custom_routines: mappedCustomRoutines,
+          subscriptions: subsRes.results || [],
           notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
           messages: mappedMsgs
         });
@@ -459,9 +569,14 @@ export async function onRequest(context) {
         .bind(session.user_id)
         .all();
       const notifRes = await db
-        .prepare("SELECT * FROM notifications WHERE user_id = ? AND type = 'routine_assigned' ORDER BY created_at DESC LIMIT 20")
+        .prepare("SELECT * FROM notifications WHERE user_id = ? AND type IN ('routine_assigned', 'subscription_expiring') ORDER BY created_at DESC LIMIT 30")
         .bind(session.user_id)
         .all();
+      const mySub = await db
+        .prepare('SELECT * FROM subscriptions WHERE student_id = ?')
+        .bind(session.user_id)
+        .first()
+        .catch(() => null);
       const visibleUsers = [publicUser(currentRow)];
       if (coachRes && coachRes.id !== currentRow.id) visibleUsers.push(publicUser(coachRes));
       return json({
@@ -469,6 +584,7 @@ export async function onRequest(context) {
         users: visibleUsers,
         assignments: (asgRes.results || []).map(parseAssignment),
         custom_routines: mappedCustomRoutines,
+        subscriptions: mySub ? [mySub] : [],
         notifications: (notifRes.results || []).map((n) => ({ ...n, read: Boolean(n.read) })),
         messages: mappedMsgs
       });
@@ -785,6 +901,129 @@ export async function onRequest(context) {
           .bind(session.user_id, String(body.peer_id))
           .run();
       }
+      return json({ ok: true });
+    }
+
+    // 13. Gestión de suscripciones / matrículas de alumnos
+    if (path === '/api/subscriptions' && method === 'GET') {
+      await ensureSubscriptionsTable(db);
+      await checkAndSendSubscriptionReminders(db);
+      if (session.role === 'coach') {
+        const res = await db.prepare('SELECT * FROM subscriptions ORDER BY end_date ASC').all();
+        return json(res.results || []);
+      }
+      const mine = await db.prepare('SELECT * FROM subscriptions WHERE student_id = ?').bind(session.user_id).first();
+      return json(mine ? [mine] : []);
+    }
+
+    if (path === '/api/subscriptions' && method === 'POST') {
+      if (session.role !== 'coach') return json({ error: 'Solo el entrenador puede gestionar suscripciones' }, 403);
+      await ensureSubscriptionsTable(db);
+      const body = await readJson(request);
+      if (!body || !body.student_id) return json({ error: 'Selecciona un alumno' }, 400);
+
+      const studentId = String(body.student_id).trim();
+      const student = await db.prepare('SELECT id, name FROM users WHERE id = ?').bind(studentId).first();
+      if (!student) return json({ error: 'Alumno no encontrado' }, 404);
+
+      const planName = String(body.plan_name || 'Mensual').trim().slice(0, 60) || 'Mensual';
+      const durationDays = Math.max(1, Math.min(730, Number(body.duration_days) || 30));
+      const amount = Math.max(0, Number(body.amount) || 0);
+      const startDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.start_date || '')) ? String(body.start_date) : localTodayLima();
+      const paidDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.paid_date || '')) ? String(body.paid_date) : startDate;
+      const endDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.end_date || '')) ? String(body.end_date) : addDaysIso(startDate, durationDays);
+      const notes = String(body.notes || '').trim().slice(0, 300);
+      const nowIso = new Date().toISOString();
+
+      const existing = await db.prepare('SELECT * FROM subscriptions WHERE student_id = ?').bind(studentId).first();
+      if (existing) {
+        const resetFlags = existing.end_date !== endDate;
+        await db
+          .prepare(
+            `UPDATE subscriptions
+             SET plan_name = ?, duration_days = ?, amount = ?, paid_date = ?, start_date = ?, end_date = ?, notes = ?,
+                 notified_10d_for = ?, notified_3d_for = ?, updated_at = ?
+             WHERE student_id = ?`
+          )
+          .bind(
+            planName,
+            durationDays,
+            amount,
+            paidDate,
+            startDate,
+            endDate,
+            notes,
+            resetFlags ? '' : existing.notified_10d_for || '',
+            resetFlags ? '' : existing.notified_3d_for || '',
+            nowIso,
+            studentId
+          )
+          .run();
+      } else {
+        await db
+          .prepare(
+            `INSERT INTO subscriptions (id, student_id, plan_name, duration_days, amount, paid_date, start_date, end_date, notes, notified_10d_for, notified_3d_for, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?)`
+          )
+          .bind(uid('sub'), studentId, planName, durationDays, amount, paidDate, startDate, endDate, notes, nowIso)
+          .run();
+      }
+
+      await checkAndSendSubscriptionReminders(db);
+      const saved = await db.prepare('SELECT * FROM subscriptions WHERE student_id = ?').bind(studentId).first();
+      return json(saved, 200);
+    }
+
+    const renewSubMatch = path.match(/^\/api\/subscriptions\/([^/]+)\/renew$/);
+    if (renewSubMatch && method === 'POST') {
+      if (session.role !== 'coach') return json({ error: 'Solo el entrenador puede renovar suscripciones' }, 403);
+      await ensureSubscriptionsTable(db);
+      const studentId = decodeURIComponent(renewSubMatch[1]);
+      const body = (await readJson(request)) || {};
+      const existing = await db.prepare('SELECT * FROM subscriptions WHERE student_id = ?').bind(studentId).first();
+      const today = localTodayLima();
+      const durationDays = Math.max(1, Math.min(730, Number(body.duration_days || existing?.duration_days) || 30));
+      const baseStart = existing && existing.end_date && existing.end_date >= today ? existing.end_date : today;
+      const newEnd = addDaysIso(baseStart, durationDays);
+      const nowIso = new Date().toISOString();
+
+      if (existing) {
+        await db
+          .prepare(
+            `UPDATE subscriptions
+             SET paid_date = ?, start_date = ?, end_date = ?, duration_days = ?, amount = ?,
+                 notified_10d_for = '', notified_3d_for = '', updated_at = ?
+             WHERE student_id = ?`
+          )
+          .bind(
+            today,
+            baseStart,
+            newEnd,
+            durationDays,
+            body.amount !== undefined ? Math.max(0, Number(body.amount) || 0) : existing.amount,
+            nowIso,
+            studentId
+          )
+          .run();
+      } else {
+        await db
+          .prepare(
+            `INSERT INTO subscriptions (id, student_id, plan_name, duration_days, amount, paid_date, start_date, end_date, notes, notified_10d_for, notified_3d_for, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', '', '', ?)`
+          )
+          .bind(uid('sub'), studentId, String(body.plan_name || 'Mensual'), durationDays, Math.max(0, Number(body.amount) || 0), today, today, newEnd, nowIso)
+          .run();
+      }
+
+      const saved = await db.prepare('SELECT * FROM subscriptions WHERE student_id = ?').bind(studentId).first();
+      return json(saved, 200);
+    }
+
+    const delSubMatch = path.match(/^\/api\/subscriptions\/([^/]+)$/);
+    if (delSubMatch && method === 'DELETE') {
+      if (session.role !== 'coach') return json({ error: 'No autorizado' }, 403);
+      await ensureSubscriptionsTable(db);
+      await db.prepare('DELETE FROM subscriptions WHERE student_id = ?').bind(decodeURIComponent(delSubMatch[1])).run();
       return json({ ok: true });
     }
 

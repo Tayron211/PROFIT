@@ -179,6 +179,7 @@ window.ProfitAPI = (function () {
       const baseRoutines = data.routines && data.routines.length ? data.routines : (seed.routines || []);
       return {
         ...data,
+        subscriptions: Array.isArray(data.subscriptions) ? data.subscriptions : [],
         exercises: data.exercises && data.exercises.length ? data.exercises : (seed.exercises || []),
         routines: [...customRoutines, ...baseRoutines]
       };
@@ -205,6 +206,7 @@ window.ProfitAPI = (function () {
         exercises: db.exercises,
         routines: db.routines,
         assignments: db.assignments,
+        subscriptions: Array.isArray(db.subscriptions) ? db.subscriptions : [],
         notifications: db.notifications
       };
     }
@@ -215,6 +217,7 @@ window.ProfitAPI = (function () {
       exercises: db.exercises,
       routines: db.routines,
       assignments: db.assignments.filter((a) => a.student_id === currentUser.id),
+      subscriptions: (db.subscriptions || []).filter((s) => s.student_id === currentUser.id),
       notifications: []
     };
   }
@@ -517,6 +520,90 @@ window.ProfitAPI = (function () {
     return { ok: true };
   }
 
+  async function saveSubscription(payload) {
+    if (useRustBackend) {
+      const res = await fetch('/api/subscriptions', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo guardar la suscripción');
+      return data;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    db.subscriptions = Array.isArray(db.subscriptions) ? db.subscriptions : [];
+    const idx = db.subscriptions.findIndex((s) => s.student_id === payload.student_id);
+    const rec = {
+      id: idx >= 0 ? db.subscriptions[idx].id : uid('sub'),
+      student_id: payload.student_id,
+      plan_name: payload.plan_name || 'Mensual',
+      duration_days: Number(payload.duration_days) || 30,
+      amount: Number(payload.amount) || 0,
+      paid_date: payload.paid_date || payload.start_date,
+      start_date: payload.start_date,
+      end_date: payload.end_date,
+      notes: payload.notes || '',
+      notified_10d_for: idx >= 0 && db.subscriptions[idx].end_date === payload.end_date ? db.subscriptions[idx].notified_10d_for : '',
+      notified_3d_for: idx >= 0 && db.subscriptions[idx].end_date === payload.end_date ? db.subscriptions[idx].notified_3d_for : '',
+      updated_at: new Date().toISOString()
+    };
+    if (idx >= 0) db.subscriptions[idx] = rec;
+    else db.subscriptions.push(rec);
+    saveLocal(db);
+    return rec;
+  }
+
+  async function renewSubscription(studentId, payload = {}) {
+    if (useRustBackend) {
+      const res = await fetch(`/api/subscriptions/${encodeURIComponent(studentId)}/renew`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo renovar la suscripción');
+      return data;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    db.subscriptions = Array.isArray(db.subscriptions) ? db.subscriptions : [];
+    const today = new Date().toISOString().slice(0, 10);
+    const existing = db.subscriptions.find((s) => s.student_id === studentId);
+    const days = Number(payload.duration_days || existing?.duration_days) || 30;
+    const baseStart = existing && existing.end_date >= today ? existing.end_date : today;
+    const endD = new Date(`${baseStart}T12:00:00Z`);
+    endD.setUTCDate(endD.getUTCDate() + days);
+    return saveSubscription({
+      student_id: studentId,
+      plan_name: payload.plan_name || existing?.plan_name || 'Mensual',
+      duration_days: days,
+      amount: payload.amount !== undefined ? payload.amount : (existing?.amount || 0),
+      paid_date: today,
+      start_date: baseStart,
+      end_date: endD.toISOString().slice(0, 10),
+      notes: existing?.notes || ''
+    });
+  }
+
+  async function deleteSubscription(studentId) {
+    if (useRustBackend) {
+      const res = await fetch(`/api/subscriptions/${encodeURIComponent(studentId)}`, {
+        method: 'DELETE',
+        headers: authHeaders()
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo eliminar la suscripción');
+      return data;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    db.subscriptions = (db.subscriptions || []).filter((s) => s.student_id !== studentId);
+    saveLocal(db);
+    return { ok: true };
+  }
+
   return {
     init,
     isRustConnected,
@@ -532,6 +619,9 @@ window.ProfitAPI = (function () {
     assignRoutine,
     completeWorkout,
     markRead,
-    markAllRead
+    markAllRead,
+    saveSubscription,
+    renewSubscription,
+    deleteSubscription
   };
 })();
