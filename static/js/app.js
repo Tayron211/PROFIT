@@ -4336,6 +4336,21 @@
     `;
   }
 
+  function resolveAlertGroupInfo(n) {
+    const isCoachRouted = ['attendance', 'achievement', 'recovery_completed', 'workout_completed'].includes(n?.type);
+    const inferredName = String(n?.title || '')
+      .replace(/\s*(marc[óo]\s+asistencia|desbloque[óo]\s+un\s+logro|complet[óo]\s+recuperaci[óo]n|complet[óo]\s*:).*$/i, '')
+      .trim();
+    const matchedByName = inferredName && inferredName !== String(n?.title || '').trim()
+      ? (state.db.users || []).find((u) => String(u.name || '').trim().toLowerCase() === inferredName.toLowerCase())
+      : null;
+    const directStudent = (state.db.users || []).find((u) => u.id === (n?.student_id || n?.user_id) && u.role === 'student');
+    const sid = matchedByName?.id || directStudent?.id || (isCoachRouted && inferredName ? `stu-${inferredName}` : `misc-${n?.id}`);
+    const student = matchedByName || directStudent || null;
+    const name = n?.student_name || student?.name || inferredName || n?.title || 'Alumno';
+    return { sid, student, name };
+  }
+
   function renderAlerts() {
     const groups = [];
     const byId = new Map();
@@ -4344,17 +4359,7 @@
       state.alertsFilter === 'unread' ? !n.read : true
     );
     sourceNotifs.forEach((n) => {
-      const isCoachRouted = ['attendance', 'achievement', 'recovery_completed', 'workout_completed'].includes(n.type);
-      const inferredName = String(n.title || '')
-        .replace(/\s*(marc[óo]\s+asistencia|desbloque[óo]\s+un\s+logro|complet[óo]\s+recuperaci[óo]n|complet[óo]\s*:).*$/i, '')
-        .trim();
-      const matchedByName = inferredName && inferredName !== String(n.title || '').trim()
-        ? (state.db.users || []).find((u) => String(u.name || '').trim().toLowerCase() === inferredName.toLowerCase())
-        : null;
-      const directStudent = (state.db.users || []).find((u) => u.id === (n.student_id || n.user_id) && u.role === 'student');
-      const sid = matchedByName?.id || directStudent?.id || (isCoachRouted && inferredName ? `stu-${inferredName}` : `misc-${n.id}`);
-      const student = matchedByName || directStudent || null;
-      const name = n.student_name || student?.name || inferredName || n.title || 'Alumno';
+      const { sid, student, name } = resolveAlertGroupInfo(n);
       if (!byId.has(sid)) {
         const g = { sid, student, name, items: [], unread: 0, latestTime: '' };
         byId.set(sid, g);
@@ -5401,7 +5406,7 @@
       btn.addEventListener('click', async () => {
         const id = btn.dataset.panelAlertId;
         const notif = state.db.notifications.find((n) => String(n.id) === String(id));
-        const sid = notif ? (notif.student_id || notif.user_id || `misc-${notif.id}`) : null;
+        const sid = notif ? resolveAlertGroupInfo(notif).sid : null;
         if (notif && !notif.read) {
           notif.read = true;
           try { await window.ProfitAPI.markRead(id); } catch (_) { }
@@ -5876,7 +5881,7 @@
         // Auto-marcar como leídas al abrir las alertas de ese alumno
         if (willOpen) {
           const unreadForStudent = (state.db.notifications || []).filter(
-            (n) => !n.read && (n.student_id || n.user_id || `misc-${n.id}`) === sid
+            (n) => !n.read && resolveAlertGroupInfo(n).sid === sid
           );
           if (unreadForStudent.length) {
             unreadForStudent.forEach((n) => { n.read = true; });
