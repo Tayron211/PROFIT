@@ -4498,9 +4498,10 @@
                 const presentTypes = ['attendance', 'workout_completed', 'achievement', 'recovery_completed'].filter((t) => counts[t] > 0);
                 if (presentTypes.length < 2) return '';
                 const labels = { all: 'Todo', attendance: 'Asistencia', workout_completed: 'Rutinas', achievement: 'Logros', recovery_completed: 'Recuperación' };
-                return `<div class="d-flex flex-wrap gap-1 mb-2" data-alert-type-bar="${escapeHtml(g.sid)}">
-                          ${['all', ...presentTypes].map((t) => `<button type="button" class="panel-filter-pill ${t === 'all' ? 'is-active' : ''}" data-alert-subfilter="${t}" data-alert-subsid="${escapeHtml(g.sid)}">${labels[t]} <span class="panel-filter-count font-mono-num">${counts[t]}</span></button>`).join('')}
-                        </div>`;
+                return `<div class="mb-2"><div class="alert-seg-bar" data-alert-type-bar="${escapeHtml(g.sid)}" role="tablist">
+                          <span class="alert-seg-thumb" aria-hidden="true"></span>
+                          ${['all', ...presentTypes].map((t) => `<button type="button" class="alert-seg-btn ${t === 'all' ? 'is-active' : ''}" data-alert-subfilter="${t}" data-alert-subsid="${escapeHtml(g.sid)}">${labels[t]} <span class="panel-filter-count font-mono-num">${counts[t]}</span></button>`).join('')}
+                        </div></div>`;
               })()}
                       <div class="d-flex flex-column gap-2 mb-3 alert-items-scroll" data-alert-items="${escapeHtml(g.sid)}">
                         ${g.items
@@ -5981,6 +5982,18 @@
       });
     });
 
+    const positionAlertSegThumb = (bar) => {
+      if (!bar) return;
+      const active = bar.querySelector('.alert-seg-btn.is-active');
+      const thumb = bar.querySelector('.alert-seg-thumb');
+      if (!active || !thumb) return;
+      thumb.style.width = `${active.offsetWidth}px`;
+      thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+    };
+    document.querySelectorAll('.alert-seg-bar').forEach((bar) => {
+      requestAnimationFrame(() => positionAlertSegThumb(bar));
+    });
+
     document.querySelectorAll('[data-toggle-alert-user]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const sid = btn.dataset.toggleAlertUser;
@@ -5998,6 +6011,10 @@
           if (panel) panel.classList.toggle('is-open', open);
           if (headerBtn) headerBtn.classList.toggle('is-open', open);
           if (lbl) lbl.textContent = open ? 'Ocultar' : 'Ver detalle';
+          if (open) {
+            const bar = card.querySelector('.alert-seg-bar');
+            requestAnimationFrame(() => positionAlertSegThumb(bar));
+          }
         });
 
         // Auto-marcar como leídas al abrir las alertas de ese alumno
@@ -6025,13 +6042,21 @@
         const filterType = pill.getAttribute('data-alert-subfilter') || 'all';
         const card = document.querySelector(`.alert-group-card[data-alert-card="${CSS.escape(sid)}"]`);
         if (!card) return;
+        const bar = card.querySelector('.alert-seg-bar');
         card.querySelectorAll('[data-alert-subfilter]').forEach((p) => p.classList.toggle('is-active', p === pill));
+        positionAlertSegThumb(bar);
         let shown = 0;
+        const listEl = card.querySelector('.alert-items-scroll');
         card.querySelectorAll('.alert-item-row').forEach((row) => {
           const match = filterType === 'all' || row.getAttribute('data-alert-type') === filterType;
           row.classList.toggle('is-hidden-cap', !match || (filterType === 'all' && shown >= 6 && !card.dataset.alertExpandedAll));
           if (match) shown++;
         });
+        if (listEl) {
+          listEl.classList.remove('is-switching');
+          void listEl.offsetWidth;
+          listEl.classList.add('is-switching');
+        }
         const moreBtn = card.querySelector('[data-alert-show-more]');
         if (moreBtn) {
           moreBtn.style.display = filterType === 'all' && !card.dataset.alertExpandedAll && shown > 6 ? '' : 'none';

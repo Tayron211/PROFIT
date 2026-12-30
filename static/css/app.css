@@ -5412,6 +5412,63 @@ img {
   border-radius: 9px !important;
   border: 1px solid var(--glass-border);
 }
+
+/* Selector deslizante dinámico en Alertas (mismo look ios-segmented) */
+.alert-seg-bar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--glass-subtle);
+  border: 1px solid var(--glass-border);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.alert-seg-bar::-webkit-scrollbar { display: none; }
+.alert-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: transform 260ms var(--ease-move), width 260ms var(--ease-move);
+  pointer-events: none;
+  z-index: 0;
+}
+.alert-seg-btn {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+.alert-seg-btn.is-active {
+  color: #ffffff;
+}
+.alert-seg-btn.is-active .panel-filter-count {
+  color: rgba(255, 255, 255, 0.92);
+}
+@keyframes alertSwitchIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.alert-items-scroll.is-switching {
+  animation: alertSwitchIn 240ms var(--ease-enter) backwards;
+}
 #appView .glass-card,
 #appView .hero-glass-banner {
   transition: opacity 220ms var(--ease-enter), border-color 180ms ease, background-color 180ms ease;
