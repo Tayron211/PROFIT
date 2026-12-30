@@ -5333,14 +5333,7 @@ img {
   pointer-events: none;
 }
 #appView.is-navigating .view-enter {
-  animation: glassEnter 380ms var(--ease-enter) backwards;
-}
-@keyframes bannerSoftIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-#appView.is-navigating .hero-glass-banner {
-  animation: bannerSoftIn 420ms var(--ease-enter) backwards;
+  animation: glassEnter 420ms var(--ease-enter) backwards;
 }
 .progress-content-in {
   animation: glassEnter 280ms var(--ease-enter) backwards;

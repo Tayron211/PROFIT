@@ -1343,8 +1343,14 @@
     const isRouteChange = lastRenderedTab !== state.tab;
     lastRenderedTab = state.tab;
     container.classList.remove('view-exit');
-    container.classList.toggle('is-navigating', isRouteChange);
-    if (isRouteChange) window.scrollTo(0, 0);
+    if (isRouteChange) {
+      container.classList.remove('is-navigating');
+      void container.offsetWidth;
+      container.classList.add('is-navigating');
+      window.scrollTo(0, 0);
+    } else {
+      container.classList.remove('is-navigating');
+    }
     window.ProfitSequence.stopAll();
 
     if (isCoachLike()) {
