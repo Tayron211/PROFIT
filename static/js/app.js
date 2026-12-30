@@ -1865,71 +1865,162 @@
     coachStudentsModal?.show();
   }
 
-  function renderClients() {
+  function renderClientsInner(activeTab) {
     const admin = isAdminRole();
     const team = admin ? coachesList().sort((a, b) => (a.role === 'coach' ? -1 : b.role === 'coach' ? 1 : a.name.localeCompare(b.name))) : [];
     const stList = students();
     const coachMap = new Map(coachesList().map((c) => [c.id, c]));
-    const activeTab = admin && state.clientsTab === 'team' ? 'team' : 'students';
 
-    const teamCardsHtml = team.length
-      ? team
-          .map((c) => {
-            const isHead = c.role === 'coach';
-            const assigned = stList.filter((s) => (s.coach_id || 'u-hsalinas') === c.id);
-            return `
-            <div class="col-md-6 col-xl-4">
-              <div class="glass-card glass-card-interactive p-3 p-md-4 h-100 d-flex flex-column">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                  <img src="${userAvatarSrc(c)}" alt="${escapeHtml(c.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
-                  <div class="min-w-0 flex-grow-1">
-                    <div class="fw-medium text-truncate">${escapeHtml(coachDisplayName(c))}</div>
-                    <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(c.email)}</div>
-                  </div>
-                  <span class="quiet-chip ${isHead ? 'quiet-chip-accent' : ''}">${isHead ? 'Admin' : 'Asistente'}</span>
+    if (activeTab === 'team' && admin) {
+      if (!team.length) {
+        return '<div class="col-12"><div class="glass-card p-4 text-center text-muted-c">No hay entrenadores registrados.</div></div>';
+      }
+      return team
+        .map((c) => {
+          const isHead = c.role === 'coach';
+          const assigned = stList.filter((s) => (s.coach_id || 'u-hsalinas') === c.id);
+          return `
+          <div class="col-md-6 col-xl-4">
+            <div class="glass-card glass-card-interactive p-3 p-md-4 h-100 d-flex flex-column">
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <img src="${userAvatarSrc(c)}" alt="${escapeHtml(c.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
+                <div class="min-w-0 flex-grow-1">
+                  <div class="fw-medium text-truncate">${escapeHtml(coachDisplayName(c))}</div>
+                  <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(c.email)}</div>
                 </div>
+                <span class="quiet-chip ${isHead ? 'quiet-chip-accent' : ''}">${isHead ? 'Admin' : 'Asistente'}</span>
+              </div>
+              ${
+                c.phone
+                  ? `<a href="${waUrl(c.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
+                      <i data-lucide="message-circle" style="width:13px;height:13px;"></i>
+                      <span class="font-mono-num">${escapeHtml(c.phone)}</span>
+                    </a>`
+                  : ''
+              }
+              <div class="text-muted-c mb-2" style="font-size:12px;">
+                ${assigned.length} ${assigned.length === 1 ? 'alumno asignado' : 'alumnos asignados'}
+              </div>
+              <div class="d-flex flex-wrap gap-1 mb-3">
                 ${
-                  c.phone
-                    ? `<a href="${waUrl(c.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
-                        <i data-lucide="message-circle" style="width:13px;height:13px;"></i>
-                        <span class="font-mono-num">${escapeHtml(c.phone)}</span>
-                      </a>`
-                    : ''
+                  assigned.length
+                    ? assigned.map((s) => `<span class="quiet-chip" style="font-size:11px;">${escapeHtml(s.name)}</span>`).join('')
+                    : '<span class="text-muted-c" style="font-size:12px;">Sin alumnos asignados</span>'
                 }
-                <div class="text-muted-c mb-2" style="font-size:12px;">
-                  ${assigned.length} ${assigned.length === 1 ? 'alumno asignado' : 'alumnos asignados'}
-                </div>
-                <div class="d-flex flex-wrap gap-1 mb-3">
+              </div>
+              <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
+                <span class="text-muted-c" style="font-size:11.5px;">${isHead ? 'Acceso total y cobranza' : 'Solo rutinas asignadas'}</span>
+                <div class="d-flex gap-1">
                   ${
-                    assigned.length
-                      ? assigned.map((s) => `<span class="quiet-chip" style="font-size:11px;">${escapeHtml(s.name)}</span>`).join('')
-                      : '<span class="text-muted-c" style="font-size:12px;">Sin alumnos asignados</span>'
+                    !isHead
+                      ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${escapeHtml(c.id)}" aria-label="Privilegios de ${escapeHtml(c.name)}">
+                           <i data-lucide="shield" style="width:14px;height:14px;"></i>
+                         </button>`
+                      : ''
                   }
-                </div>
-                <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
-                  <span class="text-muted-c" style="font-size:11.5px;">${isHead ? 'Acceso total y cobranza' : 'Solo rutinas asignadas'}</span>
-                  <div class="d-flex gap-1">
-                    ${
-                      !isHead
-                        ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${escapeHtml(c.id)}" aria-label="Privilegios de ${escapeHtml(c.name)}">
-                             <i data-lucide="shield" style="width:14px;height:14px;"></i>
-                           </button>`
-                        : ''
-                    }
-                    <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${escapeHtml(c.id)}" aria-label="Editar ${escapeHtml(c.name)}">
-                      <i data-lucide="pencil" style="width:14px;height:14px;"></i>
-                    </button>
-                    <button type="button" class="btn-glass-accent px-3" style="height:32px;font-size:12px;" data-coach-students="${escapeHtml(c.id)}">
-                      <i data-lucide="users" style="width:13px;height:13px;"></i>Alumnos
-                    </button>
-                  </div>
+                  <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${escapeHtml(c.id)}" aria-label="Editar ${escapeHtml(c.name)}">
+                    <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                  </button>
+                  <button type="button" class="btn-glass-accent px-3" style="height:32px;font-size:12px;" data-coach-students="${escapeHtml(c.id)}">
+                    <i data-lucide="users" style="width:13px;height:13px;"></i>Alumnos
+                  </button>
                 </div>
               </div>
-            </div>`;
-          })
-          .join('')
-      : '<div class="col-12"><div class="glass-card p-4 text-center text-muted-c">No hay entrenadores registrados.</div></div>';
+            </div>
+          </div>`;
+        })
+        .join('');
+    }
 
+    if (!stList.length) {
+      return `<div class="col-12">
+                <div class="glass-card p-4 p-md-5 text-center">
+                  <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;border-radius:14px;background:var(--glass-subtle);border:1px solid var(--glass-border);color:var(--text-muted);">
+                    <i data-lucide="users" style="width:22px;height:22px;"></i>
+                  </div>
+                  <div class="fw-medium mb-1" style="font-size:15px;">Aún no tienes alumnos asignados</div>
+                  <div class="text-muted-c" style="font-size:13px;max-width:420px;margin:0 auto;">
+                    Cuando <strong>Coach Humberto</strong> te asigne alumnos desde <strong>Equipo</strong>, aparecerán aquí para que puedas crear y asignar sus rutinas.
+                  </div>
+                </div>
+              </div>`;
+    }
+
+    return stList
+      .map((s) => {
+        const assignedCoach = coachMap.get(s.coach_id || 'u-hsalinas');
+        const sinceIso = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+        const realDone = (state.db.assignments || []).filter((a) => a.student_id === s.id && a.status === 'completed' && String(a.date || '').slice(0, 10) >= sinceIso).length;
+        const wkDone = Number.isFinite(Number(s.weekly_completed)) ? Number(s.weekly_completed) : realDone;
+        const wkTarget = Number.isFinite(Number(s.weekly_target)) && Number(s.weekly_target) > 0 ? Number(s.weekly_target) : 4;
+        const wkPct = Math.min(100, Math.round((wkDone / wkTarget) * 100));
+        return `
+        <div class="col-md-6 col-xl-4">
+          <div class="glass-card glass-card-interactive p-3 p-md-4 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <img src="${userAvatarSrc(s)}" alt="${escapeHtml(s.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
+              <div class="min-w-0 flex-grow-1">
+                <div class="fw-medium text-truncate">${escapeHtml(s.name)}</div>
+                <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(s.email)}</div>
+              </div>
+              <span class="quiet-chip">${escapeHtml(s.level)}</span>
+            </div>
+            <div class="text-secondary-c mb-2" style="font-size:13px;">${escapeHtml(s.goal)}</div>
+            ${
+              admin && assignedCoach
+                ? `<div class="text-muted-c mb-2 d-flex align-items-center gap-1" style="font-size:11.5px;"><i data-lucide="user-check" style="width:12px;height:12px;color:var(--accent-text);"></i><span>${escapeHtml(coachDisplayName(assignedCoach))}</span></div>`
+                : ''
+            }
+            ${
+              s.phone
+                ? `<a href="${waUrl(s.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
+                    <i data-lucide="message-circle" style="width:13px;height:13px;"></i>
+                    <span class="font-mono-num">${escapeHtml(s.phone)}</span>
+                  </a>`
+                : `<div class="text-muted-c mb-2" style="font-size:12px;">Sin número registrado</div>`
+            }
+            ${
+              s.address
+                ? `<div class="text-muted-c mb-3 d-flex align-items-center gap-1" style="font-size:12px;"><i data-lucide="map-pin" style="width:12px;height:12px;flex-shrink:0;"></i><span class="text-truncate">${escapeHtml(s.address)}</span></div>`
+                : ''
+            }
+            <div class="d-flex align-items-center justify-content-between mb-1" style="font-size:12px;">
+              <span class="text-muted-c">Meta semanal</span>
+              <span class="font-mono-num">${wkDone}/${wkTarget} sesiones</span>
+            </div>
+            <div class="glass-progress mb-3">
+              <div class="glass-progress-bar" style="width:${wkPct}%;"></div>
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
+              <span class="font-mono-num text-muted-c" style="font-size:12px;">Racha ${Number(s.streak_days) || 0} días</span>
+              <div class="d-flex gap-1">
+                ${
+                  admin
+                    ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${s.id}" aria-label="Privilegios y entrenador">
+                         <i data-lucide="shield" style="width:14px;height:14px;"></i>
+                       </button>
+                       <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${s.id}" aria-label="Editar perfil">
+                         <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                       </button>
+                       <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;color:var(--danger);border-color:rgba(248,113,113,0.28);" data-del-client="${s.id}" data-del-name="${escapeHtml(s.name)}" aria-label="Eliminar alumno">
+                         <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                       </button>`
+                    : ''
+                }
+                <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-quick-assign="${s.id}">Asignar</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  function renderClients() {
+    const admin = isAdminRole();
+    const team = admin ? coachesList() : [];
+    const stList = students();
+    const activeTab = admin && state.clientsTab === 'team' ? 'team' : 'students';
     return `
       <div class="view-enter">
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
@@ -1948,7 +2039,7 @@
         ${
           admin
             ? `<div class="mb-4">
-                 <div class="ios-segmented" id="clientsSeg" data-pos="${activeTab === 'team' ? '1' : '0'}" style="max-width:360px;height:40px;">
+                 <div class="ios-segmented w-100" id="clientsSeg" data-pos="${activeTab === 'team' ? '1' : '0'}" style="max-width:340px;height:40px;">
                    <span class="ios-seg-thumb"></span>
                    <button type="button" class="ios-seg-btn ${activeTab === 'students' ? 'active' : ''}" data-clients-tab="students">Alumnos (${stList.length})</button>
                    <button type="button" class="ios-seg-btn ${activeTab === 'team' ? 'active' : ''}" data-clients-tab="team">Equipo (${team.length})</button>
@@ -1956,94 +2047,8 @@
                </div>`
             : ''
         }
-        <div class="row g-3">
-          ${
-            activeTab === 'team'
-              ? teamCardsHtml
-              : !stList.length
-                ? `<div class="col-12">
-                     <div class="glass-card p-4 p-md-5 text-center">
-                       <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;border-radius:14px;background:var(--glass-subtle);border:1px solid var(--glass-border);color:var(--text-muted);">
-                         <i data-lucide="users" style="width:22px;height:22px;"></i>
-                       </div>
-                       <div class="fw-medium mb-1" style="font-size:15px;">Aún no tienes alumnos asignados</div>
-                       <div class="text-muted-c" style="font-size:13px;max-width:420px;margin:0 auto;">
-                         Cuando <strong>Coach Humberto</strong> te asigne alumnos desde <strong>Equipo</strong>, aparecerán aquí para que puedas crear y asignar sus rutinas.
-                       </div>
-                     </div>
-                   </div>`
-                : stList
-                  .map((s) => {
-                    const assignedCoach = coachMap.get(s.coach_id || 'u-hsalinas');
-                    return `
-            <div class="col-md-6 col-xl-4">
-              <div class="glass-card glass-card-interactive p-3 p-md-4 h-100 d-flex flex-column">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                  <img src="${userAvatarSrc(s)}" alt="${escapeHtml(s.name)}" style="width:44px;height:44px;border-radius:12px;object-fit:cover;border:1px solid var(--glass-border-strong);flex-shrink:0;" />
-                  <div class="min-w-0 flex-grow-1">
-                    <div class="fw-medium text-truncate">${escapeHtml(s.name)}</div>
-                    <div class="text-muted-c text-truncate" style="font-size:12px;">${escapeHtml(s.email)}</div>
-                  </div>
-                  <span class="quiet-chip">${escapeHtml(s.level)}</span>
-                </div>
-                <div class="text-secondary-c mb-2" style="font-size:13px;">${escapeHtml(s.goal)}</div>
-                ${
-                  admin && assignedCoach
-                    ? `<div class="text-muted-c mb-2 d-flex align-items-center gap-1" style="font-size:11.5px;"><i data-lucide="user-check" style="width:12px;height:12px;color:var(--accent-text);"></i><span>${escapeHtml(coachDisplayName(assignedCoach))}</span></div>`
-                    : ''
-                }
-                ${
-                  s.phone
-                    ? `<a href="${waUrl(s.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
-                        <i data-lucide="message-circle" style="width:13px;height:13px;"></i>
-                        <span class="font-mono-num">${escapeHtml(s.phone)}</span>
-                      </a>`
-                    : `<div class="text-muted-c mb-2" style="font-size:12px;">Sin número registrado</div>`
-                }
-                ${
-                  s.address
-                    ? `<div class="text-muted-c mb-3 d-flex align-items-center gap-1" style="font-size:12px;"><i data-lucide="map-pin" style="width:12px;height:12px;flex-shrink:0;"></i><span class="text-truncate">${escapeHtml(s.address)}</span></div>`
-                    : ''
-                }
-                ${(() => {
-                  const sinceIso = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-                  const realDone = (state.db.assignments || []).filter((a) => a.student_id === s.id && a.status === 'completed' && String(a.date || '').slice(0, 10) >= sinceIso).length;
-                  const wkDone = Number.isFinite(Number(s.weekly_completed)) ? Number(s.weekly_completed) : realDone;
-                  const wkTarget = Number.isFinite(Number(s.weekly_target)) && Number(s.weekly_target) > 0 ? Number(s.weekly_target) : 4;
-                  const wkPct = Math.min(100, Math.round((wkDone / wkTarget) * 100));
-                  return `
-                <div class="d-flex align-items-center justify-content-between mb-1" style="font-size:12px;">
-                  <span class="text-muted-c">Meta semanal</span>
-                  <span class="font-mono-num">${wkDone}/${wkTarget} sesiones</span>
-                </div>
-                <div class="glass-progress mb-3">
-                  <div class="glass-progress-bar" style="width:${wkPct}%;"></div>
-                </div>`;
-                })()}
-                <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
-                  <span class="font-mono-num text-muted-c" style="font-size:12px;">Racha ${Number(s.streak_days) || 0} días</span>
-                  <div class="d-flex gap-1">
-                    ${
-                      admin
-                        ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${s.id}" aria-label="Privilegios y entrenador">
-                             <i data-lucide="shield" style="width:14px;height:14px;"></i>
-                           </button>
-                           <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${s.id}" aria-label="Editar perfil">
-                             <i data-lucide="pencil" style="width:14px;height:14px;"></i>
-                           </button>
-                           <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;color:var(--danger);border-color:rgba(248,113,113,0.28);" data-del-client="${s.id}" data-del-name="${escapeHtml(s.name)}" aria-label="Eliminar alumno">
-                             <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
-                           </button>`
-                        : ''
-                    }
-                    <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-quick-assign="${s.id}">Asignar</button>
-                  </div>
-                </div>
-              </div>
-            </div>`;
-              }
-            )
-            .join('')}
+        <div class="row g-3 routines-animate" id="clientsGridContent">
+          ${renderClientsInner(activeTab)}
         </div>
       </div>
     `;
@@ -4147,7 +4152,47 @@
         const tab = btn.dataset.clientsTab === 'team' ? 'team' : 'students';
         if (state.clientsTab === tab) return;
         state.clientsTab = tab;
-        renderView();
+        const seg = document.getElementById('clientsSeg');
+        if (seg) seg.dataset.pos = tab === 'team' ? '1' : '0';
+        document.querySelectorAll('[data-clients-tab]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.clientsTab === tab);
+        });
+        const grid = document.getElementById('clientsGridContent');
+        if (grid) {
+          grid.classList.remove('routines-animate');
+          void grid.offsetWidth;
+          grid.innerHTML = renderClientsInner(tab);
+          grid.classList.add('routines-animate');
+          if (window.lucide) window.lucide.createIcons();
+          grid.querySelectorAll('[data-coach-students]').forEach((b) => {
+            b.addEventListener('click', () => openCoachStudentsModal(b.dataset.coachStudents));
+          });
+          grid.querySelectorAll('[data-open-access]').forEach((b) => {
+            b.addEventListener('click', () => openAccessModal(b.dataset.openAccess));
+          });
+          grid.querySelectorAll('[data-edit-user]').forEach((b) => {
+            b.addEventListener('click', () => openProfileModal(b.dataset.editUser));
+          });
+          grid.querySelectorAll('[data-quick-assign]').forEach((b) => {
+            b.addEventListener('click', () => openAssignModal(b.dataset.quickAssign));
+          });
+          grid.querySelectorAll('[data-del-client]').forEach((b) => {
+            b.addEventListener('click', async () => {
+              const name = b.dataset.delName;
+              if (!window.confirm(`¿Eliminar la cuenta de ${name} y sus rutinas asignadas?`)) return;
+              try {
+                await window.ProfitAPI.deleteClient(b.dataset.delClient);
+                await loadSessionData();
+                showToast('Alumno eliminado', `La cuenta de ${name} fue eliminada`);
+                renderAppShell();
+              } catch (err) {
+                showToast('Error', err.message, true);
+              }
+            });
+          });
+        } else {
+          renderView();
+        }
       });
     });
 
