@@ -142,7 +142,8 @@ window.PROFIT_MUSCLES = {
     anatomical: [
       'calves-gastroc-lateral-left', 'calves-gastroc-lateral-right',
       'calves-gastroc-medial-left', 'calves-gastroc-medial-right',
-      'calves-soleus-left', 'calves-soleus-right'
+      'calves-soleus-left', 'calves-soleus-right',
+      'tibialis-anterior-left', 'tibialis-anterior-right'
     ]
   }
 };
