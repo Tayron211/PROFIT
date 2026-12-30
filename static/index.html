@@ -244,6 +244,42 @@
     </div>
   </div>
 
+  <!-- Modal: Gestionar privilegios y entrenador asignado (Exclusivo Administrador) -->
+  <div class="modal fade modal-glass" id="accessModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="accessForm">
+        <div class="modal-header">
+          <h5 class="modal-title fs-6 fw-medium">Privilegios y entrenador</h5>
+          <button type="button" class="modal-close-btn" data-bs-dismiss="modal" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body d-flex flex-column gap-3">
+          <input type="hidden" id="accessUserId" />
+          <div class="glass-subcard p-3">
+            <div class="fw-medium" id="accessUserName">—</div>
+            <div class="text-muted-c" style="font-size:12px;" id="accessUserEmail">—</div>
+          </div>
+          <div>
+            <label class="section-label">Tipo de usuario / Privilegio</label>
+            <div id="accessRoleMount"></div>
+          </div>
+          <div id="accessCoachWrap">
+            <label class="section-label">Entrenador asignado</label>
+            <div id="accessCoachMount"></div>
+          </div>
+          <div class="glass-subcard p-2 text-secondary-c" style="font-size:12px;">
+            Los <strong>entrenadores asistentes</strong> solo ven a sus alumnos asignados y pueden asignarles rutinas. <strong>No</strong> tienen acceso a matrículas, cobranza ni privilegios.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-glass-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn-glass-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Editar perfil (Coach edita alumnos / Alumno edita su propio perfil) -->
   <div class="modal fade modal-glass" id="profileModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -371,8 +407,8 @@
   <script src="js/onboarding.js?v=36"></script>
   <script src="js/gymwp-features.js?v=55"></script>
   <script type="module" src="js/viewer3d.js?v=60"></script>
-  <script src="js/api.js?v=53"></script>
+  <script src="js/api.js?v=54"></script>
   <script src="js/updater.js?v=6"></script>
-  <script src="js/app.js?v=133"></script>
+  <script src="js/app.js?v=134"></script>
 </body>
 </html>

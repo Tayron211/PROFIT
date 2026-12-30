@@ -78,6 +78,7 @@ function publicUser(row) {
     email: row.email,
     name: row.name,
     role: row.role,
+    coach_id: row.coach_id || '',
     phone: row.phone || '',
     address: row.address || '',
     goal: row.goal || 'Tonificar y salud',
@@ -86,6 +87,29 @@ function publicUser(row) {
     photo_url: row.photo_url || '',
     created_at: row.created_at
   };
+}
+
+function isAdminRole(role) {
+  return role === 'coach';
+}
+
+function isCoachLikeRole(role) {
+  return role === 'coach' || role === 'assistant';
+}
+
+let userColumnsReady = false;
+async function ensureRoleColumns(db) {
+  if (userColumnsReady) return;
+  try {
+    await db.prepare("ALTER TABLE users ADD COLUMN coach_id TEXT DEFAULT ''").run();
+  } catch (_) {}
+  try {
+    // Establecer entrenador principal / administrador general: Humberto Salinas
+    await db.prepare("UPDATE users SET name = 'Humberto Salinas' WHERE id = 'u-coach' AND name = 'Tayron Salinas'").run();
+    // Alumnos sin entrenador asignado quedan por defecto con el administrador principal
+    await db.prepare("UPDATE users SET coach_id = 'u-coach' WHERE role = 'student' AND (coach_id IS NULL OR coach_id = '')").run();
+  } catch (_) {}
+  userColumnsReady = true;
 }
 
 function parseAssignment(row) {
@@ -229,7 +253,7 @@ async function ensureSeeded(db) {
         'u-coach',
         'tsalinas',
         'tsalinas@profit.app',
-        'Tayron Salinas',
+        'Humberto Salinas',
         'coach',
         coachCred.hash,
         coachCred.salt,
@@ -369,6 +393,7 @@ export async function onRequest(context) {
     }
 
     await ensureSeeded(db);
+    await ensureRoleColumns(db);
 
     // 2. Registro público de cuenta (siempre rol 'student')
     if (path === '/api/auth/register' && method === 'POST') {
@@ -563,7 +588,29 @@ export async function onRequest(context) {
         });
       }
 
-      const coachRes = await db.prepare("SELECT * FROM users WHERE role = 'coach' ORDER BY created_at ASC LIMIT 1").first();
+      if (session.role === 'assistant') {
+        const usersRes = await db.prepare("SELECT * FROM users WHERE role = 'student' AND coach_id = ? ORDER BY created_at DESC").bind(session.user_id).all();
+        const myStudents = (usersRes.results || []).map(publicUser);
+        const myStudentIds = new Set(myStudents.map((u) => u.id));
+        const asgRes = await db.prepare('SELECT * FROM assignments ORDER BY created_at DESC').all();
+        const myAsgs = (asgRes.results || []).filter((a) => myStudentIds.has(a.student_id)).map(parseAssignment);
+        const notifRes = await db.prepare("SELECT * FROM notifications WHERE type = 'workout_completed' ORDER BY created_at DESC LIMIT 50").all();
+        const myNotifs = (notifRes.results || []).filter((n) => myStudentIds.has(n.user_id)).map((n) => ({ ...n, read: Boolean(n.read) }));
+        // El entrenador asistente NO recibe datos de suscripciones ni cobranza
+        return json({
+          user: publicUser(currentRow),
+          users: [publicUser(currentRow), ...myStudents],
+          assignments: myAsgs,
+          custom_routines: mappedCustomRoutines,
+          subscriptions: [],
+          notifications: myNotifs,
+          messages: mappedMsgs
+        });
+      }
+
+      const assignedCoachId = currentRow.coach_id || 'u-coach';
+      const coachRes = (await db.prepare('SELECT * FROM users WHERE id = ?').bind(assignedCoachId).first())
+        || (await db.prepare("SELECT * FROM users WHERE role = 'coach' ORDER BY created_at ASC LIMIT 1").first());
       const asgRes = await db
         .prepare('SELECT * FROM assignments WHERE student_id = ? ORDER BY created_at DESC')
         .bind(session.user_id)
@@ -660,8 +707,8 @@ export async function onRequest(context) {
 
       await db
         .prepare(
-          `INSERT INTO users (id, username, email, name, role, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'student', ?, ?, ?, ?, ?, ?, 0, '', ?, ?)`
+          `INSERT INTO users (id, username, email, name, role, coach_id, password_hash, password_salt, phone, address, goal, level, streak_days, photo_url, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'student', 'u-coach', ?, ?, ?, ?, ?, ?, 0, '', ?, ?)`
         )
         .bind(id, rawUser, email, name, hash, salt, String(body.phone || ''), String(body.address || ''), goal, level, now, now)
         .run();
@@ -686,17 +733,59 @@ export async function onRequest(context) {
       return json({ ok: true });
     }
 
-    // 9. Asignar rutina (solo Coach) — soporta /api/assign y /api/assignments
+    // 8c. Gestionar privilegios y entrenador asignado (EXCLUSIVO Administrador: Humberto Salinas)
+    const accessMatch = path.match(/^\/api\/users\/([^/]+)\/access$/);
+    if (accessMatch && method === 'PUT') {
+      if (!isAdminRole(session.role)) {
+        return json({ error: 'Solo el administrador general puede gestionar privilegios' }, 403);
+      }
+      const targetId = decodeURIComponent(accessMatch[1]);
+      if (targetId === session.user_id) {
+        return json({ error: 'No puedes cambiar los privilegios del administrador principal' }, 400);
+      }
+      const target = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
+      if (!target) return json({ error: 'Usuario no encontrado' }, 404);
+      if (target.role === 'coach') {
+        return json({ error: 'No se pueden modificar los privilegios de otro administrador' }, 400);
+      }
+
+      const body = (await readJson(request)) || {};
+      const nextRole = body.role === 'assistant' ? 'assistant' : body.role === 'student' ? 'student' : target.role;
+      let nextCoachId = body.coach_id !== undefined ? String(body.coach_id || '').trim() : (target.coach_id || 'u-coach');
+      if (nextRole === 'assistant') {
+        nextCoachId = '';
+      } else if (!nextCoachId) {
+        nextCoachId = 'u-coach';
+      }
+      const now = new Date().toISOString();
+      await db
+        .prepare('UPDATE users SET role = ?, coach_id = ?, updated_at = ? WHERE id = ?')
+        .bind(nextRole, nextCoachId, now, targetId)
+        .run();
+      // Si cambió de rol, actualizar sus sesiones activas para que aplique de inmediato
+      await db
+        .prepare('UPDATE sessions SET role = ? WHERE user_id = ?')
+        .bind(nextRole, targetId)
+        .run();
+
+      const updated = await db.prepare('SELECT * FROM users WHERE id = ?').bind(targetId).first();
+      return json(publicUser(updated));
+    }
+
+    // 9. Asignar rutina (Admin y Entrenador asistente para sus propios alumnos)
     if ((path === '/api/assign' || path === '/api/assignments') && method === 'POST') {
-      if (session.role !== 'coach') {
+      if (!isCoachLikeRole(session.role)) {
         return json({ error: 'Solo el entrenador puede asignar rutinas' }, 403);
       }
       const body = await readJson(request);
       if (!body || !body.student_id || (!body.routine_id && !body.custom_routine)) {
         return json({ error: 'Alumno y rutina o plan personalizado son obligatorios' }, 400);
       }
-      const student = await db.prepare('SELECT id, name FROM users WHERE id = ?').bind(body.student_id).first();
+      const student = await db.prepare('SELECT id, name, coach_id FROM users WHERE id = ?').bind(body.student_id).first();
       if (!student) return json({ error: 'Alumno no encontrado' }, 404);
+      if (session.role === 'assistant' && student.coach_id !== session.user_id) {
+        return json({ error: 'Solo puedes asignar rutinas a tus alumnos asignados' }, 403);
+      }
       const id = uid('asg');
       const now = new Date().toISOString();
       const dateStr = String(body.assigned_date || body.date || now.slice(0, 10));
@@ -833,15 +922,15 @@ export async function onRequest(context) {
       });
     }
 
-    // 11. Marcar notificaciones leídas (solo Coach)
+    // 11. Marcar notificaciones leídas (Admin y Asistente para sus alumnos)
     const readOneMatch = path.match(/^\/api\/notifications\/([^/]+)\/read$/);
     if (readOneMatch && method === 'POST') {
-      if (session.role !== 'coach') return json({ ok: true });
+      if (!isCoachLikeRole(session.role)) return json({ ok: true });
       await db.prepare('UPDATE notifications SET read = 1 WHERE id = ?').bind(decodeURIComponent(readOneMatch[1])).run();
       return json({ ok: true });
     }
     if ((path === '/api/notifications/read' || path === '/api/notifications/read-all') && method === 'POST') {
-      if (session.role !== 'coach') {
+      if (!isCoachLikeRole(session.role)) {
         await db.prepare('UPDATE notifications SET read = 1 WHERE user_id = ?').bind(session.user_id).run();
         return json({ ok: true });
       }

@@ -6,10 +6,22 @@
     student: { today: '#/mi-rutina', library: '#/ejercicios', anatomy: '#/cuerpo', nutrition: '#/nutricion', recovery: '#/recuperacion', badges: '#/logros', cardio: '#/cardio', tools: '#/herramientas', messages: '#/mensajes', music: '#/musica' }
   };
 
+  function isAdminRole(u = state.user) {
+    return !!u && u.role === 'coach';
+  }
+
+  function isCoachLike(u = state.user) {
+    return !!u && (u.role === 'coach' || u.role === 'assistant');
+  }
+
+  function coachesList() {
+    return (state.db.users || []).filter((u) => u.role === 'coach' || u.role === 'assistant');
+  }
+
   function resolveTabFromHash() {
     const h = window.location.hash || '';
     if (!state.user) return 'login';
-    if (state.user.role === 'coach') {
+    if (isCoachLike()) {
       const entry = Object.entries(ROUTES.coach).find(([, path]) => path === h);
       return entry ? entry[0] : 'panel';
     }
@@ -27,12 +39,12 @@
 
   function navigateTo(tab) {
     if (!state.user) return;
-    if (state.user.role !== 'coach' && ['panel', 'clients', 'routines', 'alerts'].includes(tab)) {
-      showToast('Acceso denegado', 'Solo el Coach tiene privilegios de administrador', true);
+    if (!isCoachLike() && ['panel', 'clients', 'routines', 'alerts'].includes(tab)) {
+      showToast('Acceso denegado', 'Solo el entrenador tiene privilegios', true);
       return;
     }
-    const roleRoutes = state.user.role === 'coach' ? ROUTES.coach : ROUTES.student;
-    const targetHash = roleRoutes[tab] || (state.user.role === 'coach' ? '#/panel' : '#/mi-rutina');
+    const roleRoutes = isCoachLike() ? ROUTES.coach : ROUTES.student;
+    const targetHash = roleRoutes[tab] || (isCoachLike() ? '#/panel' : '#/mi-rutina');
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     } else if (state.tab !== tab) {
@@ -57,7 +69,7 @@
     db: { users: [], exercises: [], routines: [], assignments: [], subscriptions: [], notifications: [] }
   };
 
-  let assignModal, clientModal, exerciseModal, profileModal, subscriptionModal;
+  let assignModal, clientModal, exerciseModal, profileModal, subscriptionModal, accessModal;
   let pendingPhotoDataUrl = null;
 
   function waUrl(phone) {
@@ -304,8 +316,8 @@
         );
         state.user = user;
         state.onboardingPrompted = false;
-        state.tab = user.role === 'coach' ? 'panel' : 'today';
-        window.location.hash = user.role === 'coach' ? '#/panel' : '#/mi-rutina';
+        state.tab = isCoachLike(user) ? 'panel' : 'today';
+        window.location.hash = isCoachLike(user) ? '#/panel' : '#/mi-rutina';
         await loadSessionData();
         renderAppShell();
       } catch (err) {
@@ -415,7 +427,7 @@
           showToast(`Nueva rutina: ${rtName}`, msg, 'positive');
           firePushNotice(`Nueva rutina: ${rtName}`, msg);
         }
-        if (fresh.user.role === 'coach' && newNotifs.length > 0) {
+        if (isCoachLike(fresh.user) && newNotifs.length > 0) {
           shouldRerender = true;
           const n = newNotifs[0];
           const nBody = cleanNotifText(n.body || '');
@@ -527,7 +539,7 @@
   }
 
   function primaryMobileItems() {
-    if (state.user.role === 'coach') {
+    if (isCoachLike()) {
       return [
         { id: 'routines', label: 'Rutinas', icon: 'dumbbell' },
         { id: 'anatomy', label: 'Cuerpo', icon: 'person-standing' },
@@ -553,7 +565,7 @@
 
   function totalTopDot() {
     if (!state.user) return false;
-    return state.user.role === 'coach'
+    return isCoachLike()
       ? unreadCount() + unreadChatCount() > 0
       : unreadChatCount() > 0;
   }
@@ -590,10 +602,10 @@
 
   function profileMenuItems() {
     const chatBadge = unreadChatCount();
-    if (state.user.role === 'coach') {
+    if (isCoachLike()) {
       return [
         { id: 'panel', label: 'Panel', icon: 'layout-dashboard' },
-        { id: 'clients', label: 'Alumnos', icon: 'users' },
+        { id: 'clients', label: isAdminRole() ? 'Alumnos y equipo' : 'Mis alumnos', icon: 'users' },
         { id: 'messages', label: 'Mensajes', icon: 'message-square', badge: chatBadge },
         { id: 'alerts', label: 'Alertas', icon: 'bell', badge: unreadCount() },
         { id: 'tools', label: 'Progreso', icon: 'trending-up' }
@@ -614,7 +626,7 @@
     const mount = document.getElementById('rootMount');
     const mobileItems = primaryMobileItems();
     const extraItems = profileMenuItems();
-    const isCoach = state.user.role === 'coach';
+    const isCoach = isCoachLike();
     const isLight = (state.theme || 'dark') === 'light';
 
     mount.innerHTML = `
@@ -810,7 +822,7 @@
       btn.addEventListener('click', () => {
         profPopover?.classList.remove('open');
         const nextTab = btn.dataset.tab;
-        if (state.user.role !== 'coach' && ['panel', 'clients', 'routines', 'alerts'].includes(nextTab)) {
+        if (!isCoachLike() && ['panel', 'clients', 'routines', 'alerts'].includes(nextTab)) {
           showToast('Acceso denegado', 'Solo el Coach tiene privilegios de administrador', true);
           return;
         }
@@ -826,8 +838,8 @@
         positionNavPill(true);
 
         state.tab = nextTab;
-        const roleRoutes = state.user.role === 'coach' ? ROUTES.coach : ROUTES.student;
-        const targetHash = roleRoutes[nextTab] || (state.user.role === 'coach' ? '#/panel' : '#/mi-rutina');
+        const roleRoutes = isCoachLike() ? ROUTES.coach : ROUTES.student;
+        const targetHash = roleRoutes[nextTab] || (isCoachLike() ? '#/panel' : '#/mi-rutina');
         if (window.location.hash !== targetHash) {
           history.replaceState(null, '', targetHash);
         }
@@ -1063,7 +1075,7 @@
     if (isRouteChange) window.scrollTo(0, 0);
     window.ProfitSequence.stopAll();
 
-    if (state.user.role === 'coach') {
+    if (isCoachLike()) {
       if (state.tab === 'panel') container.innerHTML = renderCoachPanel();
       else if (state.tab === 'clients') container.innerHTML = renderClients();
       else if (state.tab === 'routines') container.innerHTML = renderRoutines();
@@ -1615,13 +1627,17 @@
         <div class="hero-glass-banner mb-4">
           <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
             <div>
-              <h1 class="page-title">Panel del entrenador</h1>
-              <p class="page-subtitle">Envía rutinas diarias y recibe el progreso de cada alumno en tiempo real</p>
+              <h1 class="page-title">${isAdminRole() ? 'Panel del entrenador' : 'Panel de asistente'}</h1>
+              <p class="page-subtitle">${isAdminRole() ? 'Administra alumnos, rutinas, privilegios y cobranza en tiempo real' : 'Asigna rutinas y sigue el progreso de tus alumnos asignados'}</p>
             </div>
             <div class="d-flex gap-2">
-              <button type="button" class="btn-glass-secondary" id="openClientModalBtn">
-                <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
-              </button>
+              ${
+                isAdminRole()
+                  ? `<button type="button" class="btn-glass-secondary" id="openClientModalBtn">
+                       <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
+                     </button>`
+                  : ''
+              }
               <button type="button" class="btn-glass-accent" id="openAssignModalBtn">
                 <i data-lucide="send" style="width:15px;height:15px;"></i>Asignar rutina
               </button>
@@ -1756,27 +1772,99 @@
           </div>
         </div>
 
-        ${renderSubscriptionsCard()}
+        ${isAdminRole() ? renderSubscriptionsCard() : ''}
       </div>
     `;
   }
 
+  function openAccessModal(userId) {
+    if (!isAdminRole()) return;
+    const u = state.db.users.find((x) => x.id === userId);
+    if (!u || u.role === 'coach') return;
+    document.getElementById('accessUserId').value = u.id;
+    document.getElementById('accessUserName').textContent = u.name;
+    document.getElementById('accessUserEmail').textContent = u.email;
+    const coachOptions = coachesList().map((c) => ({
+      value: c.id,
+      label: c.role === 'coach' ? `${c.name} (Admin)` : `${c.name} (Asistente)`
+    }));
+    if (window.ProfitUI) {
+      window.ProfitUI.renderSelect(document.getElementById('accessRoleMount'), {
+        id: 'accessRoleSelect',
+        value: u.role === 'assistant' ? 'assistant' : 'student',
+        options: [
+          { value: 'student', label: 'Alumno', sub: 'Acceso a su propia rutina y progreso' },
+          { value: 'assistant', label: 'Entrenador asistente', sub: 'Solo asigna rutinas a sus alumnos asignados' }
+        ]
+      });
+      window.ProfitUI.renderSelect(document.getElementById('accessCoachMount'), {
+        id: 'accessCoachSelect',
+        value: u.coach_id || 'u-coach',
+        options: coachOptions
+      });
+    }
+    const coachWrap = document.getElementById('accessCoachWrap');
+    if (coachWrap) coachWrap.style.display = u.role === 'assistant' ? 'none' : '';
+    accessModal?.show();
+  }
+
   function renderClients() {
+    const admin = isAdminRole();
+    const assistants = admin ? state.db.users.filter((u) => u.role === 'assistant') : [];
+    const coachMap = new Map(coachesList().map((c) => [c.id, c]));
     return `
       <div class="view-enter">
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
           <div>
-            <h1 class="page-title">Alumnos</h1>
-            <p class="page-subtitle">Cada cuenta accede exclusivamente a su propia rutina</p>
+            <h1 class="page-title">${admin ? 'Alumnos y equipo' : 'Mis alumnos'}</h1>
+            <p class="page-subtitle">${admin ? 'Gestiona alumnos, entrenadores asistentes y sus privilegios' : 'Alumnos asignados a tu cargo'}</p>
           </div>
-          <button type="button" class="btn-glass-accent" id="openClientModalBtn">
-            <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
-          </button>
+          ${
+            admin
+              ? `<button type="button" class="btn-glass-accent" id="openClientModalBtn">
+                   <i data-lucide="user-plus" style="width:15px;height:15px;"></i>Nuevo alumno
+                 </button>`
+              : ''
+          }
         </div>
+        ${
+          admin && assistants.length
+            ? `<div class="glass-card p-3 p-md-4 mb-4">
+                 <div class="d-flex align-items-center justify-content-between mb-3">
+                   <h2 class="fs-6 fw-medium m-0">Entrenadores asistentes</h2>
+                   <span class="quiet-chip quiet-chip-accent">${assistants.length} ${assistants.length === 1 ? 'asistente' : 'asistentes'}</span>
+                 </div>
+                 <div class="row g-2">
+                   ${assistants
+                     .map((a) => {
+                       const count = students().filter((s) => s.coach_id === a.id).length;
+                       return `
+                       <div class="col-md-6 col-xl-4">
+                         <div class="glass-subcard p-3 d-flex align-items-center justify-content-between gap-2">
+                           <div class="d-flex align-items-center gap-2 min-w-0">
+                             <img src="${userAvatarSrc(a)}" alt="" style="width:36px;height:36px;border-radius:10px;object-fit:cover;border:1px solid var(--glass-border-strong);" />
+                             <div class="min-w-0">
+                               <div class="fw-medium text-truncate" style="font-size:13.5px;">${escapeHtml(a.name)}</div>
+                               <div class="text-muted-c" style="font-size:11.5px;">${count} ${count === 1 ? 'alumno asignado' : 'alumnos asignados'}</div>
+                             </div>
+                           </div>
+                           <button type="button" class="btn-glass-secondary px-2" style="height:30px;font-size:12px;" data-open-access="${escapeHtml(a.id)}" aria-label="Gestionar privilegios de ${escapeHtml(a.name)}">
+                             <i data-lucide="shield" style="width:13px;height:13px;"></i>
+                           </button>
+                         </div>
+                       </div>`;
+                     })
+                     .join('')}
+                 </div>
+               </div>`
+            : ''
+        }
         <div class="row g-3">
           ${students()
             .map(
-              (s) => `
+              (s) => {
+                const assignedCoach = coachMap.get(s.coach_id || 'u-coach');
+                return `
             <div class="col-md-6 col-xl-4">
               <div class="glass-card glass-card-interactive p-3 p-md-4 h-100 d-flex flex-column">
                 <div class="d-flex align-items-center gap-3 mb-3">
@@ -1788,6 +1876,11 @@
                   <span class="quiet-chip">${escapeHtml(s.level)}</span>
                 </div>
                 <div class="text-secondary-c mb-2" style="font-size:13px;">${escapeHtml(s.goal)}</div>
+                ${
+                  admin && assignedCoach
+                    ? `<div class="text-muted-c mb-2 d-flex align-items-center gap-1" style="font-size:11.5px;"><i data-lucide="user-check" style="width:12px;height:12px;color:var(--accent-text);"></i><span>Coach: <strong>${escapeHtml(assignedCoach.name)}</strong></span></div>`
+                    : ''
+                }
                 ${
                   s.phone
                     ? `<a href="${waUrl(s.phone)}" target="_blank" rel="noopener" class="quiet-chip quiet-chip-positive text-decoration-none mb-2 align-self-start">
@@ -1819,18 +1912,25 @@
                 <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top" style="border-color: var(--glass-border) !important;">
                   <span class="font-mono-num text-muted-c" style="font-size:12px;">Racha ${Number(s.streak_days) || 0} días</span>
                   <div class="d-flex gap-1">
-                    <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${s.id}" aria-label="Editar perfil">
-                      <i data-lucide="pencil" style="width:14px;height:14px;"></i>
-                    </button>
-                    <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;color:var(--danger);border-color:rgba(248,113,113,0.28);" data-del-client="${s.id}" data-del-name="${escapeHtml(s.name)}" aria-label="Eliminar alumno">
-                      <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
-                    </button>
+                    ${
+                      admin
+                        ? `<button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-open-access="${s.id}" aria-label="Privilegios y entrenador">
+                             <i data-lucide="shield" style="width:14px;height:14px;"></i>
+                           </button>
+                           <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;" data-edit-user="${s.id}" aria-label="Editar perfil">
+                             <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                           </button>
+                           <button type="button" class="btn-glass-secondary px-2" style="height:32px;font-size:12px;color:var(--danger);border-color:rgba(248,113,113,0.28);" data-del-client="${s.id}" data-del-name="${escapeHtml(s.name)}" aria-label="Eliminar alumno">
+                             <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                           </button>`
+                        : ''
+                    }
                     <button type="button" class="btn-glass-secondary px-3" style="height:32px;font-size:12px;" data-quick-assign="${s.id}">Asignar</button>
                   </div>
                 </div>
               </div>
-            </div>
-          `
+            </div>`;
+              }
             )
             .join('')}
         </div>
@@ -2693,11 +2793,13 @@
   }
 
   function renderMessagesView() {
-    const isCoach = state.user.role === 'coach';
-    const coachUser = (state.db.users || []).find((u) => u.role === 'coach');
+    const isCoach = isCoachLike();
+    const coachUser =
+      (state.db.users || []).find((u) => u.id === state.user.coach_id) ||
+      (state.db.users || []).find((u) => u.role === 'coach');
     const peers = isCoach
       ? students()
-      : [coachUser || { id: 'u-coach', name: 'Tayron Salinas', email: 'Entrenador', photo_url: '' }];
+      : [coachUser || { id: 'u-coach', name: 'Humberto Salinas', email: 'Entrenador', photo_url: '' }];
     if (!state.chatPeerId || !peers.some((p) => p.id === state.chatPeerId)) {
       state.chatPeerId = peers[0]?.id || null;
     }
@@ -3600,7 +3702,7 @@
   }
 
   function openAssignModal(preselect = null) {
-    if (state.user.role !== 'coach') return;
+    if (!isCoachLike()) return;
     customAssignState.items = [];
     const titleInp = document.getElementById('customRtTitle');
     if (titleInp) titleInp.value = '';
@@ -3750,7 +3852,7 @@
 
     document.querySelectorAll('[data-jump-routine]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        navigateTo(state.user.role === 'coach' ? 'routines' : 'today');
+        navigateTo(isCoachLike() ? 'routines' : 'today');
       });
     });
 
@@ -3925,6 +4027,10 @@
     document.querySelectorAll('[data-quick-assign]').forEach((btn) => {
       if (panelTbody && panelTbody.contains(btn)) return;
       btn.addEventListener('click', () => openAssignModal(btn.dataset.quickAssign));
+    });
+
+    document.querySelectorAll('[data-open-access]').forEach((btn) => {
+      btn.addEventListener('click', () => openAccessModal(btn.dataset.openAccess));
     });
 
     document.querySelectorAll('[data-edit-user]').forEach((btn) => {
@@ -4333,8 +4439,8 @@
 
     ['startFreestyleBtn', 'startFreestyleFromEmptyBtn'].forEach((id) => {
       document.getElementById(id)?.addEventListener('click', () => {
-        state.tab = state.user.role === 'coach' ? 'routines' : 'library';
-        const roleRoutes = state.user.role === 'coach' ? ROUTES.coach : ROUTES.student;
+        state.tab = isCoachLike() ? 'routines' : 'library';
+        const roleRoutes = isCoachLike() ? ROUTES.coach : ROUTES.student;
         history.replaceState(null, '', roleRoutes[state.tab] || '#/ejercicios');
         renderAppShell();
       });
@@ -4383,8 +4489,8 @@
         const nextTab = btn.dataset.jumpTab;
         if (!nextTab || state.tab === nextTab) return;
         state.tab = nextTab;
-        const roleRoutes = state.user.role === 'coach' ? ROUTES.coach : ROUTES.student;
-        const targetHash = roleRoutes[nextTab] || (state.user.role === 'coach' ? '#/panel' : '#/mi-rutina');
+        const roleRoutes = isCoachLike() ? ROUTES.coach : ROUTES.student;
+        const targetHash = roleRoutes[nextTab] || (isCoachLike() ? '#/panel' : '#/mi-rutina');
         history.replaceState(null, '', targetHash);
         renderAppShell();
       });
@@ -4680,6 +4786,31 @@
     });
     profileModal = new bootstrap.Modal('#profileModal', modalOpts);
     subscriptionModal = new bootstrap.Modal('#subscriptionModal', modalOpts);
+    accessModal = new bootstrap.Modal('#accessModal', modalOpts);
+
+    // Eventos del modal de privilegios y entrenador (exclusivo Administrador: Humberto Salinas)
+    document.getElementById('accessForm')?.addEventListener('change', (e) => {
+      if (e.target?.id === 'accessRoleSelect') {
+        const wrap = document.getElementById('accessCoachWrap');
+        if (wrap) wrap.style.display = e.target.value === 'assistant' ? 'none' : '';
+      }
+    });
+    document.getElementById('accessForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userId = document.getElementById('accessUserId')?.value;
+      const role = document.getElementById('accessRoleSelect')?.value || 'student';
+      const coachId = document.getElementById('accessCoachSelect')?.value || 'u-coach';
+      try {
+        const updated = await window.ProfitAPI.updateUserAccess(userId, { role, coach_id: coachId });
+        const idx = state.db.users.findIndex((u) => u.id === userId);
+        if (idx >= 0) state.db.users[idx] = { ...state.db.users[idx], ...updated };
+        accessModal?.hide();
+        showToast('Privilegios actualizados', `${updated.name} · ${updated.role === 'assistant' ? 'Entrenador asistente' : 'Alumno'}`);
+        renderView();
+      } catch (err) {
+        showToast('Error', err.message, true);
+      }
+    });
 
     // Eventos del modal de suscripciones / matrículas (delegación única para widgets Liquid Glass)
     const syncSubEndDate = () => {
@@ -4815,7 +4946,7 @@
     await loadSessionData();
 
     window.ProfitAPI.onWorkoutCompleted(async (notif) => {
-      if (state.user && state.user.role === 'coach') {
+      if (state.user && isCoachLike()) {
         await loadSessionData();
         showToast(`Rutina completada · ${notif.student_name}`, notif.summary);
         renderAppShell();

@@ -604,6 +604,27 @@ window.ProfitAPI = (function () {
     return { ok: true };
   }
 
+  async function updateUserAccess(userId, payload) {
+    if (useRustBackend) {
+      const res = await fetch(`/api/users/${encodeURIComponent(userId)}/access`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo actualizar los privilegios');
+      return data;
+    }
+    assertCoachLocal();
+    const db = loadLocal();
+    const u = db.users.find((x) => x.id === userId);
+    if (!u) throw new Error('Usuario no encontrado');
+    if (payload.role === 'assistant' || payload.role === 'student') u.role = payload.role;
+    if (payload.coach_id !== undefined) u.coach_id = u.role === 'assistant' ? '' : (payload.coach_id || 'u-coach');
+    saveLocal(db);
+    return u;
+  }
+
   return {
     init,
     isRustConnected,
@@ -615,6 +636,7 @@ window.ProfitAPI = (function () {
     bootstrap,
     createClient,
     updateUser,
+    updateUserAccess,
     deleteClient,
     assignRoutine,
     completeWorkout,
