@@ -152,10 +152,25 @@ public class ProfitSyncJobService extends JobService {
                 }
             }
 
-            boolean initialized = prefs.getBoolean("bg_sync_init", false);
-            Set<String> seenAsg = loadSeenSet(prefs, "seen_asg_csv", "seen_asg_ids");
-            Set<String> seenNotif = loadSeenSet(prefs, "seen_notif_csv", "seen_notif_ids");
-            Set<String> seenMsg = loadSeenSet(prefs, "seen_msg_csv", "seen_msg_ids");
+            String currentToken = prefs.getString(MainActivity.PREF_AUTH_TOKEN, "");
+            if (!token.equals(currentToken)) return;
+
+            String lastUserId = prefs.getString("last_sync_user_id", "");
+            boolean accountChanged = !myId.isEmpty() && !myId.equals(lastUserId);
+            boolean initialized = !accountChanged && prefs.getBoolean("bg_sync_init", false);
+            Set<String> seenAsg;
+            Set<String> seenNotif;
+            Set<String> seenMsg;
+            if (accountChanged) {
+                seenAsg = new LinkedHashSet<>();
+                seenNotif = new LinkedHashSet<>();
+                seenMsg = new LinkedHashSet<>();
+                ChatNotifHelper.clearAll(ctx);
+            } else {
+                seenAsg = loadSeenSet(prefs, "seen_asg_csv", "seen_asg_ids");
+                seenNotif = loadSeenSet(prefs, "seen_notif_csv", "seen_notif_ids");
+                seenMsg = loadSeenSet(prefs, "seen_msg_csv", "seen_msg_ids");
+            }
 
             boolean notifiedAssign = false;
             JSONArray asgs = data.optJSONArray("assignments");
@@ -199,16 +214,22 @@ public class ProfitSyncJobService extends JobService {
             }
 
             JSONArray msgs = data.optJSONArray("messages");
+            long nowMs = System.currentTimeMillis();
             if (msgs != null) {
                 for (int i = 0; i < msgs.length(); i++) {
                     JSONObject m = msgs.optJSONObject(i);
                     if (m == null) continue;
                     String id = m.optString("id", "");
                     String fromId = m.optString("from_id", "");
+                    String toId = m.optString("to_id", "");
                     if (id.isEmpty()) continue;
                     if (!seenMsg.contains(id)) {
                         seenMsg.add(id);
+                        if (!toId.isEmpty() && !toId.equals(myId)) continue;
                         if (initialized && !fromId.equals(myId) && !m.optBoolean("read", false)) {
+                            // Skip stale historical messages older than 10 minutes
+                            String iso = m.optString("created_iso", "");
+                            if (isOlderThanMs(iso, nowMs, 10 * 60 * 1000L)) continue;
                             String rawText = m.optString("text", "");
                             // Never fire a second duplicate push for auto-generated routine assignment chat messages
                             if (rawText.toLowerCase().startsWith("nueva rutina asignada:")) continue;
@@ -222,6 +243,7 @@ public class ProfitSyncJobService extends JobService {
             // Use synchronous commit() with CSV strings (avoids Android putStringSet() persistence bugs causing duplicate alerts)
             prefs.edit()
                     .putBoolean("bg_sync_init", true)
+                    .putString("last_sync_user_id", myId)
                     .putString("seen_asg_csv", setToCsv(seenAsg))
                     .putString("seen_notif_csv", setToCsv(seenNotif))
                     .putString("seen_msg_csv", setToCsv(seenMsg))
@@ -229,6 +251,20 @@ public class ProfitSyncJobService extends JobService {
         } catch (Exception ignored) {
         } finally {
             if (conn != null) conn.disconnect();
+        }
+    }
+
+    private boolean isOlderThanMs(String iso, long nowMs, long maxAgeMs) {
+        if (iso == null || iso.length() < 19) return false;
+        try {
+            String base = iso.length() > 19 ? iso.substring(0, 19) + "Z" : iso + "Z";
+            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
+            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            java.util.Date parsed = sdf.parse(base);
+            if (parsed == null) return false;
+            return (nowMs - parsed.getTime()) > maxAgeMs;
+        } catch (Exception e) {
+            return false;
         }
     }
 

@@ -1044,6 +1044,11 @@
     window.scrollTo(0, 0);
     stopLiveSync();
     window.ProfitSequence.stopAll();
+    try {
+      if (window.ProfitAndroid && typeof window.ProfitAndroid.setAuthToken === 'function') {
+        window.ProfitAndroid.setAuthToken('');
+      }
+    } catch (_) { }
     await window.ProfitAPI.logout();
     state.user = null;
     state.onboardingPrompted = false;

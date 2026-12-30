@@ -693,10 +693,25 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setAuthToken(String token) {
-            getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                    .edit()
-                    .putString(PREF_AUTH_TOKEN, token != null ? token : "")
-                    .apply();
+            String next = token != null ? token : "";
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String prev = prefs.getString(PREF_AUTH_TOKEN, "");
+            boolean changed = !next.equals(prev != null ? prev : "");
+            SharedPreferences.Editor ed = prefs.edit().putString(PREF_AUTH_TOKEN, next);
+            if (changed) {
+                ed.putBoolean("bg_sync_init", false)
+                        .remove("last_sync_user_id")
+                        .remove("seen_msg_csv")
+                        .remove("seen_notif_csv")
+                        .remove("seen_asg_csv")
+                        .remove("seen_msg_ids")
+                        .remove("seen_notif_ids")
+                        .remove("seen_asg_ids");
+            }
+            ed.commit();
+            if (changed) {
+                ChatNotifHelper.clearAll(MainActivity.this);
+            }
         }
 
         @JavascriptInterface

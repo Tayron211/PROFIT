@@ -142,4 +142,22 @@ public class ChatNotifHelper {
                 .remove("chat_hist_" + peerId)
                 .apply();
     }
+
+    public static void clearAll(Context ctx) {
+        if (ctx == null) return;
+        try {
+            SharedPreferences prefs = ctx.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
+            SharedPreferences.Editor ed = prefs.edit();
+            for (String k : prefs.getAll().keySet()) {
+                if (k != null && k.startsWith("chat_hist_")) {
+                    ed.remove(k);
+                }
+            }
+            ed.commit();
+        } catch (Exception ignored) {}
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancelAll();
+        } catch (Exception ignored) {}
+    }
 }
