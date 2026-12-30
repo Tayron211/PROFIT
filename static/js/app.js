@@ -68,8 +68,11 @@
     routinesMode: 'rutinas', // 'rutinas' | 'ejercicios'
     panelFilter: 'all', // 'all' | 'today' | 'pending' | 'completed'
     panelSearch: '',
+    panelPage: 1,
     subFilter: 'all', // 'all' | 'active' | 'expiring' | 'expired' | 'none'
+    subPage: 1,
     clientsTab: 'students', // 'students' | 'team'
+    clientsSearch: '',
     selectedExerciseId: null,
     workoutDraft: {},
     restTimer: { seconds: 0, interval: null },
@@ -1184,6 +1187,25 @@
       });
   }
 
+  const PANEL_PAGE_SIZE = 5;
+
+  function renderPagerHtml(id, page, total) {
+    const totalPages = Math.max(1, Math.ceil(total / PANEL_PAGE_SIZE));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    if (total <= PANEL_PAGE_SIZE) return '';
+    const start = (safePage - 1) * PANEL_PAGE_SIZE + 1;
+    const end = Math.min(total, safePage * PANEL_PAGE_SIZE);
+    return `
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top" id="${id}" style="border-color:var(--glass-border)!important;">
+        <span class="text-muted-c font-mono-num" style="font-size:11.5px;">Mostrando ${start}–${end} de ${total}</span>
+        <div class="d-inline-flex gap-1">
+          <button type="button" class="panel-filter-pill" data-pager-target="${id}" data-pager-dir="-1" ${safePage <= 1 ? 'disabled style="opacity:0.4;pointer-events:none;"' : ''}>Anterior</button>
+          <span class="quiet-chip font-mono-num">${safePage}/${totalPages}</span>
+          <button type="button" class="panel-filter-pill" data-pager-target="${id}" data-pager-dir="1" ${safePage >= totalPages ? 'disabled style="opacity:0.4;pointer-events:none;"' : ''}>Siguiente</button>
+        </div>
+      </div>`;
+  }
+
   function renderPanelAssignmentRows(list) {
     if (!list.length) {
       return `
@@ -1197,8 +1219,11 @@
         </tr>
       `;
     }
+    const totalPages = Math.max(1, Math.ceil(list.length / PANEL_PAGE_SIZE));
+    state.panelPage = Math.min(Math.max(1, state.panelPage || 1), totalPages);
+    const startIdx = (state.panelPage - 1) * PANEL_PAGE_SIZE;
     return list
-      .slice(0, 12)
+      .slice(startIdx, startIdx + PANEL_PAGE_SIZE)
       .map((a) => {
         const studentObj = state.db.users.find((u) => u.id === a.student_id);
         const studentName = a.student_name || studentObj?.name || 'Alumno';
@@ -1334,7 +1359,12 @@
         </tr>`;
     }
 
+    const totalSubPages = Math.max(1, Math.ceil(rows.length / PANEL_PAGE_SIZE));
+    state.subPage = Math.min(Math.max(1, state.subPage || 1), totalSubPages);
+    const subStart = (state.subPage - 1) * PANEL_PAGE_SIZE;
+
     return rows
+      .slice(subStart, subStart + PANEL_PAGE_SIZE)
       .map(({ student, sub, info }) => {
         const sent10 = sub && sub.end_date && sub.notified_10d_for === sub.end_date;
         const sent3 = sub && sub.end_date && sub.notified_3d_for === sub.end_date;
@@ -1541,6 +1571,7 @@
             </tbody>
           </table>
         </div>
+        <div id="panelSubsPagerWrap">${renderPagerHtml('panelSubsPager', state.subPage, students().filter((u) => state.subFilter === 'all' || getSubInfo((state.db.subscriptions || []).find((s) => s.student_id === u.id) || null).status === state.subFilter).length)}</div>
       </div>`;
   }
 
@@ -1747,6 +1778,7 @@
                   </tbody>
                 </table>
               </div>
+              <div id="panelAssignmentsPagerWrap">${renderPagerHtml('panelAssignmentsPager', state.panelPage, filtered.length)}</div>
             </div>
           </div>
 
@@ -4135,11 +4167,21 @@
 
     // Interactividad del Panel del entrenador (delegación única sin listeners duplicados)
     const panelTbody = document.getElementById('panelAssignmentsTbody');
+    const panelPagerWrap = document.getElementById('panelAssignmentsPagerWrap');
     const refreshPanelTable = () => {
       if (!panelTbody) return;
-      panelTbody.innerHTML = renderPanelAssignmentRows(getFilteredPanelAssignments());
+      const list = getFilteredPanelAssignments();
+      panelTbody.innerHTML = renderPanelAssignmentRows(list);
+      if (panelPagerWrap) panelPagerWrap.innerHTML = renderPagerHtml('panelAssignmentsPager', state.panelPage, list.length);
       if (window.lucide) window.lucide.createIcons();
     };
+
+    panelPagerWrap?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pager-dir]');
+      if (!btn || btn.disabled) return;
+      state.panelPage = Math.max(1, (state.panelPage || 1) + Number(btn.dataset.pagerDir || 0));
+      refreshPanelTable();
+    });
 
     panelTbody?.addEventListener('click', (e) => {
       const emptyBtn = e.target.closest('#panelEmptyAssignBtn');
@@ -4161,6 +4203,7 @@
 
     const setPanelFilter = (filterKey, scrollToTable = false) => {
       state.panelFilter = filterKey;
+      state.panelPage = 1;
       document.querySelectorAll('[data-panel-filter]').forEach((b) => {
         b.classList.toggle('is-active', b.dataset.panelFilter === state.panelFilter);
       });
@@ -4180,6 +4223,7 @@
 
     document.getElementById('panelSearchInput')?.addEventListener('input', (e) => {
       state.panelSearch = e.target.value || '';
+      state.panelPage = 1;
       refreshPanelTable();
     });
 
@@ -4251,15 +4295,26 @@
     document.getElementById('openSubModalBtn')?.addEventListener('click', () => openSubscriptionModal());
 
     const subsTbody = document.getElementById('panelSubsTbody');
+    const subsPagerWrap = document.getElementById('panelSubsPagerWrap');
     const refreshSubsTable = () => {
       if (!subsTbody) return;
       subsTbody.innerHTML = buildStudentSubRows(state.subFilter);
+      const count = students().filter((u) => state.subFilter === 'all' || getSubInfo((state.db.subscriptions || []).find((s) => s.student_id === u.id) || null).status === state.subFilter).length;
+      if (subsPagerWrap) subsPagerWrap.innerHTML = renderPagerHtml('panelSubsPager', state.subPage, count);
       if (window.lucide) window.lucide.createIcons();
     };
+
+    subsPagerWrap?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pager-dir]');
+      if (!btn || btn.disabled) return;
+      state.subPage = Math.max(1, (state.subPage || 1) + Number(btn.dataset.pagerDir || 0));
+      refreshSubsTable();
+    });
 
     document.querySelectorAll('[data-sub-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.subFilter = btn.dataset.subFilter;
+        state.subPage = 1;
         document.querySelectorAll('[data-sub-filter]').forEach((b) => {
           b.classList.toggle('is-active', b.dataset.subFilter === state.subFilter);
         });
