@@ -125,10 +125,9 @@ window.ProfitGymWP = (function () {
             </div>
           </div>
 
-          <!-- Derecha: Acciones directas -->
-          <div class="col-lg-2 d-flex flex-lg-column gap-2 justify-content-lg-end">
-            <button type="button" class="btn-glass-accent w-100 justify-content-center" style="height:34px;font-size:12px;padding:0 12px;" id="startFreestyleBtn">+ Libre</button>
-            <button type="button" class="btn-glass-secondary w-100 justify-content-center" style="height:34px;font-size:12px;padding:0 12px;" data-open-onboarding="1">${obData && obData.goal ? 'Editar plan' : 'Crear mi plan'}</button>
+          <!-- Derecha: Acción directa (evita duplicar el botón del banner superior) -->
+          <div class="col-lg-2 d-flex align-items-center justify-content-lg-end">
+            <button type="button" class="btn-glass-accent w-100 justify-content-center" style="height:38px;font-size:12.5px;padding:0 14px;" id="startFreestyleBtn">+ Libre</button>
           </div>
         </div>
       </div>
