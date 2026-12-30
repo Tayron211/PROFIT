@@ -5321,12 +5321,15 @@ img {
 }
 
 /* ── Edge-to-edge nativo real en Android APK (la app y su blur llegan hasta la status bar) ── */
-html.is-apk-edge .mobile-topbar {
-  top: calc(var(--native-sat, env(safe-area-inset-top, 0px)) + 8px);
+html.is-apk-edge .mobile-topbar,
+html.is-android-apk .mobile-topbar {
+  top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 12px) !important;
 }
 html.is-apk-edge .app-main,
-html.is-apk-edge main#appView {
-  padding-top: calc(var(--native-sat, env(safe-area-inset-top, 0px)) + 76px);
+html.is-apk-edge main#appView,
+html.is-android-apk .app-main,
+html.is-android-apk main#appView {
+  padding-top: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 84px) !important;
 }
 html.is-apk-edge .mobile-bottom-nav,
 html.is-apk-edge .mobile-nav {
@@ -5338,7 +5341,7 @@ html.is-apk-edge body::after {
   top: 0;
   left: 0;
   right: 0;
-  height: calc(var(--native-sat, env(safe-area-inset-top, 0px)) + 14px);
+  height: calc(max(var(--native-sat, env(safe-area-inset-top, 32px)), 32px) + 18px);
   pointer-events: none;
   z-index: 1035;
   backdrop-filter: blur(18px) saturate(150%);
