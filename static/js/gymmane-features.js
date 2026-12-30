@@ -169,40 +169,73 @@ window.GymMane = (function () {
   }
 
   const BADGE_DEFS = [
-    // Constancia & Rachas
+    // Constancia & Rachas (10)
     { id: 'first_session', cat: 'Constancia', tier: 'ember', icon: 'flame', label: 'Primera chispa', req: 'Completa tu primera rutina.', target: 1, metric: 'workouts' },
+    { id: 'streak_2', cat: 'Constancia', tier: 'ember', icon: 'flame', label: 'Doble jornada', req: 'Entrena 2 días seguidos.', target: 2, metric: 'streak' },
     { id: 'streak_3', cat: 'Constancia', tier: 'ember', icon: 'flame', label: 'Racha 3 días', req: 'Entrena 3 días seguidos.', target: 3, metric: 'streak' },
+    { id: 'streak_5', cat: 'Constancia', tier: 'ember', icon: 'zap', label: 'Cinco al hilo', req: 'Entrena 5 días consecutivos.', target: 5, metric: 'streak' },
     { id: 'streak_7', cat: 'Constancia', tier: 'gold', icon: 'zap', label: 'Semana imparable', req: 'Mantén una racha de 7 días.', target: 7, metric: 'streak' },
-    { id: 'streak_14', cat: 'Constancia', tier: 'gold', icon: 'medal', label: 'Racha 14 días', req: 'Entrena 14 días consecutivos.', target: 14, metric: 'streak' },
+    { id: 'streak_10', cat: 'Constancia', tier: 'gold', icon: 'medal', label: 'Diez sin fallar', req: 'Entrena 10 días seguidos.', target: 10, metric: 'streak' },
+    { id: 'streak_14', cat: 'Constancia', tier: 'gold', icon: 'medal', label: 'Quincena de fuego', req: 'Entrena 14 días consecutivos.', target: 14, metric: 'streak' },
+    { id: 'streak_21', cat: 'Constancia', tier: 'violet', icon: 'shield', label: 'Hábito forjado', req: 'Alcanza 21 días seguidos.', target: 21, metric: 'streak' },
     { id: 'streak_30', cat: 'Constancia', tier: 'violet', icon: 'crown', label: 'Mes de hierro', req: 'Alcanza 30 días seguidos.', target: 30, metric: 'streak' },
     { id: 'streak_60', cat: 'Constancia', tier: 'violet', icon: 'star', label: 'Constancia épica', req: 'Alcanza 60 días de racha.', target: 60, metric: 'streak' },
-    // Rutinas & Fuerza
+    { id: 'streak_90', cat: 'Constancia', tier: 'gold', icon: 'crown', label: 'Trimestre titanio', req: 'Alcanza 90 días seguidos.', target: 90, metric: 'streak' },
+    { id: 'streak_180', cat: 'Constancia', tier: 'violet', icon: 'trophy', label: 'Imparable', req: 'Alcanza 180 días de racha.', target: 180, metric: 'streak' },
+
+    // Fuerza & Rutinas (12)
+    { id: 'workouts_2', cat: 'Fuerza', tier: 'ember', icon: 'dumbbell', label: 'Calentando motores', req: 'Completa 2 rutinas.', target: 2, metric: 'workouts' },
     { id: 'workouts_3', cat: 'Fuerza', tier: 'ember', icon: 'dumbbell', label: 'En ritmo', req: 'Completa 3 rutinas.', target: 3, metric: 'workouts' },
-    { id: 'workouts_5', cat: 'Fuerza', tier: 'ember', icon: 'dumbbell', label: '5 rutinas listas', req: 'Completa 5 rutinas asignadas.', target: 5, metric: 'workouts' },
+    { id: 'workouts_5', cat: 'Fuerza', tier: 'ember', icon: 'dumbbell', label: '5 rutinas listas', req: 'Completa 5 rutinas.', target: 5, metric: 'workouts' },
+    { id: 'workouts_8', cat: 'Fuerza', tier: 'ember', icon: 'shield', label: 'Base sólida', req: 'Completa 8 rutinas.', target: 8, metric: 'workouts' },
     { id: 'workouts_10', cat: 'Fuerza', tier: 'gold', icon: 'shield', label: 'Doble dígito', req: 'Completa 10 rutinas.', target: 10, metric: 'workouts' },
+    { id: 'workouts_15', cat: 'Fuerza', tier: 'gold', icon: 'target', label: 'Fuerza constante', req: 'Completa 15 rutinas.', target: 15, metric: 'workouts' },
+    { id: 'workouts_20', cat: 'Fuerza', tier: 'gold', icon: 'medal', label: 'Veinte de acero', req: 'Completa 20 rutinas.', target: 20, metric: 'workouts' },
     { id: 'workouts_25', cat: 'Fuerza', tier: 'gold', icon: 'trophy', label: 'Atleta constante', req: 'Completa 25 rutinas.', target: 25, metric: 'workouts' },
-    { id: 'workouts_50', cat: 'Fuerza', tier: 'violet', icon: 'crown', label: 'Leyenda del gym', req: 'Completa 50 rutinas.', target: 50, metric: 'workouts' },
-    { id: 'upper_power', cat: 'Fuerza', tier: 'ember', icon: 'shield', label: 'Tren superior', req: 'Completa 1 rutina de tren superior.', target: 1, metric: 'workouts' },
-    { id: 'core_steel', cat: 'Fuerza', tier: 'sky', icon: 'target', label: 'Core de acero', req: 'Completa 2 rutinas en total.', target: 2, metric: 'workouts' },
-    // Cardio & Resistencia
+    { id: 'workouts_35', cat: 'Fuerza', tier: 'violet', icon: 'zap', label: 'Máquina activa', req: 'Completa 35 rutinas.', target: 35, metric: 'workouts' },
+    { id: 'workouts_50', cat: 'Fuerza', tier: 'violet', icon: 'crown', label: 'Medio centenar', req: 'Completa 50 rutinas.', target: 50, metric: 'workouts' },
+    { id: 'workouts_75', cat: 'Fuerza', tier: 'violet', icon: 'star', label: 'Veterano PROFIT', req: 'Completa 75 rutinas.', target: 75, metric: 'workouts' },
+    { id: 'workouts_100', cat: 'Fuerza', tier: 'gold', icon: 'trophy', label: 'Club de los 100', req: 'Completa 100 rutinas.', target: 100, metric: 'workouts' },
+
+    // Cardio & Resistencia (12)
     { id: 'cardio_1', cat: 'Cardio', tier: 'sky', icon: 'run', label: 'Primer cardio', req: 'Registra 1 sesión de cardio.', target: 1, metric: 'runs' },
+    { id: 'cardio_2', cat: 'Cardio', tier: 'sky', icon: 'run', label: 'Paso firme', req: 'Registra 2 sesiones de cardio.', target: 2, metric: 'runs' },
     { id: 'cardio_3', cat: 'Cardio', tier: 'sky', icon: 'heart', label: 'Motor encendido', req: 'Registra 3 sesiones de cardio.', target: 3, metric: 'runs' },
+    { id: 'cardio_5', cat: 'Cardio', tier: 'emerald', icon: 'heart', label: 'Ritmo aeróbico', req: 'Registra 5 sesiones de cardio.', target: 5, metric: 'runs' },
     { id: 'cardio_10', cat: 'Cardio', tier: 'violet', icon: 'zap', label: 'Pulmón de acero', req: 'Registra 10 sesiones de cardio.', target: 10, metric: 'runs' },
+    { id: 'cardio_20', cat: 'Cardio', tier: 'violet', icon: 'crown', label: 'Corazón atleta', req: 'Registra 20 sesiones de cardio.', target: 20, metric: 'runs' },
+    { id: 'km_1', cat: 'Cardio', tier: 'sky', icon: 'route', label: 'Primer kilómetro', req: 'Acumula 1 km en cardio.', target: 1, metric: 'km' },
+    { id: 'km_3', cat: 'Cardio', tier: 'emerald', icon: 'route', label: '3 km en marcha', req: 'Acumula 3 km en cardio.', target: 3, metric: 'km' },
     { id: 'km_5', cat: 'Cardio', tier: 'emerald', icon: 'route', label: '5 km recorridos', req: 'Acumula 5 km en cardio.', target: 5, metric: 'km' },
-    { id: 'km_15', cat: 'Cardio', tier: 'gold', icon: 'route', label: '15 km acumulados', req: 'Acumula 15 km en cardio.', target: 15, metric: 'km' },
-    { id: 'km_30', cat: 'Cardio', tier: 'violet', icon: 'trophy', label: 'Maratonista PROFIT', req: 'Acumula 30 km en cardio.', target: 30, metric: 'km' },
-    // Nutrición & Hidratación
-    { id: 'food_1', cat: 'Nutrición', tier: 'emerald', icon: 'apple', label: 'Primer registro', req: 'Registra 1 alimento en Nutrición.', target: 1, metric: 'food' },
+    { id: 'km_10', cat: 'Cardio', tier: 'gold', icon: 'route', label: '10K superado', req: 'Acumula 10 km en cardio.', target: 10, metric: 'km' },
+    { id: 'km_21', cat: 'Cardio', tier: 'gold', icon: 'medal', label: 'Media maratón', req: 'Acumula 21 km en cardio.', target: 21, metric: 'km' },
+    { id: 'km_50', cat: 'Cardio', tier: 'violet', icon: 'trophy', label: '50K leyenda', req: 'Acumula 50 km en cardio.', target: 50, metric: 'km' },
+
+    // Nutrición & Hidratación (10)
+    { id: 'food_1', cat: 'Nutrición', tier: 'emerald', icon: 'apple', label: 'Primer registro', req: 'Registra 1 alimento hoy.', target: 1, metric: 'food' },
+    { id: 'food_3', cat: 'Nutrición', tier: 'emerald', icon: 'apple', label: 'Día en orden', req: 'Registra 3 alimentos hoy.', target: 3, metric: 'food' },
     { id: 'food_5', cat: 'Nutrición', tier: 'emerald', icon: 'apple', label: 'Día planificado', req: 'Registra 5 alimentos hoy.', target: 5, metric: 'food' },
-    { id: 'food_10', cat: 'Nutrición', tier: 'gold', icon: 'star', label: 'Disciplina nutritiva', req: 'Registra 10 alimentos en Nutrición.', target: 10, metric: 'food' },
-    { id: 'water_2500', cat: 'Nutrición', tier: 'sky', icon: 'drop', label: 'Hidratación top', req: 'Alcanza 2,500 ml de agua hoy.', target: 2500, metric: 'water' },
-    // Recuperación & Control
+    { id: 'food_8', cat: 'Nutrición', tier: 'gold', icon: 'target', label: 'Control total', req: 'Registra 8 alimentos hoy.', target: 8, metric: 'food' },
+    { id: 'food_10', cat: 'Nutrición', tier: 'gold', icon: 'star', label: 'Disciplina nutritiva', req: 'Registra 10 alimentos hoy.', target: 10, metric: 'food' },
+    { id: 'water_1000', cat: 'Nutrición', tier: 'sky', icon: 'drop', label: 'Primer litro', req: 'Toma 1,000 ml de agua hoy.', target: 1000, metric: 'water' },
+    { id: 'water_1500', cat: 'Nutrición', tier: 'sky', icon: 'drop', label: 'Bien hidratado', req: 'Toma 1,500 ml de agua hoy.', target: 1500, metric: 'water' },
+    { id: 'water_2000', cat: 'Nutrición', tier: 'emerald', icon: 'drop', label: 'Dos litros hoy', req: 'Toma 2,000 ml de agua hoy.', target: 2000, metric: 'water' },
+    { id: 'water_2500', cat: 'Nutrición', tier: 'gold', icon: 'drop', label: 'Hidratación top', req: 'Alcanza 2,500 ml de agua hoy.', target: 2500, metric: 'water' },
+    { id: 'water_3000', cat: 'Nutrición', tier: 'violet', icon: 'drop', label: 'Nivel océano', req: 'Alcanza 3,000 ml de agua hoy.', target: 3000, metric: 'water' },
+
+    // Recuperación & Control (6)
     { id: 'rec_1', cat: 'Recuperación', tier: 'sky', icon: 'wind', label: 'Respira y crece', req: 'Completa 1 sesión de recuperación.', target: 1, metric: 'recovery' },
-    { id: 'rec_3', cat: 'Recuperación', tier: 'emerald', icon: 'wind', label: 'Maestro del descanso', req: 'Completa 3 sesiones de recuperación hoy.', target: 3, metric: 'recovery' },
-    { id: 'bw_1', cat: 'Control', tier: 'ember', icon: 'scale', label: 'Seguimiento real', req: 'Registra tu peso en Progreso.', target: 1, metric: 'bw' },
-    // Colección
-    { id: 'collector_10', cat: 'Colección', tier: 'gold', icon: 'medal', label: 'Coleccionista', req: 'Desbloquea 10 logros en PROFIT.', target: 10, metric: 'unlocked' },
-    { id: 'collector_20', cat: 'Colección', tier: 'violet', icon: 'crown', label: 'Élite PROFIT', req: 'Desbloquea 20 logros en PROFIT.', target: 20, metric: 'unlocked' }
+    { id: 'rec_2', cat: 'Recuperación', tier: 'emerald', icon: 'wind', label: 'Meta cumplida', req: 'Completa 2 sesiones de recuperación hoy.', target: 2, metric: 'recovery' },
+    { id: 'rec_3', cat: 'Recuperación', tier: 'gold', icon: 'wind', label: 'Maestro del descanso', req: 'Completa 3 sesiones de recuperación hoy.', target: 3, metric: 'recovery' },
+    { id: 'bw_1', cat: 'Recuperación', tier: 'ember', icon: 'scale', label: 'Seguimiento real', req: 'Registra tu peso corporal.', target: 1, metric: 'bw' },
+    { id: 'bw_3', cat: 'Recuperación', tier: 'emerald', icon: 'scale', label: 'Medición constante', req: 'Registra 3 mediciones de peso.', target: 3, metric: 'bw' },
+    { id: 'bw_6', cat: 'Recuperación', tier: 'gold', icon: 'scale', label: 'Evolución trazada', req: 'Registra 6 mediciones de peso.', target: 6, metric: 'bw' },
+
+    // Colección (4)
+    { id: 'collector_5', cat: 'Colección', tier: 'ember', icon: 'medal', label: 'Primeras medallas', req: 'Desbloquea 5 logros.', target: 5, metric: 'unlocked' },
+    { id: 'collector_15', cat: 'Colección', tier: 'gold', icon: 'medal', label: 'Coleccionista', req: 'Desbloquea 15 logros.', target: 15, metric: 'unlocked' },
+    { id: 'collector_30', cat: 'Colección', tier: 'violet', icon: 'crown', label: 'Élite PROFIT', req: 'Desbloquea 30 logros.', target: 30, metric: 'unlocked' },
+    { id: 'collector_45', cat: 'Colección', tier: 'gold', icon: 'trophy', label: 'Salón de la fama', req: 'Desbloquea 45 logros.', target: 45, metric: 'unlocked' }
   ];
 
   function getBadgesWithStatus(streakDays = 0, runsCount = 0, foodCount = 0, extra = {}) {

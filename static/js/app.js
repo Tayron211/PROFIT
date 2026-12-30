@@ -2999,9 +2999,11 @@
     const badges = computeCurrentBadges();
     const unlockedCount = badges.filter((b) => b.unlocked).length;
     const badgesFilter = state.badgesFilter || 'all';
-    const shownBadges = badges.filter((b) =>
-      badgesFilter === 'unlocked' ? b.unlocked : badgesFilter === 'locked' ? !b.unlocked : true
-    );
+    const badgesCat = state.badgesCat || 'Todas';
+    const badgeCats = ['Todas', ...new Set(badges.map((b) => b.cat))];
+    const shownBadges = badges
+      .filter((b) => (badgesCat === 'Todas' ? true : b.cat === badgesCat))
+      .filter((b) => (badgesFilter === 'unlocked' ? b.unlocked : badgesFilter === 'locked' ? !b.unlocked : true));
 
     const headerHtml = `
       <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
@@ -3047,7 +3049,7 @@
             </button>
           </div>
         </div>
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
           <div class="d-inline-flex gap-1">
             <button type="button" class="panel-filter-pill ${badgesFilter === 'all' ? 'is-active' : ''}" data-badges-filter="all">Todos <span class="panel-filter-count font-mono-num">${badges.length}</span></button>
             <button type="button" class="panel-filter-pill ${badgesFilter === 'unlocked' ? 'is-active' : ''}" data-badges-filter="unlocked">Obtenidos <span class="panel-filter-count font-mono-num">${unlockedCount}</span></button>
@@ -3056,6 +3058,13 @@
           <div class="glass-progress flex-grow-1" style="max-width:220px;height:6px;">
             <div class="glass-progress-bar ${unlockedCount >= badges.length ? 'done' : ''}" style="width:${Math.round((unlockedCount / Math.max(1, badges.length)) * 100)}%;"></div>
           </div>
+        </div>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          ${badgeCats
+            .map(
+              (c) => `<button type="button" class="panel-filter-pill ${badgesCat === c ? 'is-active' : ''}" data-badges-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+            )
+            .join('')}
         </div>
         <div class="row g-3">
           ${shownBadges
@@ -5084,6 +5093,13 @@
     document.querySelectorAll('[data-badges-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.badgesFilter = btn.dataset.badgesFilter;
+        renderView();
+      });
+    });
+
+    document.querySelectorAll('[data-badges-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.badgesCat = btn.dataset.badgesCat;
         renderView();
       });
     });
