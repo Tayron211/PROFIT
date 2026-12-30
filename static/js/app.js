@@ -3355,14 +3355,16 @@
                   primaryList = routine.target_muscles.slice(0, 3);
                   secondaryList = routine.target_muscles.slice(3);
                 }
-                const chipsHtml = primaryList.slice(0, 6).map((m) => {
+                const primaryShown = primaryList.slice(0, 4);
+                const secondaryShown = [...primaryList.slice(4), ...secondaryList];
+                const chipsHtml = primaryShown.map((m) => {
                   const lbl = window.PROFIT_MUSCLES?.[m]?.name || m;
                   return `<span class="quiet-chip quiet-chip-accent">${escapeHtml(lbl)}</span>`;
-                }).join('') + secondaryList.slice(0, 4).map((m) => {
+                }).join('') + secondaryShown.slice(0, 6).map((m) => {
                   const lbl = window.PROFIT_MUSCLES?.[m]?.name || m;
-                  return `<span class="quiet-chip">${escapeHtml(lbl)}</span>`;
+                  return `<span class="quiet-chip quiet-chip-secondary">${escapeHtml(lbl)}</span>`;
                 }).join('');
-                return `${window.ProfitAnatomy.render({ primary: primaryList.slice(0, 4), secondary: [...primaryList.slice(4), ...secondaryList] })}${chipsHtml ? `<div class="d-flex flex-wrap justify-content-center gap-1 mt-2">${chipsHtml}</div>` : ''}`;
+                return `${window.ProfitAnatomy.render({ primary: primaryShown, secondary: secondaryShown })}${chipsHtml ? `<div class="d-flex flex-wrap justify-content-center gap-1 mt-2">${chipsHtml}</div>` : ''}`;
               })()}
               <div class="section-label mt-3 mb-2">Beneficios</div>
               <ul class="ps-3 text-secondary-c m-0" style="font-size:12px;">

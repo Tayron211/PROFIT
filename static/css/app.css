@@ -1218,7 +1218,7 @@ input[type="range"].form-range::-moz-range-thumb {
 }
 
 .bm-path[data-muscle]:hover { fill: rgba(232, 106, 58, 0.44); stroke: #f7b599; stroke-width: 1px; }
-.bm-path.bm-secondary { fill: rgba(232, 106, 58, 0.30); stroke: rgba(232, 106, 58, 0.65); stroke-width: 0.9px; }
+.bm-path.bm-secondary { fill: rgba(232, 106, 58, 0.38); stroke: rgba(232, 106, 58, 0.78); stroke-width: 0.9px; }
 .bm-path.bm-primary { fill: rgba(232, 106, 58, 0.78); stroke: #fad2c0; stroke-width: 1px; }
 .bm-path.bm-selected { fill: #e86a3a; stroke: #fff1eb; stroke-width: 1.2px; }
 
@@ -2260,18 +2260,43 @@ button.quiet-chip-accent:hover {
 }
 
 [data-theme="light"] .bm-path {
-  fill: rgba(16, 18, 15, 0.09);
-  stroke: rgba(16, 18, 15, 0.24);
+  fill: rgba(16, 18, 15, 0.08);
+  stroke: rgba(16, 18, 15, 0.22);
+}
+
+[data-theme="light"] .bm-path.bm-secondary {
+  fill: rgba(232, 106, 58, 0.36);
+  stroke: rgba(201, 77, 32, 0.72);
+  stroke-width: 0.9px;
 }
 
 [data-theme="light"] .bm-path.bm-primary {
-  fill: rgba(201, 77, 32, 0.72);
-  stroke: #b45309;
+  fill: rgba(201, 77, 32, 0.82);
+  stroke: #9a3412;
 }
 
 [data-theme="light"] .bm-path.bm-selected {
   fill: #c94d20;
   stroke: #7c2d12;
+}
+
+.quiet-chip-secondary {
+  color: #f6b397;
+  background: rgba(232, 106, 58, 0.16);
+  border-color: rgba(232, 106, 58, 0.38);
+}
+[data-theme="light"] .quiet-chip-secondary {
+  color: #9a3412;
+  background: rgba(232, 106, 58, 0.22);
+  border-color: rgba(201, 77, 32, 0.42);
+}
+.dot-inactive {
+  background: rgba(148, 163, 184, 0.35);
+  border: 1px solid rgba(148, 163, 184, 0.55);
+}
+[data-theme="light"] .dot-inactive {
+  background: rgba(16, 18, 15, 0.14);
+  border: 1px solid rgba(16, 18, 15, 0.28);
 }
 
 /* Profile Popover Menu (anchored to Coach/Student name in top bar) */

@@ -126,28 +126,34 @@ window.ProfitAnatomy = (function () {
           </div>
         </div>
         <div class="d-flex flex-wrap justify-content-center gap-3 mt-3" style="font-size: 12px; color: var(--text-muted);">
-          <span class="d-inline-flex align-items-center gap-2">
-            <span class="status-dot" style="background: var(--accent);"></span>Músculo principal
+          <span class="d-inline-flex align-items-center gap-1">
+            <span class="status-dot" style="background: var(--accent);"></span>Principal
           </span>
-          <span class="d-inline-flex align-items-center gap-2">
-            <span class="status-dot" style="background: rgba(232, 106, 58, 0.42);"></span>Secundario
+          <span class="d-inline-flex align-items-center gap-1">
+            <span class="status-dot" style="background: rgba(232, 106, 58, 0.46);"></span>Secundario
+          </span>
+          <span class="d-inline-flex align-items-center gap-1">
+            <span class="status-dot dot-inactive"></span>Sin trabajar
           </span>
         </div>
       `;
     }
 
-    // Compact dual preview inside exercise detail modal
+    // Compact dual preview inside exercise detail modal & today's routine card
     return `
       <div class="anatomy-stage">
         ${renderSide(BM.FRONT_MUSCLES, 'Vista frontal', '-1.5 -1 34.5 96', primarySet, secondarySet, selectedSet)}
         ${renderSide(BM.BACK_MUSCLES, 'Vista posterior', '35 -1 34.5 96', primarySet, secondarySet, selectedSet)}
       </div>
       <div class="d-flex flex-wrap justify-content-center gap-3 mt-2" style="font-size: 12px; color: var(--text-muted);">
-        <span class="d-inline-flex align-items-center gap-2">
-          <span class="status-dot" style="background: var(--accent);"></span>Músculo principal
+        <span class="d-inline-flex align-items-center gap-1">
+          <span class="status-dot" style="background: var(--accent);"></span>Principal
         </span>
-        <span class="d-inline-flex align-items-center gap-2">
-          <span class="status-dot" style="background: rgba(232, 106, 58, 0.42);"></span>Secundario
+        <span class="d-inline-flex align-items-center gap-1">
+          <span class="status-dot" style="background: rgba(232, 106, 58, 0.46);"></span>Secundario
+        </span>
+        <span class="d-inline-flex align-items-center gap-1">
+          <span class="status-dot dot-inactive"></span>Sin trabajar
         </span>
       </div>
     `;
