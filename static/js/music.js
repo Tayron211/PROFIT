@@ -1388,9 +1388,6 @@ window.ProfitMusic = (function () {
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
           </button>
         </div>
-        <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
       `;
       inlineEl.querySelector('#tbMpOpenBtn')?.addEventListener('click', () => {
         state.source = 'local';
@@ -1400,31 +1397,14 @@ window.ProfitMusic = (function () {
       inlineEl.querySelector('#tbMpPrevBtn')?.addEventListener('click', (e) => { e.stopPropagation(); prev(); });
       inlineEl.querySelector('#tbMpToggleBtn')?.addEventListener('click', (e) => { e.stopPropagation(); togglePlay(); });
       inlineEl.querySelector('#tbMpNextBtn')?.addEventListener('click', (e) => { e.stopPropagation(); next(); });
-      inlineEl.querySelector('#tbMpCloseBtn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        pause();
-        state.hasPlayedLocal = false;
-        state.index = -1;
-        updateMiniPill();
-      });
     } else {
       const label = state.embed.type === 'spotify' ? 'Spotify' : 'YouTube Music';
       const isYt = state.embed.type === 'youtube';
       const isSp = state.embed.type === 'spotify';
       const onMusicTab = Boolean(window.__profitOnMusicTab && state.source === state.embed.type);
       if (isSp && !onMusicTab) {
-        // When Spotify iframe is docked inside the topbar, keep only the close button visible
-        inlineEl.innerHTML = `
-          <div style="flex:1 1 auto;"></div>
-          <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener Spotify">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        `;
-        inlineEl.querySelector('#tbMpCloseBtn')?.addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeEmbed();
-          updateMiniPill();
-        });
+        // Closed via swipe-left (no X button in topbar)
+        inlineEl.innerHTML = `<div style="flex:1 1 auto;"></div>`;
         if (inlineEl.dataset.swipeBound !== '1') {
       inlineEl.dataset.swipeBound = '1';
       let sx = 0, sy = 0, dx = 0, t0 = 0, dragging = false, horiz = false, swiped = false;
@@ -1524,9 +1504,6 @@ window.ProfitMusic = (function () {
             </button>
           ` : ''}
         </div>
-        <button type="button" class="topbar-mp-ctrl is-close" id="tbMpCloseBtn" aria-label="Detener">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
       `;
       inlineEl.querySelector('#tbMpOpenBtn')?.addEventListener('click', () => {
         state.source = state.embed.type || 'spotify';
@@ -1536,11 +1513,6 @@ window.ProfitMusic = (function () {
       inlineEl.querySelector('#tbMpYtToggleBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         sendYtCommand(state.embed.ytPlaying ? 'pauseVideo' : 'playVideo');
-        updateMiniPill();
-      });
-      inlineEl.querySelector('#tbMpCloseBtn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        closeEmbed();
         updateMiniPill();
       });
     }
