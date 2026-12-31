@@ -1346,6 +1346,89 @@ window.ProfitMusic = (function () {
     notify();
   }
 
+  function bindTopbarSwipe(inlineEl, slot) {
+    if (!slot || !inlineEl || slot.dataset.swipeBound === '1') return;
+    slot.dataset.swipeBound = '1';
+    let sx = 0, sy = 0, dx = 0, t0 = 0, dragging = false, horiz = false, swiped = false;
+    const onStart = (ev) => {
+      if (!slot.classList.contains('has-music-playing')) return;
+      const pt = ev.touches ? ev.touches[0] : ev;
+      if (!pt) return;
+      sx = pt.clientX;
+      sy = pt.clientY;
+      dx = 0;
+      t0 = Date.now();
+      dragging = true;
+      horiz = false;
+      swiped = false;
+    };
+    const onMove = (ev) => {
+      if (!dragging) return;
+      const pt = ev.touches ? ev.touches[0] : ev;
+      if (!pt) return;
+      const curDx = pt.clientX - sx;
+      const curDy = pt.clientY - sy;
+      if (!horiz) {
+        if (Math.abs(curDx) < 8 && Math.abs(curDy) < 8) return;
+        if (Math.abs(curDy) > Math.abs(curDx)) { dragging = false; return; }
+        horiz = true;
+      }
+      if (curDx < 0) {
+        dx = curDx;
+        const op = Math.max(0.15, 1 + dx / 160);
+        inlineEl.style.transition = 'none';
+        inlineEl.style.transform = `translate3d(${dx}px, 0, 0)`;
+        inlineEl.style.opacity = String(op);
+        if (ev.cancelable) ev.preventDefault();
+      }
+    };
+    const onEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      const elapsed = Date.now() - t0;
+      const shouldDismiss = dx < -32 || (dx < -18 && elapsed < 300);
+      if (shouldDismiss) {
+        swiped = true;
+        inlineEl.style.transition = 'transform 170ms cubic-bezier(0.4, 0, 1, 1), opacity 150ms ease';
+        inlineEl.style.transform = 'translate3d(-115%, 0, 0)';
+        inlineEl.style.opacity = '0';
+        setTimeout(() => {
+          try {
+            if (state.hasPlayedLocal || state.playing) {
+              pause();
+              state.hasPlayedLocal = false;
+              state.index = -1;
+            }
+            if (state.embed && state.embed.active) {
+              closeEmbed();
+            }
+          } catch (_) {}
+          swiped = false;
+          updateMiniPill();
+          inlineEl.style.transition = '';
+          inlineEl.style.transform = '';
+          inlineEl.style.opacity = '';
+        }, 175);
+      } else if (dx !== 0) {
+        inlineEl.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+        inlineEl.style.transform = '';
+        inlineEl.style.opacity = '';
+        setTimeout(() => { inlineEl.style.transition = ''; }, 210);
+      }
+      dx = 0;
+    };
+    slot.addEventListener('touchstart', onStart, { passive: true });
+    slot.addEventListener('touchmove', onMove, { passive: false });
+    slot.addEventListener('touchend', onEnd, { passive: true });
+    slot.addEventListener('touchcancel', onEnd, { passive: true });
+    slot.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') onStart(e); });
+    window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') onMove(e); });
+    window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') onEnd(); });
+    slot.addEventListener('click', (e) => {
+      if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; }
+    }, true);
+  }
+
   function updateMiniPill() {
     // Remove legacy floating pill — mini player now morphs cleanly inside the topbar brand slot
     const oldPill = document.getElementById('miniMusicPill');
@@ -1403,91 +1486,10 @@ window.ProfitMusic = (function () {
       const isSp = state.embed.type === 'spotify';
       const onMusicTab = Boolean(window.__profitOnMusicTab && state.source === state.embed.type);
       if (isSp && !onMusicTab) {
-        // Closed via swipe-left (no X button in topbar)
-        inlineEl.innerHTML = `<div style="flex:1 1 auto;"></div>`;
-        if (inlineEl.dataset.swipeBound !== '1') {
-      inlineEl.dataset.swipeBound = '1';
-      let sx = 0, sy = 0, dx = 0, t0 = 0, dragging = false, horiz = false, swiped = false;
-      const onStart = (ev) => {
-        if (!slot.classList.contains('has-music-playing')) return;
-        const pt = ev.touches ? ev.touches[0] : ev;
-        if (!pt) return;
-        sx = pt.clientX;
-        sy = pt.clientY;
-        dx = 0;
-        t0 = Date.now();
-        dragging = true;
-        horiz = false;
-        swiped = false;
-      };
-      const onMove = (ev) => {
-        if (!dragging) return;
-        const pt = ev.touches ? ev.touches[0] : ev;
-        if (!pt) return;
-        const curDx = pt.clientX - sx;
-        const curDy = pt.clientY - sy;
-        if (!horiz) {
-          if (Math.abs(curDx) < 10 && Math.abs(curDy) < 10) return;
-          if (Math.abs(curDy) > Math.abs(curDx)) { dragging = false; return; }
-          horiz = true;
-        }
-        if (curDx < 0) {
-          dx = curDx;
-          const op = Math.max(0.15, 1 + dx / 180);
-          inlineEl.style.transition = 'none';
-          inlineEl.style.transform = `translate3d(${dx}px, 0, 0)`;
-          inlineEl.style.opacity = String(op);
-          if (ev.cancelable) ev.preventDefault();
-        }
-      };
-      const onEnd = () => {
-        if (!dragging) return;
-        dragging = false;
-        const elapsed = Date.now() - t0;
-        const shouldDismiss = dx < -38 || (dx < -22 && elapsed < 280);
-        if (shouldDismiss) {
-          swiped = true;
-          inlineEl.style.transition = 'transform 170ms cubic-bezier(0.4, 0, 1, 1), opacity 150ms ease';
-          inlineEl.style.transform = 'translate3d(-115%, 0, 0) scale(0.96)';
-          inlineEl.style.opacity = '0';
-          setTimeout(() => {
-            try {
-              if (state.hasPlayedLocal || state.playing) {
-                pause();
-                state.hasPlayedLocal = false;
-                state.index = -1;
-              }
-              if (state.embed && state.embed.active) {
-                closeEmbed();
-              }
-            } catch (_) {}
-            swiped = false;
-            updateMiniPill();
-            inlineEl.style.transition = '';
-            inlineEl.style.transform = '';
-            inlineEl.style.opacity = '';
-          }, 175);
-        } else if (dx !== 0) {
-          inlineEl.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
-          inlineEl.style.transform = '';
-          inlineEl.style.opacity = '';
-          setTimeout(() => { inlineEl.style.transition = ''; }, 210);
-        }
-        dx = 0;
-      };
-      inlineEl.addEventListener('touchstart', onStart, { passive: true });
-      inlineEl.addEventListener('touchmove', onMove, { passive: false });
-      inlineEl.addEventListener('touchend', onEnd, { passive: true });
-      inlineEl.addEventListener('touchcancel', onEnd, { passive: true });
-      inlineEl.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') onStart(e); });
-      window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') onMove(e); });
-      window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') onEnd(); });
-      inlineEl.addEventListener('click', (e) => {
-        if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; }
-      }, true);
-    }
-
-    slot.classList.add('has-music-playing');
+        // Closed via swipe-left anywhere on the topbar player slot (no X button)
+        inlineEl.innerHTML = `<div style="flex:1 1 auto;min-height:40px;width:100%;"></div>`;
+        bindTopbarSwipe(inlineEl, slot);
+        slot.classList.add('has-music-playing');
         return;
       }
       inlineEl.innerHTML = `
@@ -1517,87 +1519,7 @@ window.ProfitMusic = (function () {
       });
     }
 
-    if (inlineEl.dataset.swipeBound !== '1') {
-      inlineEl.dataset.swipeBound = '1';
-      let sx = 0, sy = 0, dx = 0, t0 = 0, dragging = false, horiz = false, swiped = false;
-      const onStart = (ev) => {
-        if (!slot.classList.contains('has-music-playing')) return;
-        const pt = ev.touches ? ev.touches[0] : ev;
-        if (!pt) return;
-        sx = pt.clientX;
-        sy = pt.clientY;
-        dx = 0;
-        t0 = Date.now();
-        dragging = true;
-        horiz = false;
-        swiped = false;
-      };
-      const onMove = (ev) => {
-        if (!dragging) return;
-        const pt = ev.touches ? ev.touches[0] : ev;
-        if (!pt) return;
-        const curDx = pt.clientX - sx;
-        const curDy = pt.clientY - sy;
-        if (!horiz) {
-          if (Math.abs(curDx) < 10 && Math.abs(curDy) < 10) return;
-          if (Math.abs(curDy) > Math.abs(curDx)) { dragging = false; return; }
-          horiz = true;
-        }
-        if (curDx < 0) {
-          dx = curDx;
-          const op = Math.max(0.15, 1 + dx / 180);
-          inlineEl.style.transition = 'none';
-          inlineEl.style.transform = `translate3d(${dx}px, 0, 0)`;
-          inlineEl.style.opacity = String(op);
-          if (ev.cancelable) ev.preventDefault();
-        }
-      };
-      const onEnd = () => {
-        if (!dragging) return;
-        dragging = false;
-        const elapsed = Date.now() - t0;
-        const shouldDismiss = dx < -38 || (dx < -22 && elapsed < 280);
-        if (shouldDismiss) {
-          swiped = true;
-          inlineEl.style.transition = 'transform 170ms cubic-bezier(0.4, 0, 1, 1), opacity 150ms ease';
-          inlineEl.style.transform = 'translate3d(-115%, 0, 0) scale(0.96)';
-          inlineEl.style.opacity = '0';
-          setTimeout(() => {
-            try {
-              if (state.hasPlayedLocal || state.playing) {
-                pause();
-                state.hasPlayedLocal = false;
-                state.index = -1;
-              }
-              if (state.embed && state.embed.active) {
-                closeEmbed();
-              }
-            } catch (_) {}
-            swiped = false;
-            updateMiniPill();
-            inlineEl.style.transition = '';
-            inlineEl.style.transform = '';
-            inlineEl.style.opacity = '';
-          }, 175);
-        } else if (dx !== 0) {
-          inlineEl.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
-          inlineEl.style.transform = '';
-          inlineEl.style.opacity = '';
-          setTimeout(() => { inlineEl.style.transition = ''; }, 210);
-        }
-        dx = 0;
-      };
-      inlineEl.addEventListener('touchstart', onStart, { passive: true });
-      inlineEl.addEventListener('touchmove', onMove, { passive: false });
-      inlineEl.addEventListener('touchend', onEnd, { passive: true });
-      inlineEl.addEventListener('touchcancel', onEnd, { passive: true });
-      inlineEl.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') onStart(e); });
-      window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') onMove(e); });
-      window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') onEnd(); });
-      inlineEl.addEventListener('click', (e) => {
-        if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; }
-      }, true);
-    }
+    bindTopbarSwipe(inlineEl, slot);
 
     slot.classList.add('has-music-playing');
   }
