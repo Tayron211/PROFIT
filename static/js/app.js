@@ -3716,7 +3716,7 @@
       }).join('')}
           </div>
           <form id="customFoodForm" class="row g-2 align-items-end pt-3 mt-3 border-top" style="border-color:var(--glass-border)!important;" autocomplete="off">
-            <div class="col-12 col-sm-4 cf-suggest-wrap">
+            <div class="col-12 cf-suggest-wrap">
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <label class="section-label mb-0" style="font-size:10.5px;">Comida personalizada</label>
                 <span id="cfAutoHint" class="text-accent" style="font-size:10px;display:none;">Auto-completado</span>
@@ -3724,19 +3724,19 @@
               <input type="text" id="cfName" class="form-control form-control-glass w-100" placeholder="Busca un plato" required autocomplete="off" />
               <div id="cfSuggest" class="cf-suggest-list d-none" role="listbox" aria-label="Sugerencias de comidas peruanas"></div>
             </div>
-            <div class="col-4 col-sm-2">
+            <div class="col-4 col-md-3">
               <label class="section-label mb-1" style="font-size:10.5px;">kcal</label>
               <input type="number" id="cfKcal" class="form-control form-control-glass w-100 font-mono-num" min="0" placeholder="450" required />
             </div>
-            <div class="col-4 col-sm-2">
+            <div class="col-4 col-md-3">
               <label class="section-label mb-1" style="font-size:10.5px;">Prot (g)</label>
               <input type="number" id="cfProt" class="form-control form-control-glass w-100 font-mono-num" min="0" placeholder="30" />
             </div>
-            <div class="col-4 col-sm-2">
+            <div class="col-4 col-md-3">
               <label class="section-label mb-1" style="font-size:10.5px;">Carbs (g)</label>
               <input type="number" id="cfCarb" class="form-control form-control-glass w-100 font-mono-num" min="0" placeholder="50" />
             </div>
-            <div class="col-12 col-sm-2 d-grid">
+            <div class="col-12 col-md-3 d-grid">
               <button type="submit" class="btn-glass-accent justify-content-center" style="height:38px;font-size:12.5px;">Agregar</button>
             </div>
           </form>
